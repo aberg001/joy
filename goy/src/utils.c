@@ -11,13 +11,13 @@
 #define MEM_HIGH (MEMORYMAX-1)
 # endif
 
-PUBLIC void inimem0(pEC ec) {
+PUBLIC void inimem0(p_EC ec) {
   ec->util.memoryindex = ec->util.memory;
   ec->util.mem_low = ec->util.memory;
   ec->util.direction = +1;
 }
 
-PUBLIC void inimem1(pEC ec) {
+PUBLIC void inimem1(p_EC ec) {
   ec->stk = ec->conts = ec->dump = ec->dump1 = ec->dump2 = ec->dump3 = ec->dump4 = ec->dump5 = NULL;
 # ifndef GC_BDW
   ec->util.direction = +1;
@@ -25,7 +25,7 @@ PUBLIC void inimem1(pEC ec) {
 # endif
 }
 
-PUBLIC void inimem2(pEC ec) {
+PUBLIC void inimem2(p_EC ec) {
 # ifndef GC_BDW
   ec->util.mem_low = ec->util.memoryindex;
   ec->util.mem_mid = ec->util.mem_low + (MEM_HIGH)/2;
@@ -44,7 +44,7 @@ PUBLIC void inimem2(pEC ec) {
 # endif
 }
 
-PUBLIC void printnode(pEC ec, pNode p) {
+PUBLIC void printnode(p_EC ec, p_Node p) {
 # ifndef GC_BDW
   printf("%10ld:        %-10s %10ld %10ld\n",
       MEM2INT(p),
@@ -55,7 +55,7 @@ PUBLIC void printnode(pEC ec, pNode p) {
 }
 
 # ifndef GC_BDW
-PRIVATE Node *copy(pEC ec, pNode n) {
+PRIVATE Node *copy(p_EC ec, p_Node n) {
     Node *temp;
     ec->util.nodesinspected++;
     if (ec->tracegc > 4)
@@ -113,24 +113,7 @@ PRIVATE Node *copy(pEC ec, pNode n) {
 # endif
 
 # ifndef GC_BDW
-
-PRIVATE void cop(pEC ec, pNode *pos, const char *name) {
-  if (*pos != NULL) {
-    if (ec->tracegc > 2) {
-      printf("old %s = ", name);
-      writeterm(ec, *pos, stdout);
-      printf("\n");
-    }
-    *pos = copy(ec, *pos);
-    if (ec->tracegc > 2) {
-      printf("new %s = ", name);
-      writeterm(ec, *pos, stdout);
-      printf("\n");
-    }
-  }
-}
-
-PRIVATE void gc1(pEC ec, const char *mess) {
+PRIVATE void gc1(p_EC ec, char *mess) {
   ec->util.start_gc_clock = clock();
   if (ec->tracegc > 1)
     printf("begin %s garbage collection\n", mess);
@@ -145,28 +128,28 @@ PRIVATE void gc1(pEC ec, const char *mess) {
      */
  ec->util.nodesinspected = ec->util.nodescopied = 0;
 
-// #define COP(X, NAME)						\
-//   if (X != NULL) {						\
-//     if (ec->tracegc > 2)					\
-//     { printf("old %s = ", NAME);				\
-//       writeterm(ec, X, stdout); printf("\n"); }			\
-//     X = copy(ec, X);						\
-//     if (ec->tracegc > 2)					\
-//     { printf("new %s = ", NAME);				\
-//       writeterm(ec, X, stdout); printf("\n"); } }
+#define COP(X, NAME)						\
+  if (X != NULL) {						\
+    if (ec->tracegc > 2)					\
+    { printf("old %s = ", NAME);				\
+      writeterm(ec, X, stdout); printf("\n"); }			\
+    X = copy(ec, X);						\
+    if (ec->tracegc > 2)					\
+    { printf("new %s = ", NAME);				\
+      writeterm(ec, X, stdout); printf("\n"); } }
 
-  cop(ec, &(ec->stk), "stk");
-  cop(ec, &(ec->prog), "prog");
-  cop(ec, &(ec->conts), "conts");
-  cop(ec, &(ec->dump), "dump");
-  cop(ec, &(ec->dump1), "dump1");
-  cop(ec, &(ec->dump2), "dump2");
-  cop(ec, &(ec->dump3), "dump3");
-  cop(ec, &(ec->dump4), "dump4");
-  cop(ec, &(ec->dump5), "dump5");
+  COP(ec->stk, "stk");
+  COP(ec->prog, "prog");
+  COP(ec->conts, "conts");
+  COP(ec->dump, "dump");
+  COP(ec->dump1, "dump1");
+  COP(ec->dump2, "dump2");
+  COP(ec->dump3, "dump3");
+  COP(ec->dump4, "dump4");
+  COP(ec->dump5, "dump5");
 }
 
-PRIVATE void gc2(pEC ec, const char *mess) {
+PRIVATE void gc2(p_EC ec, char *mess) {
   int this_gc_clock;
   this_gc_clock = clock() - ec->util.start_gc_clock;
   if (this_gc_clock == 0)
@@ -180,7 +163,7 @@ PRIVATE void gc2(pEC ec, const char *mess) {
 }
 # endif
 
-PUBLIC void gc_(pEC ec) {
+PUBLIC void gc_(p_EC ec) {
 # ifndef GC_BDW
   gc1(ec, "user requested");
   gc2(ec, "user requested");
@@ -189,7 +172,7 @@ PUBLIC void gc_(pEC ec) {
 # endif
 }
 
-PUBLIC Node *newnode(pEC ec, Operator o, Types u, Node *r) {
+PUBLIC Node *newnode(p_EC ec, Operator o, Types u, Node *r) {
   Node *p;
 # ifndef GC_BDW
   if (ec->util.memoryindex == ec->util.mem_mid) {
@@ -207,21 +190,21 @@ PUBLIC Node *newnode(pEC ec, Operator o, Types u, Node *r) {
   p->op = o;
   p->u = u;
   p->next = r;
-  D(printnode(ec, p));
+  D(printnode(p));
   return p;
 }
 
-PUBLIC void memoryindex_(pEC ec) {
+PUBLIC void memoryindex_(p_EC ec) {
 # ifndef GC_BDW
-  ec->stk = integerNewnode(ec, (long)MEM2INT(ec->util.memoryindex), ec->stk);
+  ec->stk = INTEGER_NEWNODE((long)MEM2INT(ec->util.memoryindex), ec->stk);
 # else
-  ec->stk = integerNewnode(ec, 0L, ec->stk);
+  ec->stk = INTEGER_NEWNODE(0L, ec->stk);
 # endif
 }
 
-PRIVATE void readmodule_field(pEC ec) {
+PRIVATE void readmodule_field(p_EC ec) {
   Entry *p;
-  D(printf("Module %s at %ld\n", ec->location->name, (long)ec->location));
+  D(printf("Module %s at %d\n", ec->location->name, (long)ec->location));
   D(p = ec->location->u.module_fields);
   D(while (p) { printf("%s\n", p->name); p = p->next; });
   p = ec->location->u.module_fields;
@@ -240,11 +223,11 @@ PRIVATE void readmodule_field(pEC ec) {
   if (p == NULL)
     error(ec, "no such field in module");
   D(printf("found field: %s\n", p->name));
-  ec->stk = usrNewnode(ec, p, ec->stk);
+  ec->stk = USR_NEWNODE(p, ec->stk);
   return;
 }
 
-PUBLIC void readfactor(pEC ec) {	/* read a JOY factor		*/
+PUBLIC void readfactor(p_EC ec) {	/* read a JOY factor		*/
   switch (ec->sym) {
     case ATOM:
       lookup(ec);
@@ -280,17 +263,17 @@ PUBLIC void readfactor(pEC ec) {	/* read a JOY factor		*/
       /* end of replacement */
       if (ec->location < ec->firstlibra) {
         ec->bucket.proc = ec->location->u.proc;
-        ec->stk = newnode(ec, static_cast<Operator>(LOC2INT(ec->location)), ec->bucket, ec->stk);
+        ec->stk = newnode(ec, LOC2INT(ec->location), ec->bucket, ec->stk);
       }
       else
-        ec->stk =  usrNewnode(ec, ec->location, ec->stk);
+        ec->stk =  USR_NEWNODE(ec->location, ec->stk);
       return;
     case BOOLEAN_: case INTEGER_: case CHAR_: case STRING_:
       ec->bucket.num = ec->num;
-      ec->stk = newnode(ec, static_cast<Operator>(ec->sym), ec->bucket, ec->stk);
+      ec->stk = newnode(ec, ec->sym, ec->bucket, ec->stk);
       return;
     case FLOAT_:
-      ec->stk = floatNewnode(ec, ec->dbl, ec->stk);
+      ec->stk = FLOAT_NEWNODE(ec->dbl, ec->stk);
       return;
     case LBRACE:
       {
@@ -303,12 +286,12 @@ PUBLIC void readfactor(pEC ec) {	/* read a JOY factor		*/
             error(ec, "numeric expected in set");
           getsym(ec);
         }
-        ec->stk = setNewnode(ec, set, ec->stk);
+        ec->stk = SET_NEWNODE(set, ec->stk);
       }
       return;
     case LBRACK:
       {
-        void readterm(pEC);
+        void readterm();
         getsym(ec);
         readterm(ec);
         if (ec->sym != RBRACK)
@@ -325,8 +308,8 @@ PUBLIC void readfactor(pEC ec) {	/* read a JOY factor		*/
   }
 }
 
-PUBLIC void readterm(pEC ec) {
-  ec->stk = listNewnode(ec, 0L, ec->stk);
+PUBLIC void readterm(p_EC ec) {
+  ec->stk = LIST_NEWNODE(0L, ec->stk);
   if (ec->sym <= ATOM) {
     readfactor(ec);
     ec->stk->next->u.lis = ec->stk;
@@ -347,7 +330,7 @@ PUBLIC void readterm(pEC ec) {
   }
 }
 
-PUBLIC void writefactor(pEC ec, Node *n, FILE *stm) {
+PUBLIC void writefactor(p_EC ec, Node *n, FILE *stm) {
   if (n == NULL)
     execerror(ec, "non-empty stack","print");
   switch (n->op) {
@@ -409,61 +392,11 @@ PUBLIC void writefactor(pEC ec, Node *n, FILE *stm) {
   }
 }
 
-PUBLIC void writeterm(pEC ec, pNode n, FILE *stm) {
+PUBLIC void writeterm(p_EC ec, Node *n, FILE *stm) {
   while (n != NULL) {
     writefactor(ec, n, stm);
     n = n->next;
     if (n != NULL)
       fprintf(stm, " ");
   }
-}
-
-PUBLIC pNode usrNewnode(pEC ec, pEntry u, pNode r) {
-  ec->bucket.ent = u;
-  return newnode(ec, USR_, ec->bucket, r);
-}
-
-PUBLIC pNode anonFunctNewnode(pEC ec, Proc u, pNode r) {
-  ec->bucket.proc = u;
-  return newnode(ec, ANON_FUNCT_, ec->bucket, r);
-}
-
-PUBLIC pNode booleanNewnode(pEC ec, long u, pNode r) {
-  ec->bucket.num = u;
-  return newnode(ec, BOOLEAN_, ec->bucket, r);
-}
-
-PUBLIC pNode charNewnode(pEC ec, long u, pNode r) {
-  ec->bucket.num = u;
-  return newnode(ec, CHAR_, ec->bucket, r);
-}
-
-PUBLIC pNode integerNewnode(pEC ec, long u, pNode r) {
-  ec->bucket.num = u;
-  return newnode(ec, INTEGER_, ec->bucket, r);
-}
-
-PUBLIC pNode setNewnode(pEC ec, long u, pNode r) {
-  ec->bucket.num = u;
-  return newnode(ec, SET_, ec->bucket, r);
-}
-
-PUBLIC pNode stringNewnode(pEC ec, const char *u, pNode r) {
-  ec->bucket.str = u;
-  return newnode(ec, STRING_, ec->bucket, r);
-}
-
-PUBLIC pNode listNewnode(pEC ec, pNode u, pNode r) {
-  ec->bucket.lis = u;
-  return newnode(ec, LIST_, ec->bucket, r);
-}
-
-PUBLIC pNode floatNewnode(pEC ec, double u, pNode r) {
-  ec->bucket.dbl = u;
-  return newnode(ec, FLOAT_, ec->bucket, r);
-}
-
-PUBLIC pNode fileNewnode(pEC ec, FILE *u, pNode r) {
-  ec->bucket.fil = u;
-  return newnode(ec, FILE_, ec->bucket, r);
 }

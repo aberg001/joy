@@ -2,26 +2,25 @@
 
 #include <stdio.h>
 #include <string.h>
-#include <stdarg.h>
 #include <stdlib.h>
 #include <setjmp.h>
 #include <time.h>
 #define ALLOC
 #include "globals.h"
 
-PRIVATE void enterglobal(pEC ec) {
+PRIVATE void enterglobal(p_EC ec)
+{
   ec->location = ec->symtabindex++;
 D(  printf("getsym, new: '%s'\n",ec->id); )
-  char *new_location = static_cast<char *>(malloc(strlen(ec->id) + 1));
-  strcpy(new_location, ec->id);
-  ec->location->name = new_location;
+  ec->location->name = (char *) malloc(strlen(ec->id) + 1);
+  strcpy(ec->location->name,ec->id);
   ec->location->u.body = NULL; /* may be assigned in definition */
   ec->location->next = ec->hashentry[ec->hashvalue];
 D(  printf("entered %s at %ld\n",ec->id,LOC2INT(ec->location)); )
   ec->hashentry[ec->hashvalue] = ec->location;
 }
-
-PUBLIC void lookup(pEC ec) {
+PUBLIC void lookup(p_EC ec)
+{
   int i;
 D(  printf("%s  hashes to %d\n",ec->id,ec->hashvalue); )
 
@@ -40,13 +39,13 @@ D(  printf("%s  hashes to %d\n",ec->id,ec->hashvalue); )
     enterglobal(ec);
 }
 
-PRIVATE void enteratom(pEC ec) {
+PRIVATE void enteratom(p_EC ec)
+{
   if (ec->display_enter > 0) { 
     ec->location = ec->symtabindex++;
 D(	printf("hidden definition '%s' at %ld \n",ec->id,LOC2INT(ec->location)); )
-    char *new_location = static_cast<char *>(malloc(strlen(ec->id) + 1));
-    strcpy(new_location, ec->id);
-    ec->location->name = new_location;
+    ec->location->name = (char *) malloc(strlen(ec->id) + 1);
+    strcpy(ec->location->name, ec->id);
     ec->location->u.body = NULL; /* may be assigned later */
     ec->location->next = ec->display[ec->display_enter];
     ec->display[ec->display_enter] = ec->location; 
@@ -55,10 +54,11 @@ D(	printf("hidden definition '%s' at %ld \n",ec->id,LOC2INT(ec->location)); )
     lookup(ec);
 }
 
-PRIVATE void defsequence(pEC);		/* forward */
-PRIVATE void compound_def(pEC);		/* forward */
+PRIVATE void defsequence(p_EC);		/* forward */
+PRIVATE void compound_def(p_EC);		/* forward */
 
-PRIVATE void definition(pEC ec) {
+PRIVATE void definition(p_EC ec)
+{
   Entry *here = NULL;
   if (ec->sym == LIBRA || ec->sym == JPRIVATE || ec->sym == HIDE || ec->sym == MODULE) { 
     compound_def(ec);
@@ -90,7 +90,7 @@ PRIVATE void definition(pEC ec) {
     error(ec, " == expected in definition");
   readterm(ec);
 D(  printf("assigned this body: "); )
-D(  writeterm(ec, ec->stk->u.lis, stdout); )
+D(  writeterm(ec->stk->u.lis, stdout); )
 D(  printf("\n"); )
   if (here != NULL) {
     here->u.body = ec->stk->u.lis;
@@ -99,7 +99,8 @@ D(  printf("\n"); )
   ec->stk = ec->stk->next;
 }
 
-PRIVATE void defsequence(pEC ec) {
+PRIVATE void defsequence(p_EC ec)
+{
   definition(ec);
   while (ec->sym == SEMICOL) {
     getsym(ec);
@@ -107,7 +108,8 @@ PRIVATE void defsequence(pEC ec) {
   }
 }
 
-PRIVATE void compound_def(pEC ec) {
+PRIVATE void compound_def(p_EC ec)
+{
   switch (ec->sym) { 
     case MODULE : 
       { 
@@ -174,31 +176,27 @@ PRIVATE void compound_def(pEC ec) {
   }
 }
 
-PUBLIC void abortexecution_(pEC ec) {
+PUBLIC void abortexecution_(p_EC ec)
+{
     ec->conts = ec->dump = ec->dump1 = ec->dump2 = ec->dump3 = ec->dump4 = ec->dump5 = NULL;
     longjmp(ec->begin,0);
 }
 
-PUBLIC void fail_(pEC ec) {
+PUBLIC void fail_(p_EC ec)
+{
     longjmp(ec->fail,1);
 }
 
-PUBLIC void execerror(pEC ec, const char *message, const char *op, ...) {
-  va_list arg_ptr;
-  va_start(arg_ptr, op);
-  char * buf = static_cast<char *>(malloc(30 + strlen(message) + strlen(op)));
-  sprintf(buf, "run time error: %s needed for %s",message,op);
-  vprintf(buf, arg_ptr);
-  printf("\n");
-  free(buf);
-  abortexecution_(ec);
-  va_end(arg_ptr);
+PUBLIC void execerror(p_EC ec, char *message, char *op)
+{
+    printf("run time error: %s needed for %s\n",message,op);
+    abortexecution_(ec);
 }
 
 static int quit_quiet = 1;
    /* was = 0;  but anything with "clock" needs revision */
-
-PUBLIC void quit_(pEC ec) {
+PUBLIC void quit_(p_EC ec)
+{
     long totaltime;
     if (quit_quiet) exit(0);
     totaltime = clock() - ec->startclock;
@@ -211,7 +209,6 @@ PUBLIC void quit_(pEC ec) {
 #endif
     exit(0);
 }
-
 static int mustinclude = 1;
 
 #define CHECK(D,NAME)						\
@@ -219,10 +216,11 @@ static int mustinclude = 1;
       { printf("->  %s is not empty:\n",NAME);			\
 	writeterm(ec, D, stdout); printf("\n"); }
 
-int main(int argc, char **argv) {
+int main(int argc, char **argv)
+{
   int ch;
-  // ExecutionContext _ec;
-  pEC ec = new ExecutionContext(); // &_ec;
+  ExecutionContext _ec;
+  p_EC ec = &_ec;
 
   inimem0(ec);
   ec->g_argc = argc;
@@ -246,7 +244,7 @@ int main(int argc, char **argv) {
 #else
     printf("JOY  -  compiled at %s on %s (NOBDW)\n",__TIME__,__DATE__);
 #endif
-    printf("Copyright 2020 by Andrew Berg, 2001 by Manfred von Thun\n"); 
+    printf("Copyright 2001 by Manfred von Thun\n"); 
   }
   ec->startclock = clock();
   ec->gc_clock = 0;
@@ -264,12 +262,9 @@ int main(int argc, char **argv) {
   D(printf("starting main loop\n"));
   while (1) {
     if (mustinclude) {
-      FILE *usrlib;
       mustinclude = 0;
-      if ((usrlib = fopen("usrlib.joy","r"))) {
+      if (fopen("usrlib.joy","r"))
         doinclude(ec, "usrlib.joy");
-        fclose(usrlib);
-      }
     }
     getsym(ec);
 
@@ -280,7 +275,7 @@ int main(int argc, char **argv) {
     }
     else { 
       readterm(ec);
-      D(printf("program is: "); writeterm(ec, ec->stk->u.lis, stdout); printf("\n"));
+      D(printf("program is: "); writeterm(ec->stk->u.lis, stdout); printf("\n"));
       ec->prog = ec->stk->u.lis;
       ec->stk = ec->stk->next;
       ec->conts = NULL;
