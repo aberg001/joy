@@ -519,8 +519,8 @@ func getsym() {
 		case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			// number or -
 			if ec.Ch == '-' && !isDigitPeek() {
-				// fall to atom
-				break
+				parseAtom()
+				return
 			}
 			var numstr strings.Builder
 			numstr.WriteRune(ec.Ch)
@@ -541,81 +541,72 @@ func getsym() {
 			}
 			return
 		default:
-			// atom or keyword
-			var id strings.Builder
-			for isAlphaNum(ec.Ch) || ec.Ch == '=' || ec.Ch == '_' || ec.Ch == '-' {
-				if id.Len() < ALEN-1 {
-					id.WriteRune(ec.Ch)
-				}
-				getch()
-			}
-			ec.ID = id.String()
-			idu := strings.ToUpper(ec.ID)
-			switch idu {
-			case "LIBRA", "DEFINE":
-				ec.Sym = LIBRA
-				return
-			case "HIDE":
-				ec.Sym = HIDE
-				return
-			case "IN":
-				ec.Sym = IN
-				return
-			case "END":
-				ec.Sym = END
-				return
-			case "MODULE":
-				ec.Sym = MODULE
-				return
-			case "PRIVATE":
-				ec.Sym = JPRIVATE
-				return
-			case "PUBLIC":
-				ec.Sym = JPUBLIC
-				return
-			}
-			if ec.ID == "!" {
-				ec.Sym = PERIOD
-				return
-			}
-			if ec.ID == "==" {
-				ec.Sym = EQDEF
-				return
-			}
-			if ec.ID == "true" {
-				ec.Sym = BOOLEAN_
-				ec.Num = 1
-				return
-			}
-			if ec.ID == "false" {
-				ec.Sym = BOOLEAN_
-				ec.Num = 0
-				return
-			}
-			if ec.ID == "maxint" {
-				ec.Sym = INTEGER_
-				ec.Num = MAXINT
-				return
-			}
-			ec.Sym = ATOM
+			parseAtom()
 			return
 		}
-		// if fell through for -, treat as atom start
-		// redo atom logic for -
-		var id strings.Builder
-		// include the -
-		id.WriteRune(ec.Ch)
-		getch()
-		for isAlphaNum(ec.Ch) || ec.Ch == '=' || ec.Ch == '_' || ec.Ch == '-' {
-			if id.Len() < ALEN-1 {
-				id.WriteRune(ec.Ch)
-			}
-			getch()
+	}
+}
+
+func parseAtom() {
+	var id strings.Builder
+	for {
+		if id.Len() < ALEN-1 {
+			id.WriteRune(ec.Ch)
 		}
-		ec.ID = id.String()
-		ec.Sym = ATOM
+		getch()
+		if !(isAlphaNum(ec.Ch) || ec.Ch == '=' || ec.Ch == '_' || ec.Ch == '-') {
+			break
+		}
+	}
+	ec.ID = id.String()
+	idu := strings.ToUpper(ec.ID)
+	switch idu {
+	case "LIBRA", "DEFINE":
+		ec.Sym = LIBRA
+		return
+	case "HIDE":
+		ec.Sym = HIDE
+		return
+	case "IN":
+		ec.Sym = IN
+		return
+	case "END":
+		ec.Sym = END
+		return
+	case "MODULE":
+		ec.Sym = MODULE
+		return
+	case "PRIVATE":
+		ec.Sym = JPRIVATE
+		return
+	case "PUBLIC":
+		ec.Sym = JPUBLIC
 		return
 	}
+	if ec.ID == "!" {
+		ec.Sym = PERIOD
+		return
+	}
+	if ec.ID == "==" {
+		ec.Sym = EQDEF
+		return
+	}
+	if ec.ID == "true" {
+		ec.Sym = BOOLEAN_
+		ec.Num = 1
+		return
+	}
+	if ec.ID == "false" {
+		ec.Sym = BOOLEAN_
+		ec.Num = 0
+		return
+	}
+	if ec.ID == "maxint" {
+		ec.Sym = INTEGER_
+		ec.Num = MAXINT
+		return
+	}
+	ec.Sym = ATOM
 }
 
 func isAlphaNum(r rune) bool {
@@ -623,8 +614,11 @@ func isAlphaNum(r rune) bool {
 }
 
 func isDigitPeek() bool {
-	// simplistic, in real scanner we need look ahead in line
-	return true // for now, let parser handle if - not followed by digit after getch
+	if ec.Scanner.CurrentCol < ec.Scanner.LineLength {
+		c := ec.Scanner.LinBuf[ec.Scanner.CurrentCol]
+		return c >= '0' && c <= '9'
+	}
+	return false
 }
 
 func isNumCont(r rune) bool {
@@ -726,8 +720,37 @@ func putLine() {
 	fmt.Printf("%s", ec.Scanner.LinBuf)
 }
 
+func includeSearchPaths(filnam string) []string {
+	paths := []string{filnam, "lib/" + filnam}
+	if joylib := os.Getenv("JOYLIB"); joylib != "" {
+		for _, dir := range strings.Split(joylib, ":") {
+			if dir != "" {
+				paths = append(paths, dir+"/"+filnam)
+			}
+		}
+	}
+	return paths
+}
+
+func findIncludeFile(filnam string) (string, error) {
+	for _, p := range includeSearchPaths(filnam) {
+		if _, err := os.Stat(p); err == nil {
+			return p, nil
+		}
+	}
+	return "", os.ErrNotExist
+}
+
+func openIncludeFile(filnam string) (*os.File, error) {
+	p, err := findIncludeFile(filnam)
+	if err != nil {
+		return nil, err
+	}
+	return os.Open(p)
+}
+
 func doInclude(filnam string) {
-	f, err := os.Open(filnam)
+	f, err := openIncludeFile(filnam)
 	if err != nil {
 		execError("valid file name", "include")
 		return
@@ -745,7 +768,8 @@ func doInclude(filnam string) {
 
 func inilinebuffer() {
 	ec.Scanner.ILevel = 0
-	ec.Scanner.LineReader = bufio.NewReader(ec.Scanner.SrcFile)
+	ec.Scanner.InFile[0] = bufio.NewReader(ec.Scanner.SrcFile)
+	ec.Scanner.LineReader = ec.Scanner.InFile[0]
 	ec.Scanner.CurrentCol = 0
 	ec.Scanner.LineLength = 0
 }
@@ -862,14 +886,32 @@ func swap_(ec *EC) {
 
 func cons_(ec *EC) {
 	twoParams("cons")
-	X := ec.Stk
-	A := ec.Stk.Next
-	if A.Op != LIST_ {
-		execError("list", "cons")
+	aggr := ec.Stk
+	elem := ec.Stk.Next
+	rest := elem.Next
+	switch aggr.Op {
+	case LIST_:
+		newlis := newNode(elem.Op, elem.Val, aggr.Val.(*Node))
+		ec.Stk = listNewNode(newlis, rest)
+	case SET_:
+		if elem.Op != CHAR_ && elem.Op != INTEGER_ && elem.Op != BOOLEAN_ {
+			execError("small numeric", "cons")
+		}
+		bit := elem.Val.(int64)
+		if bit < 0 || bit >= SETSIZE {
+			execError("small numeric", "cons")
+		}
+		s := aggr.Val.(int64) | (1 << bit)
+		ec.Stk = setNewNode(s, rest)
+	case STRING_:
+		if elem.Op != CHAR_ {
+			execError("character", "cons")
+		}
+		s := string(rune(elem.Val.(int64))) + aggr.Val.(string)
+		ec.Stk = strNewNode(s, rest)
+	default:
+		execError("aggregate", "cons")
 	}
-	// new list with X consed
-	newlis := newNode(X.Op, X.Val, A.Val.(*Node))
-	ec.Stk = listNewNode(newlis, A.Next)
 }
 
 func uncons_(ec *EC) {
@@ -960,33 +1002,36 @@ func dip_(ec *EC) {
 }
 
 func dupd_(ec *EC) {
-	twoParams("dupd")
-	// X Y -> X X Y
-	Y := ec.Stk
-	X := Y.Next
-	ec.Stk = newNode(X.Op, X.Val, Y)
+	twoParams("dupd") // Y Z -> Y Y Z
+	SAVESTACK()
+	p := &ec.Stk
+	POP(p)
+	dup_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	p = &ec.Dump
+	POP(p)
 }
 
 func popd_(ec *EC) {
-	threeParams("popd") // X Y Z -> X Z ? wait check
-	// standard popd : X Y -> X
-	twoParams("popd")
-	Y := ec.Stk
-	X := Y.Next
-	ec.Stk = newNode(X.Op, X.Val, Y.Next)
+	twoParams("popd") // Y Z -> Z
+	SAVESTACK()
+	p := &ec.Stk
+	POP(p)
+	pop_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	p = &ec.Dump
+	POP(p)
 }
 
 func swapd_(ec *EC) {
-	threeParams("swapd")
-	// X Y Z -> Y X Z
-	Z := ec.Stk
-	Y := Z.Next
-	X := Y.Next
-	rest := Z.Next.Next.Next // preserve after
-	Y.Next = rest
-	Z.Next = X
-	X.Next = Y
-	ec.Stk = Z
+	threeParams("swapd") // X Y Z -> Y X Z
+	SAVESTACK()
+	p := &ec.Stk
+	POP(p)
+	swap_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	p = &ec.Dump
+	POP(p)
 }
 
 func rollup_(ec *EC) { /* X Y Z -> Z X Y */ 
@@ -1457,11 +1502,10 @@ func listOrString(name string, n *Node) {
 
 func swons_(ec *EC) {
 	twoParams("swons")
-	// X A -> B   like cons but swapped args: cons X A == swons A X ? 
-	A := ec.Stk
-	X := A.Next
-	ec.Stk = X
-	ec.Stk.Next = A // now stk = X -> A -> ...
+	elem := ec.Stk
+	aggr := ec.Stk.Next
+	rest := aggr.Next
+	ec.Stk = &Node{Op: aggr.Op, Val: aggr.Val, Next: &Node{Op: elem.Op, Val: elem.Val, Next: rest}}
 	cons_(ec)
 }
 
@@ -1739,19 +1783,20 @@ func RESTORESTACK() {
 func while_(ec *EC) {
 	twoParams("while")
 	twoQuotes("while")
-	body := ec.Stk.Val.(*Node)
-	test := ec.Stk.Next.Val.(*Node)
-	ec.Stk = ec.Stk.Next.Next
+	SAVESTACK()
 	for {
-		SAVESTACK()
-		exeterm(test)
-		res := ec.Stk
-		RESTORESTACK()
-		if res.Op == BOOLEAN_ && res.Val.(int64) == 0 {
+		ec.Stk = SAVED3()
+		exeterm(SAVED2().Val.(*Node))
+		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) == 0 {
 			break
 		}
-		exeterm(body)
+		ec.Stk = SAVED3()
+		exeterm(SAVED1().Val.(*Node))
+		setSAVED3(ec.Stk)
 	}
+	ec.Stk = SAVED3()
+	p := &ec.Dump
+	POP(p)
 }
 
 func times_(ec *EC) {
@@ -1964,23 +2009,27 @@ func primrec_(ec *EC) {
 func cleave_(ec *EC) {
 	threeParams("cleave")
 	twoQuotes("cleave")
-	q2 := ec.Stk.Val.(*Node)
-	q1 := ec.Stk.Next.Val.(*Node)
-	X := ec.Stk.Next.Next
-	ec.Stk = X.Next
-	ec.Dump = listNewNode(X, ec.Dump)
-	exeterm(q1)
-	r1 := ec.Stk
-	ec.Stk = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Dump = listNewNode(r1, ec.Dump)
-	exeterm(q2)
-	r2 := ec.Stk
-	r1 = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Stk = r2
-	ec.Stk = newNode(r1.Op, r1.Val, ec.Stk) // r1 under r2? cleave X [P] [Q] => Xp Xq  top Xq?
-	// actually top is result of Q, under of P.
+	var tmp *Node
+	SAVESTACK()
+	ec.Stk = SAVED3()
+	exeterm(SAVED2().Val.(*Node))
+	if ec.Stk == nil {
+		execError("program left empty stack", "cleave")
+	}
+	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
+	ec.Stk = SAVED3()
+	exeterm(SAVED1().Val.(*Node))
+	if ec.Stk == nil {
+		execError("program left empty stack", "cleave")
+	}
+	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
+	if tmp == nil || tmp.Next == nil {
+		execError("incomplete cleave results", "cleave")
+	}
+	ec.Stk = tmp
+	ec.Stk.Next.Next = SAVED4()
+	p := &ec.Dump
+	POP(p)
 }
 
 func app1_(ec *EC) {
@@ -1997,22 +2046,7 @@ func app1_(ec *EC) {
 }
 
 func app2_(ec *EC) {
-	threeParams("app2")
-	oneQuote("app2")
-	q := ec.Stk.Val.(*Node)
-	Y := ec.Stk.Next
-	X := Y.Next
-	ec.Stk = X.Next
-	ec.Dump = listNewNode(Y, ec.Dump)
-	ec.Dump = listNewNode(X, ec.Dump)
-	exeterm(q)
-	r1 := ec.Stk
-	ec.Stk = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	exeterm(q)
-	r2 := ec.Stk
-	ec.Stk = r1
-	ec.Stk = newNode(r2.Op, r2.Val, ec.Stk) // order?
+	unary2_(ec)
 }
 
 func app12_(ec *EC) {
@@ -2053,7 +2087,21 @@ func unary_(ec *EC) {
 }
 
 func unary2_(ec *EC) {
-	app2_(ec)
+	threeParams("unary2")
+	oneQuote("unary2")
+	var tmp *Node
+	SAVESTACK()
+	q := SAVED1().Val.(*Node)
+	ec.Stk = SAVED3()
+	exeterm(q)
+	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
+	ec.Stk = newNode(SAVED2().Op, SAVED2().Val, SAVED4())
+	exeterm(q)
+	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
+	ec.Stk = tmp
+	ec.Stk.Next.Next = SAVED4()
+	p := &ec.Dump
+	POP(p)
 }
 
 func unary3_(ec *EC) {
@@ -2229,6 +2277,19 @@ func SAVED1() *Node {
 	return ec.Dump.Val.(*Node)
 }
 
+func SAVED2() *Node { return SAVED1().Next }
+
+func SAVED3() *Node { return SAVED2().Next }
+
+func SAVED4() *Node { return SAVED3().Next }
+
+func setSAVED3(stk *Node) {
+	head := ec.Dump.Val.(*Node)
+	if head.Next != nil {
+		head.Next.Next = stk
+	}
+}
+
 func treegenrec_(ec *EC) {
 	fourParams("treegenrec")
 	// T [O1] [O2] [C] treegenrec
@@ -2367,28 +2428,42 @@ func equalNodes(a, b *Node) bool {
 	return false
 }
 
+func numericPair(a, b *Node) bool {
+	return (a.Op == FLOAT_ || a.Op == INTEGER_) && (b.Op == FLOAT_ || b.Op == INTEGER_)
+}
+
 func compare_(ec *EC) {
 	twoParams("compare")
-	// X Y -> Z  Z=-1,0,1
-	// simplistic
 	a := ec.Stk.Next
 	b := ec.Stk
 	ec.Stk = a.Next
 	res := 0
-	if a.Op != b.Op {
-		// by type order ?
-		if a.Op < b.Op { res = -1 } else { res=1 }
-	} else {
+	if numericPair(a, b) && (a.Op == FLOAT_ || b.Op == FLOAT_) {
+		fa := numToFloat(a)
+		fb := numToFloat(b)
+		if fa < fb {
+			res = -1
+		} else if fa > fb {
+			res = 1
+		}
+	} else if a.Op == b.Op {
 		switch a.Op {
 		case INTEGER_, BOOLEAN_, CHAR_, SET_:
-			ia := a.Val.(int64); ib:=b.Val.(int64)
-			if ia < ib {res=-1} else if ia>ib {res=1}
-		case FLOAT_:
-			fa:=a.Val.(float64); fb:=b.Val.(float64)
-			if fa<fb {res=-1}else if fa>fb{res=1}
+			ia := a.Val.(int64)
+			ib := b.Val.(int64)
+			if ia < ib {
+				res = -1
+			} else if ia > ib {
+				res = 1
+			}
 		case STRING_:
-			sa:=a.Val.(string); sb:=b.Val.(string)
-			if sa < sb {res=-1} else if sa>sb {res=1}
+			sa := a.Val.(string)
+			sb := b.Val.(string)
+			if sa < sb {
+				res = -1
+			} else if sa > sb {
+				res = 1
+			}
 		}
 	}
 	ec.Stk = intNewNode(int64(res), ec.Stk)
@@ -2679,11 +2754,10 @@ func gets_(ec *EC) {
 
 func include_(ec *EC) {
 	oneParam("include")
-checkString("include")
-	checkString("system")
-	checkString("getenv")
-	val := os.Getenv(ec.Stk.Val.(string))
-	ec.Stk = strNewNode(val, ec.Stk.Next)
+	checkString("include")
+	filnam := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	doInclude(filnam)
 }
 
 func argv_(ec *EC) {
@@ -2885,10 +2959,7 @@ func undefs_(ec *EC) {
 func setecho_(ec *EC) {
 	oneParam("setecho")
 	checkInteger("setecho")
-	checkInteger("setautoput")
-	checkInteger("setundeferror")
-	checkInteger("settracegc")
-	ec.TraceGC = int(ec.Stk.Val.(int64))
+	ec.EchoFlag = int(ec.Stk.Val.(int64))
 	ec.Stk = ec.Stk.Next
 }
 
@@ -3018,7 +3089,9 @@ func initOptableFull() {
 	register("rolldownd", rolldownd_, "", "")
 	register("rotated", rotated_, "", "")
 	register("pop", pop_, "X ->", "")
+	register("body", body_, "U -> [P]", "")
 	register("choice", choice_, "B T F -> X", "")
+	register("cons", cons_, "A X -> B", "")
 	register("or", or_, "X Y -> Z", "")
 	register("xor", xor_, "X Y -> Z", "")
 	register("and", and_, "X Y -> Z", "")
@@ -3095,9 +3168,18 @@ func initOptableFull() {
 	register("fwrite", fwrite_, "S X I -> S", "")
 	register("gc", gc_, "->", "")
 	register("genrec", genrec_, "[B] [T] [R1] [R2] -> ...", "")
+	register("=", equal_, "X Y -> B", "")
+	register("!=", neql_, "X Y -> B", "")
+	register(">", greater_, "X Y -> B", "")
+	register(">=", geql_, "X Y -> B", "")
+	register("<", less_, "X Y -> B", "")
+	register("<=", leql_, "X Y -> B", "")
 	register("geql", geql_, "X Y -> B", "")
 	register("get", get_, "F -> X", "")
 	register("getenv", getenv_, "S -> S", "")
+	register("argc", argc_, "-> I", "")
+	register("argv", argv_, "-> A", "")
+	register("__settracegc", settracegc_, "I ->", "")
 	register("gmtime", gmtime_, "", "")
 	register("greater", greater_, "X Y -> B", "")
 	register("has", has_, "A X -> B", "")
@@ -3389,28 +3471,26 @@ func main() {
 	}
 	initSymbolTable()
 	inilinebuffer()
-	getsym()
 
-	// load usrlib if present
-	if _, err := os.Stat("usrlib.joy"); err == nil {
+	// load usrlib if present (search cwd and lib/)
+	if _, err := findIncludeFile("usrlib.joy"); err == nil {
 		doInclude("usrlib.joy")
-		inilinebuffer()
-		getsym()
 	}
 
 	for {
+		aborted := false
 		func() {
 			defer func() {
 				if r := recover(); r != nil {
 					if s, ok := r.(string); ok && (s == "abort" || s == "fail") {
-						// ok
+						aborted = true
 					} else {
 						panic(r)
 					}
 				}
 			}()
+			getsym()
 			if ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
-				// def
 				compoundDef()
 			} else {
 				readterm()
@@ -3419,7 +3499,6 @@ func main() {
 					ec.Stk = ec.Stk.Next
 					exeterm(prog)
 				}
-				// autoput
 				if ec.AutoPut == 2 && ec.Stk != nil {
 					writeterm(ec.Stk, os.Stdout)
 					fmt.Println()
@@ -3432,8 +3511,10 @@ func main() {
 			if ec.Sym != END && ec.Sym != PERIOD {
 				error_("END or . expected")
 			}
-			getsym()
 		}()
+		if aborted {
+			continue
+		}
 	}
 }
 
@@ -3444,7 +3525,12 @@ func rotated_(ec *EC) { fourParams("rotated"); SAVESTACK(); p:=&ec.Stk; POP(p); 
 
 // stubs for missing ops to make build succeed
 func filter_(ec *EC) { twoParams("filter"); oneQuote("filter"); ec.Stk = ec.Stk.Next.Next }
-func getenv_(ec *EC) { oneParam("getenv"); checkString("getenv"); ec.Stk = strNewNode("", ec.Stk.Next) /* TODO real os.Getenv */ }
+func getenv_(ec *EC) {
+	oneParam("getenv")
+	checkString("getenv")
+	val := os.Getenv(ec.Stk.Val.(string))
+	ec.Stk = strNewNode(val, ec.Stk.Next)
+}
 func setautoput_(ec *EC) { oneParam("setautoput"); checkInteger("setautoput"); ec.AutoPut = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func settracegc_(ec *EC) { oneParam("settracegc"); checkInteger("settracegc"); ec.TraceGC = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func setundeferror_(ec *EC) { oneParam("setundeferror"); checkInteger("setundeferror"); ec.UndefError = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }

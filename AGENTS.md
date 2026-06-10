@@ -2,7 +2,6 @@
 
 ## Architecture
 - Joy programming language with multiple C/C++ implementations
-- `src/`: C++ implementation, build with `make` in that dir, produces `joy`
 - `joy1/`: C implementation, build with `make` in that dir, produces `bin/joy`
 - `jx/`: C++ implementation with CMake, `cd jx/build && cmake .. && make`, produces `jx`
 

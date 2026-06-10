@@ -1,31 +1,20 @@
-# This is the top-level Joy makefile
-# It is just a disguised shell script
+# Makefile for Go port of joy2
+# run: make  or make run
 
-all:
-	@if test -f gc.fail; then make -f make.nogc; elif test -f gc.succ; then make -f make.gc; elif (cd gc; make test); then touch gc.succ; rm -f gc.fail; make -f make.gc; else touch gc.fail; rm -f gc.succ; make -f make.nogc; fi
+GO=go
+BINARY=../bin/goy
+SRC=joy.go
 
-# Whew!  The readable version looks like this:
-# if test -f gc.fail
-# then	make -f make.nogc
-# elif test -f gc.succ
-# then	make -f make.gc
-# elif (cd gc; make test)
-# then	touch gc.succ
-#	rm -f gc.fail
-#	make -f make.gc
-# else	touch gc.fail
-#	rm -f gc.succ
-#	make -f make.nogc
-# fi
+build:
+	mkdir -p ../bin
+	$(GO) build -o $(BINARY) .
+
+run: build
+	$(BINARY)
 
 clean:
-	rm -f gc.succ gc.fail *.o
-	cd gc; $(MAKE) clean
+	rm -f $(BINARY)
 
-tar:
-	cd gc; $(MAKE) clean
-	rm -f gc/*.exe
-	tar -cf joy.tar \
-          *.c *.h *.joy *.inp *.out plain-manual.html make* gc
-	rm -f joy.tar.gz
-	gzip joy.tar
+test: build
+	@echo "To test: ../bin/goy < ../test/test.joy  or similar"
+	../bin/goy -h 2>&1 | cat || true
