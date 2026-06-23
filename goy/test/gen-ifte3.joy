@@ -1,0 +1,7 @@
+"grmlib" libload.
+0 setautoput.
+[] 8 [ pop pop size <= ] i putln.
+[] 8 [ pop pop size ] i putln stack putln.
+0 8 <= putln.
+8 0 <= putln.
+0 8 swap <= putln.

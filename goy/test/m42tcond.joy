@@ -1,0 +1,11 @@
+"grmlib" libload.
+0 setautoput.
+"The"
+  [ [ [ unops in ]
+      [ unswons M42T [] cons ] dip swons ]
+    [ [ [QUOTE] in ]
+      [ unswons [] cons ] dip swons ]
+    [ [ list]
+      unswons M12T popd ]
+    [ [] cons ] ]
+  cond putln.

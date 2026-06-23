@@ -1,0 +1,4 @@
+0 setautoput.
+1 2 3 uncons stack putln.
+["a" "b" "c"] uncons stack putln.
+["The"] [_ "cat"] uncons stack putln.

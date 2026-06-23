@@ -1,0 +1,4 @@
+0 setautoput.
+"The" [_ [| ["cat"] ["dog"]] ["sat"]] swap stack putln.
+["The"] [_ [| ["cat"] ["dog"]] ["sat"]] uncons first stack putln.
+["The"] [_ [| ["cat"] ["dog"]] ["sat"]] uncons first swap stack putln.

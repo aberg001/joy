@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+"The" [ [] cons ] i putln.
+"The" [ [ [false] [pop] ] [ [] cons ] ] cond putln.
+"The" [ [ [true] [pop] ] [ [] cons ] ] cond putln.

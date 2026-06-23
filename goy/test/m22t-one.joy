@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+[_ "cat"] ["The"] swap uncons swapd unswons M22T stack putln.
+["cat"] M22T stack putln.

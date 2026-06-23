@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+[[_ [| ["cat"] ["dog"]] ["sat"]] "The" stack putln.
+[[_ [| ["cat"] ["dog"]] ["sat"]] "The" swap stack putln.

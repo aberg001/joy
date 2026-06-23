@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+["The" "cat"] show-put.
+8 [] [[show-put]] [_ ["The"] ["cat"]] [ pop pop size <= ] i putln.
+8 [] [[show-put]] [_ ["The"] ["cat"]] generate.
+8 [] [[show-put]] [_ ["The"] ["cat"]] stack putln.

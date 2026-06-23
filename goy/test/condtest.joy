@@ -1,0 +1,4 @@
+1 setautoput.
+"The" [] cons putln.
+"The" [ [ [false] [ [] cons ] ] [ pop ] ] cond putln.
+"The" [ [ [true] [pop] ] [ [] cons ] ] cond putln.

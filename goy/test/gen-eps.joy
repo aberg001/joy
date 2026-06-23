@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[show-put]] [epsilon] generate.
+8 [] [[show-put]] ["The" "cat"] [epsilon] cons generate.

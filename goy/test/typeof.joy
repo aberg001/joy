@@ -1,0 +1,6 @@
+"symlib" libload.
+0 setautoput.
+[_ ["The"] ["cat"]] putln.
+[_ ["The"] ["cat"]] unswons pop uncons first name putln.
+"The" name putln.
+["The"] uncons first name putln.

@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+[] [generate] cons stack putln.
+[] [generate] cons swons stack putln.
+"The" [generate] cons stack putln.
+"The" [generate] cons swons stack putln.

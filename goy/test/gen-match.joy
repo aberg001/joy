@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+[_ [| ["cat"] ["dog"]] ["sat"]] [[ _ ] in] i putln.
+_ [[ _ ] in] i putln.
+8 [] [[show-put]] [_ [| ["cat"] ["dog"]] ["sat"]] unswons stack putln.
+8 [] [[show-put]] [_ [| ["cat"] ["dog"]] ["sat"]] unswons [[[ _ ] in] stack putln pop] dip stack putln.

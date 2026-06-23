@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[show-put]] [_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] unswons pop unconsjoy swap first swap stack putln.

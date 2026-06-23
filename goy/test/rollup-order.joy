@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+["The"] bin2ops first [] ["cat"] rollupd [] cons cons cons putln.
+bin2ops first ["The"] [] ["cat"] rollupd [] cons cons cons putln.

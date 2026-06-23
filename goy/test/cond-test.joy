@@ -1,0 +1,7 @@
+"grmlib" libload.
+0 setautoput.
+limit acc cont tail head
+  [ [[ _ ] in] ]
+  [ [true] ]
+  [ [false] ]
+  cond stack putln.

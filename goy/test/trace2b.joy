@@ -1,0 +1,5 @@
+0 setautoput.
+"The" [_ "cat"] [[] cons] swap
+dup null putln.
+dup first putln.
+uncons stack putln.

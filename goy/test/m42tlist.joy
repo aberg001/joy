@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+M42T body first putln.
+M42T body first null putln.
+M42T body first rest putln.
+M42T body first rest null putln.

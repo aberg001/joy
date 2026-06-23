@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+_ [ _ ] in putln.
+_ [ _ ] in pop putln.
+_ rest cont acc 8 _ [ _ ] in putln.
+_ rest cont acc 8 [[ _ ] in] i putln.

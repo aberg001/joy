@@ -1,0 +1,7 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[]] [["cat"]] "The"
+  [ [[ _ ] in] ]
+  [ [true] ]
+  [ [false] ]
+  cond stack putln.

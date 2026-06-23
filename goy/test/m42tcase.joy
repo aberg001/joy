@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+"The" unops in putln.
+"The" [QUOTE] in putln.
+"The" list putln.

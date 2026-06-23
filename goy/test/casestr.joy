@@ -1,0 +1,4 @@
+0 setautoput.
+[true [1 putln]] first putln.
+[true [1 putln]] rest first putln.
+[ [false [0 putln]] [true [1 putln]] ] first rest first putln.

@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+false stack putln false boolean putln false integer putln.
+0 [ false ] i stack putln.
+0 [ false ] i boolean putln.

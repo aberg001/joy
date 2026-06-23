@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+[_ "cat"] ["The"] swap uncons swapd unswons [] cons
+bin2ops first ["The"] [] ["cat"]
+equal putln.

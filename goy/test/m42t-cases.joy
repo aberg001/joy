@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+[] [ unops in ] i putln.
+[] [ [QUOTE] in ] i putln.
+[] [ list ] i putln.
+[] [ [] cons ] i putln.

@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+"The" M42T putln.

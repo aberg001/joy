@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+"hello" gen-trace.
+8 [] [[show-put]] [_ ["The"] ["cat"]] "generate B" gen-trace.

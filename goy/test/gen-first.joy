@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+["The"] ["cat"] putln.
+["The" "cat"] putln.
+["The"] ["cat"] first putln.
+["The" "cat"] first putln.

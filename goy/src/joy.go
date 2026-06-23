@@ -559,8 +559,7 @@ func parseAtom() {
 		}
 	}
 	ec.ID = id.String()
-	idu := strings.ToUpper(ec.ID)
-	switch idu {
+	switch ec.ID {
 	case "LIBRA", "DEFINE":
 		ec.Sym = LIBRA
 		return
@@ -1672,30 +1671,21 @@ func ifte_(ec *EC) {
 	elseB := ec.Stk.Val.(*Node)
 	thenB := ec.Stk.Next.Val.(*Node)
 	ifB := ec.Stk.Next.Next.Val.(*Node)
-	ec.Stk = ec.Stk.Next.Next.Next
-	// save the two branches? run if
-	SAVED1 := listNewNode(thenB, nil)
-	ec.Dump = listNewNode(SAVED1, ec.Dump)
-	SAVED2 := listNewNode(elseB, nil)
-	ec.Dump = listNewNode(SAVED2, ec.Dump)
+	savedStk := ec.Stk.Next.Next.Next
+	ec.Stk = savedStk
 	exeterm(ifB)
 	which := ec.Stk
-	ec.Stk = ec.Stk.Next
+	ec.Stk = savedStk
 	t := false
 	if which.Op == BOOLEAN_ {
 		t = which.Val.(int64) != 0
 	} else {
-		t = which != nil // non null?
+		t = which != nil
 	}
-	branch := ec.Dump
-	ec.Dump = ec.Dump.Next
 	if t {
-		// pop the else
-		ec.Dump = ec.Dump.Next
-		exeterm(branch.Val.(*Node))
+		exeterm(thenB)
 	} else {
-		exeterm(ec.Dump.Val.(*Node))
-		ec.Dump = ec.Dump.Next
+		exeterm(elseB)
 	}
 }
 
@@ -3415,6 +3405,7 @@ func compoundDef() {
 		ec.DisplayEnter--
 		ec.DisplayLookup--
 	case JPRIVATE, HIDE:
+		wasHide := ec.Sym == HIDE
 		getsym()
 		if ec.DisplayLookup > ec.DisplayEnter {
 			old := ec.Display[ec.DisplayLookup]
@@ -3428,8 +3419,16 @@ func compoundDef() {
 			ec.DisplayLookup++
 			ec.Display[ec.DisplayEnter] = nil
 			defSequence()
+			hideDefs := ec.Display[ec.DisplayEnter]
+			hasInnerIn := ec.Sym == IN
 			ec.DisplayEnter--
 			compoundDef()
+			if wasHide && !hasInnerIn {
+				for e := hideDefs; e != nil; e = e.Next {
+					e.Next = ec.Display[ec.DisplayEnter]
+					ec.Display[ec.DisplayEnter] = e
+				}
+			}
 			ec.DisplayLookup--
 		}
 	case JPUBLIC, LIBRA, IN:
@@ -3490,9 +3489,13 @@ func main() {
 				}
 			}()
 			getsym()
-			if ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
+			for ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
 				compoundDef()
-			} else {
+			}
+			if ec.Sym == SEMICOL {
+				getsym()
+			}
+			if ec.Sym != END && ec.Sym != PERIOD {
 				readterm()
 				if ec.Stk != nil && ec.Stk.Op == LIST_ {
 					prog := ec.Stk.Val.(*Node)
@@ -3507,9 +3510,6 @@ func main() {
 					fmt.Println()
 					ec.Stk = ec.Stk.Next
 				}
-			}
-			if ec.Sym != END && ec.Sym != PERIOD {
-				error_("END or . expected")
 			}
 		}()
 		if aborted {

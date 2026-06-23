@@ -1,0 +1,7 @@
+"grmlib" libload.
+0 setautoput.
+? unops in putln.
+? putln.
+unops putln.
+_ unops in putln.
+| binops in putln.

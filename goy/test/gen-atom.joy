@@ -1,0 +1,3 @@
+"grmlib" libload.
+1 setautoput.
+1 [] [[]] ["The"] generate putln.

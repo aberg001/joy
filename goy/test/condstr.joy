@@ -1,0 +1,3 @@
+0 setautoput.
+[ [ [] cons ] ] first putln.
+[ [ [] cons ] ] first first putln.

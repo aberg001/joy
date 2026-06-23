@@ -2,108 +2,252 @@
 
 ## Overview
 
-This document outlines the test suite for the Joy programming language implementation in the `joy1/` directory. The tests are manual and focus on verifying the correctness of various libraries and language features.
+This document outlines the manual test suite for Joy language implementations in this repository:
+
+- **`joy1/`** — reference C implementation (`bin/joy`)
+- **`goy/`** — Go port (`goy/bin/goy`)
+
+Tests live in `joy1/test/` (canonical) and are mirrored in `goy/test/`. Expected output is in `joy1/src/*.out`.
 
 ## Test Structure
 
-Tests are located in `joy1/test/` with corresponding expected output files in `joy1/src/`.
+| Test file | Expected output | Primary focus |
+|-----------|-----------------|---------------|
+| `test.joy` | `joytut.out` | Core libs, `cube-root`, `argc`/`argv` |
+| `modtst.joy` | `modtst.out` | `DEFINE`, `HIDE`, `MODULE`, scoping |
+| `symtst.joy` | `symtst.out` | `symlib` expression translators |
+| `mtrtst.joy` | `mtrtst.out` | `mtrlib` matrix/vector ops |
+| `plgtst.joy` | `plgtst.out` | `plglib` propositional logic |
+| `laztst.joy` | `laztst.out` | `lazlib` lazy lists |
+| `lsptst.joy` | `lsptst.out` | `lsplib` Lisp interop |
+| `jp-joytst.joy` | `jp-joytst.out` | `jp-joyjoy` tracing combinators |
+| `grmtst.joy` | `grmtst.out` | `grmlib` grammars / regexes |
 
-### Test Files and Coverage
+---
 
-1. **test.joy** → **joytut.out**
-   - Basic functionality test
-   - Loads core libraries (`inilib`, `numlib`)
-   - Tests cube-root calculation
-   - Verifies command-line argument handling (`argc`, `argv`)
+## modtst.joy — module and scoping test (detailed)
 
-2. **symtst.joy** → **symtst.out**
-   - Symbol library (`symlib`) translator functions
-   - Tests 12 different translators:
-     - Rev2Cam: Reverse Polish to Cambridge (Lisp-like)
-     - Rev2Tre: Reverse Polish to Tree notation
-     - Rev2Inf: Reverse Polish to bracketed infix
-     - Rev2Pol: Reverse Polish to prefix Polish
-     - Cam2Inf, Cam2Pol, Cam2Rev: Cambridge conversions
-     - Inf2Pol, Inf2Rev: Infix conversions
-     - Pol2Rev: Polish to Reverse Polish
-     - Min2Inf, Min2Pol, Min2Cam, Min2Tre, Min2Rev: Minimally bracketed infix conversions
-   - Tests evaluation of translated expressions
+**Source:** `joy1/test/modtst.joy` (same in `goy/test/modtst.joy`)  
+**Expected:** `joy1/src/modtst.out`  
+**Setup:** `2 setecho.` and `1 setundeferror.` (echo input; undefined symbols abort at runtime)
 
-3. **mtrtst.joy** → **mtrtst.out**
-   - Matrix and vector operations (`mtrlib`)
-   - Vector creation and operations (n-e-vector, scalar-vector ops)
-   - Vector-vector operations (addition, multiplication, inner products)
-   - Matrix creation from vectors
-   - Matrix-matrix operations (concatenation, transpose, arithmetic)
-   - Matrix-scalar operations
+### Part 1 — nested `DEFINE` / `HIDE` (lines 1–39)
 
-4. **plgtst.joy** → **plgtst.out**
-   - Propositional logic library (`plglib`)
-   - Tests various logical notations:
-     - Minimally bracketed infix
-     - Compact symbols (&, v, >, =, -)
-     - Polish notation (N, K, A, C, E)
-     - Reverse Polish (postfix)
-   - Tautology checking with different output modes:
-     - Show all countermodels
-     - Show first countermodel only
-     - Collect countermodels
-     - Count countermodels
-     - Test for tautology only
+Defines English number words `zero`…`seven` with nested `HIDE`/`IN`/`END` blocks that introduce French (`un`, `deux`, …) and German (`eins`, `zwei`, `drei`, …) names in inner scopes.
 
-5. **laztst.joy** → **laztst.out**
-   - Lazy list operations (`lazlib`)
-   - Tests predefined lazy lists (Naturals, Evens, Powers-of-2, Ones)
-   - Operations: Rest, Drop, First, Second, Third, N-th, Take
-   - Lazy evaluation of infinite sequences
+| Step | Input | Expected behaviour |
+|------|-------|-------------------|
+| 0–6 | `zero.` … `six.` | Print `0` … `6` |
+| 7 | `seven.` | **Error** — `drei` is out of scope (hidden in inner `HIDE` that ended before `seven` body) |
+| | | `run time error: definition needed for drei` |
 
-6. **lsptst.joy** → **lsptst.out**
-   - Lisp-related functionality
-   - (Specific coverage needs further analysis)
+### Part 2 — top-level `HIDE` (lines 41–48)
 
-7. **modtst.joy** → **modtst.out**
-   - Module system testing
-   - (Specific coverage needs further analysis)
+| Step | Input | Expected behaviour |
+|------|-------|-------------------|
+| `fifty.` | Uses `twenty` + `thirty` from enclosing `HIDE` | Prints `50` |
+| `thirty.` | `thirty` not visible outside `HIDE` | **Error** — `run time error: definition needed for thirty` |
 
-8. **jp-joytst.joy** → **jp-joytst.out**
-   - JP-JoyJoy tracing functionality (`jp-joyjoy`)
-   - Tests tracing versions of joy0: `joy0s` (short) and `joy0l` (long)
-   - Nested tracing operations
+### Part 3 — `MODULE m1` (lines 50–64)
 
-9. **grmtst.joy** → **grmtst.out**
-   - Grammar library (`grmlib`)
-   - String generation from regular expressions and grammars
-   - Parsing strings according to REs and grammars
-   - Operators: concatenation (_), alternation (|), quantifiers (?, *, +)
-   - Recursive grammars and parsing
-
-## Running Tests
-
-### Prerequisites
-- Build the Joy interpreter: `cd joy1 && make`
-- This produces `bin/joy`
-
-### Test Execution
-Run individual tests using:
-```bash
-./bin/joy < joy1/test/<testfile>.joy
+```
+MODULE m1
+    PRIVATE  a == "a"; b == "b"
+    PUBLIC   ab == a b concat; ba == b a concat; abba == ab ba concat
+    END
 ```
 
-Compare output manually with expected results in `joy1/src/<testfile>.out`.
+| Access | Expected |
+|--------|----------|
+| `m1.ab .` | `"ab"` |
+| `m1.ba .` | `"ba"` |
+| `m1.abba .` | `"abba"` |
+| `m1.a .` / `m1.b .` | Parse-time error: `no such field in module` (private fields not exported), caret under field name, then `[]` on stack |
 
-### Example
+**Parser rule:** `m1.ab` is three tokens — atom `m1`, period `.`, atom `ab`. `readfactor` resolves `m1` as a module, consumes `.` and the field atom, and looks up the field in the module's `PUBLIC` export list.
+
+### Part 4 — `MODULE m2` (lines 66–93)
+
+Like `m1`, but `PUBLIC` contains a nested `HIDE`/`IN` block defining `cd` and `abc` using private `c`/`d`. Also exports `bcd == b cd concat` (field `b` is module-private string `"B"`, not the name `b` alone).
+
+| Access | Expected |
+|--------|----------|
+| `m2.ab .` | `"AB"` |
+| `m2.ba .` | `"BA"` |
+| `m2.abba .` | `"ABBA"` |
+| `m2.cd .` | `"CD"` |
+| `m2.abc .` | `"ABC"` |
+| `m2.bcd .` | `"BCD"` |
+| `m2.a .` … `m2.d .` | `no such field in module` (single-letter names are not exported) |
+
+### Implementation notes (goy)
+
+- `MODULE` / `PRIVATE` / `PUBLIC` / `HIDE` parsing: `compoundDef()` in `goy/src/joy.go`
+- Module export list: `Entry.ModuleFields` set at `MODULE` close
+- Field syntax: `readFactor()` module loop (ported from `joy1/src/utils.c`)
+- Field errors: `scannerError()` with caret (like C `error()`)
+
+---
+
+## Other tests (summary)
+
+### test.joy → joytut.out
+- Loads `inilib.joy`, `numlib.joy`
+- `1001.1 cube-root` → ≈ `10.003…`
+- `argc` → `1`; `argv` → list containing script path
+
+### symtst.joy → symtst.out
+- Loads `symlib.joy`; exercises 12 expression translators and eval of translated forms
+
+### mtrtst.joy → mtrtst.out
+- Loads `mtrlib.joy`; vectors, matrices, inner products, transpose, etc.
+
+### plgtst.joy → plgtst.out
+- Loads `plglib.joy`; tautology checking, countermodels, multiple logic notations
+
+### laztst.joy → laztst.out
+- Loads `lazlib.joy`; infinite lazy lists (`Naturals`, `Evens`, …), `take`, `nth`, etc.
+
+### lsptst.joy → lsptst.out
+- Loads `lsplib.joy`; Joy ↔ Lisp data conversion
+
+### jp-joytst.joy → jp-joytst.out
+- Loads `jp-joyjoy.joy` and related libs; tracing combinators `joy0s` / `joy0l`
+
+### grmtst.joy → grmtst.out
+- See detailed section below
+
+---
+
+## grmtst.joy — grammar library test (detailed)
+
+**Source:** `joy1/test/grmtst.joy` (same in `goy/test/grmtst.joy`)  
+**Expected:** `joy1/src/grmtst.out`  
+**Depends on:** `grmlib.joy` → `symlib.joy` → `basic-libload` (`agglib`, `seqlib`, `numlib`)
+
+### Operators (from `grmlib.joy`)
+
+| Kind | Symbols | Role |
+|------|---------|------|
+| Binary | `_` | concatenation |
+| Binary | `\|` | alternation |
+| Unary | `?` | 0 or 1 |
+| Unary | `*` | 0 or more |
+| Unary | `+` | 1 or more |
+| Unary | `$` | call defined non-terminal |
+
+`unops`, `binops`, `bin1ops`…`bin3ops` lists feed `symlib` translators (`Min2Tre`, etc.).
+
+### Part 1 — GENERATING (lines 13–70)
+
+Numeric prefix (e.g. `8`) limits maximum generated string length.
+
+| Example | Wrapper | Expected (first lines of `grmtst.out`) |
+|---------|---------|----------------------------------------|
+| `8 ["The" _ ["cat" \| "dog"] _ …] gen-put.` | collect + `put` | Four lines like `["The" "cat" "sat" …]` |
+| `7 [ "The" _ ?[ ? "very" _ "big" ] _ "tree" ] gen-put.` | | `["The" "tree"]`, `["The" "big" "tree"]`, … |
+| `5 [ "The" _ * "very" _ …] gen-put-step.` | `step` + `put` | Space-separated tokens per line |
+| `13 [ $ arith ] gen-putchars-step.` | `putchars` | Arithmetic grammar strings (`x`, `(x+x)`, …) |
+| `8 […] gen-accumulate.` | list accumulator | One list of token lists |
+
+Uses `Min2Tre` to convert minimal (infix) grammar notation to tree form, then `generate`.
+
+### Part 2 — PARSING (lines 72–171)
+
+| Construct | Purpose |
+|-----------|---------|
+| `prs-test` | parse token list; print success/failure |
+| `prs-count` | count parses for `?` / `+` / `*` unary forms |
+| `prs-string-residues` / `prs-list-residues` | show leftover input after partial parse |
+| `string2charlist` + `linrec` | string → char list for Polish grammars |
+| `DEFINE sentence / noun-phrase / …` | small English fragment |
+
+### Implementation notes (goy)
+
+Fixes applied for grammar path:
+
+- `cond_` — match joy1 `cond_` against goy’s list spine (elements chained via `Next`, not joy1’s `dump1` cells): use `p.Val` for the test quotation body (`exeterm(test.Val)` when `test` is `LIST_`), `p.Val.Next` for the action via `exeterm(action)` (token chain including `dip`/`swons`, not only `exeterm(action.Val)`); case loop requires `p.Op == LIST_`
+- `equalNodes` / `in` — compare `USR_` atoms by name (so `_` ∈ `bin2ops` works)
+- `step_` — iterate list/string/set with saved program (for `gen-put-step`, etc.)
+- `stack_` — match joy1 (`listNewNode(s, s)`)
+- `swapd_` — swap top two stack items without mutating list spines
+- `swap_` — rebuild stack without mutating `.Next` on list nodes (fixes `M22T` `swap uncons …` path)
+- `rollup_` / `rolldown_` / `rotate_` / `rollupd_` — match C `SAVESTACK`+`GNULLARY`/`GTERNARY` (old versions mutated list spines via `.Next`)
+- `readFactor` / `intern_` — always emit `USR_` nodes for atoms (like joy1 `USR_NEWNODE`), not `ANON_FUNCT_` for builtins; required so `first bin2ops in` / `[[ _ ] in]` match operators in data lists
+- `goy/lib/grmlib.joy` — `_` concat branch: `pop uncons first swap` + `[ [generate] cons swons ] dip generate` (swap so `dip` saves grammar rest while `[generate] cons` sees the literal); epsilon: joy1 `unswons i`
+- `prepareGenerateContinuation` — only on tail `generate` when top is a string/char; supports 4-stack (`lit cont acc limit`) and 5-stack (`lit expr cont acc limit` after `_` `dip`); preserves `expr` below `limit`; empty `cont` → skip body
+- `first_` — also handles `STRING_` (first char) and `SET_` (lowest bit), matching joy1
+- `dip_` — use `SAVESTACK` / `SAVED1` / `SAVED2` like joy1 (was saving only `X` on `dump`)
+- `definition()` — register `ec.Globals[name]` when assigning `Body` (HIDE words like `show-put` kept `Body == nil` at runtime; `generate` could not run `[[show-put]]`)
+- `exetermQuot` — `i_` inlines user `Body` at tail position; `prepareGenerateContinuation` reshapes stack after `["The" generate]` (`lit` + `cont` + `acc` + `limit` → prepend literal to `acc`, push `[epsilon]` as `expr`)
+- `exeterm` / `exetermQuot` — `USR_` without `Body`/`Proc` pushed as data (grammar symbols `_`, `|`, `epsilon`, …), matching joy1 operator lists / `in` tests
+
+**Status:** Partial. `generate` body runs after fixing tail-call guard (was skipping body when `prepareGenerateContinuation` returned false on normal entry). Simple `8 [] [[show-put]] [_ ["The"] ["cat"]] generate` prints via `show-put` (token order still `["The" ["cat"]]` not flat `["The" "cat"]`). Full first `gen-put` emits one line with parse subtree still in acc, not four enumerated strings; `|` alternation and unary `?`/`*`/`+` cases not matching golden. `run-test.sh test/grmtst.joy` completes (~10s); diff starts at first `gen-put` output (plus banner/comment formatting).
+
+---
+
+## Running tests
+
+### joy1 (C reference)
+
 ```bash
-./bin/joy < joy1/test/test.joy | diff - joy1/src/joytut.out
+cd joy1 && make
+./bin/joy < test/modtst.joy 2>&1 | diff - src/modtst.out
 ```
 
-## Test Status
-- **Type**: Manual verification
-- **Automation**: None
-- **Coverage**: Core libraries and language features
-- **Output Comparison**: Exact string matching required
+### goy (Go port)
+
+Build:
+
+```bash
+cd goy/src && make    # → goy/bin/goy
+```
+
+Bounded runner (256 MB `ulimit`, 10 s kill — use on laptop to avoid runaway memory/CPU):
+
+```bash
+cd goy
+./run-test.sh test/modtst.joy 2>&1 | diff - ../joy1/src/modtst.out
+```
+
+Environment overrides:
+
+```bash
+LIMIT_MB=128 GOY=/path/to/goy ./run-test.sh test/test.joy
+```
+
+### Comparing output
+
+Exact byte match with `joy1/src/*.out` is the goal, but goy diffs are expected for:
+
+- Missing `JOY` banner / copyright line
+- `agglib` load line (joy1 `usrlib` loads more than goy `usrlib`)
+- Echo whitespace (tabs vs spaces in echoed source)
+
+Compare **semantics**: numeric results, error messages, module field strings.
+
+---
+
+## goy status (manual, 2026-06)
+
+| Test | Status | Notes |
+|------|--------|-------|
+| `test.joy` | **Pass** | `cube-root`, `argc`, `argv` |
+| `modtst.joy` | **Pass** | DEFINE/HIDE/MODULE; field access; scope errors |
+| `symtst.joy` | Not run | Needs `filter`, comparators, full `symlib` |
+| `mtrtst.joy` | Not run | Needs `mtrlib` |
+| `plgtst.joy` | Not run | Needs `plglib` |
+| `laztst.joy` | Not run | Needs `lazlib`, `step`, `split` |
+| `lsptst.joy` | Not run | Needs `lsplib` |
+| `jp-joytst.joy` | Not run | Needs `jp-joyjoy`, `libload` |
+| `grmtst.joy` | **Partial** | `generate` runs; simple `_ ["The"] ["cat"]` uses `show-put`; full `gen-put` one subtree line not four strings; `|`/`?`/`*`/`+` still diverge |
+
+Known goy gaps for later tests: `filter_`, `split_`, `condlinrec_`, `condnestrec_`, `construct_`, some file/time primitives.
+
+---
 
 ## Notes
-- Tests include compilation timestamp and library loading messages in expected output
-- Some tests enable tracing (`setecho`, `__settracegc`)
-- Output includes both input commands (when echo enabled) and results
-- No automated test runner or assertion framework used
+
+- Tests are **manual** — no CI harness yet; `goy/run-test.sh` adds timeout/memory bounds only.
+- Many tests use `setecho` (echo source) and/or `setundeferror` (treat undefined words as errors).
+- Library load messages appear in expected `.out` files for joy1; goy may differ slightly in `usrlib` composition.

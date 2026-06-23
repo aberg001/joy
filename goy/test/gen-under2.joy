@@ -1,0 +1,2 @@
+"symlib" libload.
+8 [] [[stack putln]] ["The" _ "cat"] Min2Tre generate.

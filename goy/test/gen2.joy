@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+["a"] Min2Tre putln.
+0 [] [[]] [_ ["a"] ["b"]] Min2Tre putln.

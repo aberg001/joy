@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+[] M22T stack putln.
+[] M42T stack putln.
+["cat"] unswons stack putln.
+["cat"] unswons M22T stack putln.

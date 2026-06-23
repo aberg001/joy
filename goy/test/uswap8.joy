@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+["The"] [_ [| ["cat"] ["dog"]] ["sat"]] unconsjoy stack putln.
+[_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] unswons pop stack putln.
+[_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] unswons pop unconsjoy stack putln.

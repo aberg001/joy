@@ -1,0 +1,8 @@
+"grmlib" libload.
+0 setautoput.
+(* state after generate unswons on [["cat"]] *)
+8 [] [["The" generate]] "cat" [] popd stack putln.
+8 [] [["The" generate]] "cat" [] popd swap stack putln.
+8 [] [["The" generate]] "cat" [] popd swap [swons] dip stack putln.
+8 [] [["The" generate]] "cat" [] popd swap [swons] dip unswons stack putln.
+8 [] [["The" generate]] "cat" [] popd swap [swons] dip unswons i stack putln.

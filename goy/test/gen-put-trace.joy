@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+8 ["The" _ ["cat"]] stack putln.
+8 ["The" _ ["cat"]] Min2Tre stack putln.
+8 ["The" _ ["cat"]] Min2Tre [ [] [[show-put]] ] dip stack putln.
+8 ["The" _ ["cat"]] Min2Tre [ [] [[show-put]] ] dip [ pop pop size <= ] i putln.

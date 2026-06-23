@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+DEFINE gen-trace == putchars " : " putchars stack putln END.
+8 [] [[pop putln pop]] [["cat"]] generate.
+8 [] [[pop putln pop]] ["cat"] generate.
+8 [] [["The" generate]] [["cat"]] generate.

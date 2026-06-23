@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+["The" _ ["cat"|"dog"]] unswons M22T putln.
+["The" _ ["cat"|"dog"]] unswons M12T putln.
+["The" _ ["cat"|"dog"]] Min2Tre putln.

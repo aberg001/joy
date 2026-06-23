@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+8 ["The" _ "cat"] gen-put.

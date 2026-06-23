@@ -1,0 +1,4 @@
+0 setautoput.
+1 2 swap stack putln.
+2 1 swap stack putln.
+3 1 2 3 rollup stack putln.

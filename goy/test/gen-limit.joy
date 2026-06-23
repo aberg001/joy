@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+8 size putln.
+0 size putln.
+[_ ["The"] ["cat"]] size putln.
+8 [] size putln.

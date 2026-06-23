@@ -1,0 +1,8 @@
+"grmlib" libload.
+1 setautoput.
+[_ ["The"] ["cat"]] unswons
+  [
+    [ [[ _ ] in] [true] ]
+    [ [false] ]
+  ]
+  cond.

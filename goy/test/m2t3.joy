@@ -1,0 +1,5 @@
+"symlib" libload.
+0 setautoput.
+["The" _ "cat"] unswons stack putln.
+["The" _ "cat"] unswons pop stack putln.
+["The" _ "cat"] unswons pop [null not] [first bin2ops in] sequand putln.

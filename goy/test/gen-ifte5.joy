@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[show-put]] [_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] 
+  [ pop putln pop putln pop putln pop putln ] i.
+8 [] [[show-put]] [_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] 
+  [ pop pop dup size putln swap dup putln <= putln ] i.

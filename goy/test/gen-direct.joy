@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+0 setecho.
+3 [] [[put newline pop]] [_ ["a"] ["b"]] generate.

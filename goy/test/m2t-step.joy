@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+["The" _ "cat"] M42T putln.
+["The" _ "cat"] Min2Tre putln.

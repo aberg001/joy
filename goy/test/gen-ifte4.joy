@@ -1,0 +1,5 @@
+"grmlib" libload.
+0 setautoput.
+tree cont [] 8 [ pop pop size <= ] i putln.
+tree cont [] 8 [ pop pop size ] i putln.
+tree cont [] 8 [ pop pop ] i stack putln.

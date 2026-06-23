@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [] "The" [["cat"]] [[generate] cons swons] dip stack putln.
+8 [] [] [_ ["The"] ["cat"]] unswons pop uncons first [["cat"]] "=" putln stack putln equal putln.

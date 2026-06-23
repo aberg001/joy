@@ -1,0 +1,6 @@
+0 setautoput.
+[_ ["The"] ["cat"]] [] [[show-put]] 8
+  [ pop pop size <= ]
+  [ "then" putln ]
+  [ "else" putln ]
+  ifte.

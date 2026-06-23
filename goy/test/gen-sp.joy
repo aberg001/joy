@@ -1,0 +1,3 @@
+"grmlib" libload.
+1 setautoput.
+8 [] [[show-put]] [_ ["The"] ["cat"]] generate.

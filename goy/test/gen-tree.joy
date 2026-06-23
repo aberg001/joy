@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+["The" _ ["cat" | "dog"]  _ "sat" _ "on" _ "the" _ ["mat" | "lawn"]] Min2Tre putln.
+8 [] [[]] swap
+["The" _ ["cat" | "dog"]  _ "sat" _ "on" _ "the" _ ["mat" | "lawn"]] Min2Tre
+generate 99 putln.

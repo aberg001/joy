@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+DEFINE gen-trace == putchars " : " putchars stack putln END.
+8 ["The" _ ["cat" | "dog"]  _ "sat"] Min2Tre putln.
+8 [] [[show-put]] stack putln.
+8 [] [[show-put]] [_ ["The"] [_ [| ["cat"] ["dog"]] ["sat"]]] stack putln generate.

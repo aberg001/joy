@@ -1,0 +1,7 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[show-put]] [_ ["The"] ["cat"]]
+  [ pop pop size <= ]
+  [ pop pop pop pop "exit" putln ]
+  [ "body" putln ]
+  ifte.

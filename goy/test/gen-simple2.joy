@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [[stack putln]] ["The" _ "cat"] Min2Tre stack putln generate.

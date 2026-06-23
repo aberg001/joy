@@ -1,0 +1,2 @@
+0 setautoput.
+[_ "cat"] [[] cons] "The" swap uncons stack putln.

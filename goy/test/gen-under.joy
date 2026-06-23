@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 __settracegc.
+1 setecho.
+8 [] [[stack putln]] [_ ["The"] ["cat"]] generate.

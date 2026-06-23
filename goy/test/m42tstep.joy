@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+"The" [ unswons M42T [] cons ] dip swons putln.
+"The" [ unswons [] cons ] dip swons putln.
+"The" [ list ] i putln.
+"The" unswons putln.

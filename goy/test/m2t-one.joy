@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+["The" _ "cat"] unswons M12T putln.

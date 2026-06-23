@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+bin2ops first ["The"] [] ["cat"] stack putln.
+bin2ops first ["The"] [] ["cat"] rollupd stack putln.

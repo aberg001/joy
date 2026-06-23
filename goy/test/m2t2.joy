@@ -1,0 +1,5 @@
+"symlib" libload.
+0 setautoput.
+"The" putln.
+["The"] unswons stack putln.
+["The" _ "cat"] putln.

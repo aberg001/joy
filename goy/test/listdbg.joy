@@ -1,0 +1,4 @@
+0 setautoput.
+[_ "cat"] dup first putln.
+[_ "cat"] dup rest putln.
+[_ "cat"] uncons stack putln.

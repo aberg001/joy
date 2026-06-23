@@ -1,0 +1,3 @@
+DEFINE test == [ 1 putln].
+1 setautoput.
+[ [false [0 putln]] [true [test]] ] cond.

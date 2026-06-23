@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+8 [] [["The" generate]] ["cat"] generate stack putln.
+8 [] [["The" generate]] [["cat"]] generate stack putln.

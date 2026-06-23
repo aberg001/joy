@@ -1,0 +1,2 @@
+0 setautoput.
+[_ "cat"] uncons stack putln.

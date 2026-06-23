@@ -1,0 +1,6 @@
+"grmlib" libload.
+0 setautoput.
+[] stack putln.
+[] list putln.
+[] null putln.
+[] list null and putln.

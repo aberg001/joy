@@ -1,0 +1,2 @@
+1 setautoput.
+[true [1 putln]] rest first i.

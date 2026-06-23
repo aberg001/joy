@@ -1,0 +1,4 @@
+"grmlib" libload.
+0 setautoput.
+["cat"|"dog"] unswons M12T popd putln.
+["The"] _ ["cat"|"dog"] stack putln.

@@ -1,0 +1,2 @@
+1 setautoput.
+[ [false 0] [true [1 putln]] ] cond.

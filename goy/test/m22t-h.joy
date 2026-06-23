@@ -1,0 +1,3 @@
+"grmlib" libload.
+0 setautoput.
+[_ "cat"] ["The"] swap uncons swapd unswons [] cons stack putln.

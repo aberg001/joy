@@ -42,7 +42,7 @@ HIDE
 IN
 
     generate ==	(* length-limit  accumulator  continuation  expression	*)
-      [ pop pop size <= ]
+        [ pop pop size > ]
       [ pop pop pop pop ] (* got enough *)
       [
 	"generate B" gen-trace
@@ -57,7 +57,7 @@ IN
 	    dip
 	    [i] dip generate ]
 	  [ [[ _ ] in ]
-	    pop uncons first
+	    pop uncons first swap
 	    [ [generate] cons swons ]
 	    dip generate ]
 						# unary operators

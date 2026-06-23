@@ -1,0 +1,2 @@
+0 setautoput.
+10 20 30 swapd stack putln.
