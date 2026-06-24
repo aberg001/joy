@@ -100,6 +100,25 @@ func readFactor() {
 		return
 	case ATOM:
 		lookup()
+		for ec.Location.IsModule {
+			modFields := ec.Location.ModuleFields
+			getsym()
+			if ec.Sym != PERIOD {
+				error_("period '.' expected after module name")
+			}
+			getsym()
+			if ec.Sym != ATOM {
+				error_("atom expected as module field")
+			}
+			p := modFields
+			for p != nil && p.Name != ec.ID {
+				p = p.Next
+			}
+			if p == nil {
+				error_("no such field in module")
+			}
+			ec.Location = p
+		}
 		if ec.Location.Proc != nil {
 			ec.Stk = anonNewNode(ec.Location.Proc, ec.Stk)
 		} else {
