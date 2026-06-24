@@ -115,7 +115,7 @@ LIBRA
     all-libload == basic-libload special-libload;
 
     unconsjoy == uncons swap;
-    libinclude == ".joy" swap concat include;
+    libinclude == ".joy" concat include;
     ? == "?" intern;
     | == "|" intern;
 
