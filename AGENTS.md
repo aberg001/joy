@@ -4,24 +4,31 @@
 - Joy programming language with multiple C/C++ implementations
 - `joy1/`: C implementation, build with `make` in that dir, produces `bin/joy`
 - `jx/`: C++ implementation with CMake, `cd jx/build && cmake .. && make`, produces `jx`
+- `goy/`: Go port. Source split across 4 files in `goy/src/`:
+  - `state.go` — types, constants, EC, node helpers, I/O utilities, SAVED/RESTORE
+  - `parse.go` — scanner, parser, symbol table, definitions, include handling
+  - `prims.go` — all ~200 primitive operator functions + optable + init
+  - `joy.go` — `main()` entry point
 
 ## Building
-- Run `make` in `src/`, `joy1/`, or `jx/build/` (after cmake)
-- joy1 build auto-detects GC support; falls back to no-GC if BDW GC unavailable
-- No linting or typechecking tools configured
+- `goy`: `cd goy/src && go build -o ../bin/goy .`
+- `joy1`: `make` in `joy1/`
+- `jx`: `cd jx/build && cmake .. && make`
+- No linting or typechecking configured
 
 ## Running Joy Programs
-- `./joy script.joy` or `./jx script.joy`
-- Libraries loaded via `include "libname.joy"`
+- `./goy script.joy` (from `goy/` dir)
+- Libraries loaded via `include "libname.joy"` or `libload`
 - Search path: `.:./lib:$HOME/.joy/lib:/usr/lib/joy` (set via `JOYLIB` env var)
 
 ## Testing
-- Build-only tests; no automated verification
-- Manual test scripts in `joy1/test/` (e.g., `./bin/joy < joy1/test/test.joy`)
-- Expected outputs in `.out` files for comparison
+- No automated test runner; manual verification
+- Quick smoke test: `echo '1 2 + .' | ./goy` → prints `3`
+- Lazy list test: `echo '"laztst.joy" include' | ./goy` — should complete without errors
+- Test cases in `goy/test/` (.joy files with expected .out output)
 
 ## Libraries
-- Core libs in `lib/` and `joy1/lib/`
+- Core libs in `goy/lib/` and `joy1/lib/`
 - User lib loaded on startup from `usrlib.joy` in search path
 - Use `libload` for loading additional libraries</content>
 <parameter name="filePath">/Users/aberg/Dev/joy/AGENTS.md
