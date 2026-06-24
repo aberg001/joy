@@ -915,41 +915,70 @@ func cons_(ec *EC) {
 
 func uncons_(ec *EC) {
 	oneParam("uncons")
-	checkList("uncons")
-	l := ec.Stk.Val.(*Node)
-	if l == nil {
-		execError("non-empty list","uncons")
+	switch ec.Stk.Op {
+	case STRING_:
+		s := ec.Stk.Val.(string)
+		if s == "" {
+			execError("non-empty string", "uncons")
+		}
+		first := charNewNode(int64(rune(s[0])), ec.Stk.Next)
+		rest := strNewNode(s[1:], first)
+		ec.Stk = rest
+	case LIST_:
+		l := ec.Stk.Val.(*Node)
+		if l == nil {
+			execError("non-empty list", "uncons")
+		}
+		rest := l.Next
+		elem := &Node{Op: l.Op, Val: l.Val}
+		ec.Stk = listNewNode(rest, newNode(elem.Op, elem.Val, ec.Stk.Next))
+	default:
+		execError("list or string", "uncons")
 	}
-	ec.Stk = newNode(l.Op, l.Val, intNewNode(0, nil)) // dummy
-	// actually:
-	rest := l.Next
-	first := &Node{Op: l.Op, Val: l.Val, Next: ec.Stk.Next}
-	ec.Stk = listNewNode(rest, first)  // note: order for uncons is first then rest list? adjust below
-	// Joy uncons: [a b c] uncons  =>  a [b c]
-	// so top=first, under=[rest]
-	lis := ec.Stk.Val.(*Node)
-	ec.Stk = ec.Stk.Next // pop the list
-	ec.Stk = newNode(lis.Op, lis.Val, listNewNode(lis.Next, ec.Stk)) // first , [rest]
 }
 
 func first_(ec *EC) {
 	oneParam("first")
-	checkList("first")
-	l := ec.Stk.Val.(*Node)
-	if l == nil {
-		execError("non empty","first")
+	x := ec.Stk
+	ec.Stk = ec.Stk.Next
+	switch x.Op {
+	case LIST_:
+		l := x.Val.(*Node)
+		if l == nil {
+			execError("non empty", "first")
+		}
+		ec.Stk = newNode(l.Op, l.Val, ec.Stk)
+	case STRING_:
+		s := x.Val.(string)
+		if s == "" {
+			execError("non empty", "first")
+		}
+		ec.Stk = charNewNode(int64(rune(s[0])), ec.Stk)
+	default:
+		execError("non-empty aggregate", "first")
 	}
-	ec.Stk = newNode(l.Op, l.Val, ec.Stk.Next)
 }
 
 func rest_(ec *EC) {
 	oneParam("rest")
-	checkList("rest")
-	l := ec.Stk.Val.(*Node)
-	if l == nil {
-		execError("non empty","rest")
+	x := ec.Stk
+	ec.Stk = ec.Stk.Next
+	switch x.Op {
+	case LIST_:
+		l := x.Val.(*Node)
+		if l == nil {
+			execError("non empty", "rest")
+		}
+		ec.Stk = listNewNode(l.Next, ec.Stk)
+	case STRING_:
+		s := x.Val.(string)
+		if s == "" {
+			execError("non empty", "rest")
+		}
+		ec.Stk = strNewNode(s[1:], ec.Stk)
+	default:
+		execError("non-empty aggregate", "rest")
 	}
-	ec.Stk = listNewNode(l.Next, ec.Stk.Next)
 }
 
 func i_(ec *EC) {
@@ -1120,6 +1149,8 @@ func and_(ec *EC) {
 		res := int64(0)
 		if a && b { res=1 }
 		ec.Stk = boolNewNode(res, ec.Stk.Next.Next)
+	default:
+		execError("bool or set", "and")
 	}
 }
 
@@ -1137,6 +1168,8 @@ func xor_(ec *EC) {
 		res := int64(0)
 		if a != b { res = 1 }
 		ec.Stk = boolNewNode(res, ec.Stk.Next.Next)
+	default:
+		execError("bool or set", "xor")
 	}
 }
 
@@ -1411,6 +1444,14 @@ func size_(ec *EC) {
 		n := 0
 		for p := ec.Stk.Val.(*Node); p != nil; p = p.Next { n++ }
 		ec.Stk = intNewNode(int64(n), ec.Stk.Next)
+	case SET_:
+		s := ec.Stk.Val.(int64)
+		n := 0
+		for s != 0 {
+			n++
+			s &= s - 1
+		}
+		ec.Stk = intNewNode(int64(n), ec.Stk.Next)
 	default:
 		execError("aggregate","size")
 	}
@@ -1509,26 +1550,27 @@ func swons_(ec *EC) {
 }
 
 func unswons_(ec *EC) {
-	// inverse
 	oneParam("unswons")
 	listOrString("unswons", ec.Stk)
-	// for list: [a b] unswons => [b] a ? Wait no.
-	// unswons A -> X B ? docs: A  ->  X B   where A is B with X inserted at front? unswons is uncons with swapped.
-	// [1 2 3] unswons => [2 3] 1
-	// so same as uncons actually? Wait uncons [1 2 3] => 1 [2 3]
-	// unswons [1 2 3] => [2 3] 1
-	// yes, order swapped on stack.
-	lis := ec.Stk.Val.(*Node)
-	if lis == nil { execError("nonempty","unswons") }
+	t := ec.Stk
+	ec.Stk = ec.Stk.Next
+	if t.Op == STRING_ {
+		s := t.Val.(string)
+		if s == "" {
+			execError("non-empty string", "unswons")
+		}
+		first := rune(s[0])
+		rest := string(s[1:])
+		ec.Stk = charNewNode(int64(first), strNewNode(rest, ec.Stk))
+		return
+	}
+	lis := t.Val.(*Node)
+	if lis == nil {
+		execError("nonempty", "unswons")
+	}
 	restL := lis.Next
-	first := &Node{Op: lis.Op , Val: lis.Val }
-	ec.Stk = listNewNode(restL , first )  // top rest, under first? No: for unswons top=rest? Wait:
-	// want top = first? No: after [1 2 3] unswons   stack top=1 , under=[2 3] ? Wait let's get order.
-	// notation in Joy:  A -> X B    meaning top B? left is bottom?
-	// If " [1 2 3] unswons "  =>  [2 3] 1     so top=1 , next=[2 3]
-	// Yes, so head points to 1 -> [2 3] ...
-	// So ec.Stk = firstNode -> listNode(rest)
-	restNode := listNewNode(restL, ec.Stk.Next)
+	first := &Node{Op: lis.Op, Val: lis.Val}
+	restNode := listNewNode(restL, ec.Stk)
 	ec.Stk = newNode(first.Op, first.Val, restNode)
 }
 
@@ -1737,28 +1779,46 @@ func iftype(typ Operator, ec *EC) {
 func cond_(ec *EC) {
 	oneParam("cond")
 	checkList("cond")
-	// list of [ [if] [then] ] ... [ [default] ]
+	// list of cases: [ [cond1 act1] [cond2 act2] ... [default] ]
 	cases := ec.Stk.Val.(*Node)
 	ec.Stk = ec.Stk.Next
+	SAVESTACK()
+	saved := ec.Dump.Val.(*Node) // saved stack (without cond list)
 	for p := cases; p != nil; p = p.Next {
-		if p.Op != LIST_ { continue }
-		c := p.Val.(*Node)
-		if c == nil { continue }
-		if c.Next == nil {
-			// default
-			exeterm(c)
-			return
+		if p.Op != LIST_ {
+			if p.Next == nil {
+				// last item with no fallback, just pop dump and exit
+				RESTORESTACK()
+				return
+			}
+			continue
 		}
-		// exec the if part
-		SAVESTACK()
-		exeterm(c.Val.(*Node))
+		first := p.Val.(*Node)
+		if first == nil {
+			continue
+		}
+		if first.Op != LIST_ {
+			// first element not a quotation → default case
+			if p.Next == nil {
+				ec.Stk = saved
+				exeterm(first)
+				RESTORESTACK()
+				return
+			}
+			continue
+		}
+		// case with condition quotation as first element
+		ec.Stk = saved
+		exeterm(first.Val.(*Node))
 		res := ec.Stk
-		RESTORESTACK()
-		if (res.Op == BOOLEAN_ && res.Val.(int64) != 0) || (res.Op != BOOLEAN_ && res != nil) {
-			exeterm(c.Next.Val.(*Node))
+		if res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
+			ec.Stk = saved
+			exeterm(first.Next)
+			RESTORESTACK()
 			return
 		}
 	}
+	RESTORESTACK()
 }
 
 func SAVESTACK() {
@@ -1792,9 +1852,11 @@ func while_(ec *EC) {
 func times_(ec *EC) {
 	twoParams("times")
 	oneQuote("times")
-	checkInteger("times")
-	n := ec.Stk.Val.(int64)
-	prog := ec.Stk.Next.Val.(*Node)
+	if ec.Stk.Next.Op != INTEGER_ {
+		execError("integer", "times")
+	}
+	n := ec.Stk.Next.Val.(int64)
+	prog := ec.Stk.Val.(*Node)
 	ec.Stk = ec.Stk.Next.Next
 	for i := int64(0); i < n; i++ {
 		exeterm(prog)
@@ -2026,13 +2088,12 @@ func app1_(ec *EC) {
 	twoParams("app1")
 	oneQuote("app1")
 	q := ec.Stk.Val.(*Node)
-	X := ec.Stk.Next
-	ec.Stk = X.Next
-	ec.Dump = listNewNode(X, ec.Dump)
+	ec.Stk = ec.Stk.Next
+	SAVESTACK()
 	exeterm(q)
-	// result on stk, the X was saved but not restored? app1 applies to X leaving result , X is consumed?
-	// docs: X [P] app1 =>  Xp
-	// yes, X consumed, like i but with param.
+	r := ec.Stk
+	RESTORESTACK()
+	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
 }
 
 func app2_(ec *EC) {
@@ -2193,19 +2254,14 @@ func ternary_(ec *EC) {
 }
 
 func nullary_(ec *EC) {
-	twoParams("nullary")
+	oneParam("nullary")
 	oneQuote("nullary")
 	q := ec.Stk.Val.(*Node)
-	X := ec.Stk.Next
-	ec.Stk = X.Next
+	ec.Stk = ec.Stk.Next
 	SAVESTACK()
-	// run with empty? but save the X
-	ec.Dump = listNewNode(X, ec.Dump)
 	exeterm(q)
 	r := ec.Stk
-	Xr := ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Stk = Xr
+	RESTORESTACK()
 	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
 }
 
@@ -2312,7 +2368,7 @@ func GNULLARY(op Operator, v interface{}) {
 	ec.Stk = newNode(op, v, ec.Stk)
 }
 
-func POP(n **Node) { *n = (*n).Next }
+func POP(n **Node) { if *n != nil { *n = (*n).Next } }
 
 func treerec_(ec *EC) {
 	threeParams("treerec")
@@ -2586,8 +2642,12 @@ func null_(ec *EC) {
 		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*Node)==nil), ec.Stk.Next)
 	case SET_:
 		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64)==0), ec.Stk.Next)
+	case FLOAT_:
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(float64)==0.0), ec.Stk.Next)
+	case FILE_:
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*os.File)==nil), ec.Stk.Next)
 	default:
-		ec.Stk = boolNewNode(0, ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64)==0), ec.Stk.Next)
 	}
 }
 
@@ -3159,6 +3219,7 @@ func initOptableFull() {
 	register("gc", gc_, "->", "")
 	register("genrec", genrec_, "[B] [T] [R1] [R2] -> ...", "")
 	register("=", equal_, "X Y -> B", "")
+	register("equal", equal_, "X Y -> B", "")
 	register("!=", neql_, "X Y -> B", "")
 	register(">", greater_, "X Y -> B", "")
 	register(">=", geql_, "X Y -> B", "")
@@ -3317,6 +3378,11 @@ func initOptableFull() {
 	register("cond", cond_, "[..] ->", "")
 	register("condlinrec", condlinrec_, "", "")
 	register("condnestrec", condnestrec_, "", "")
+	register("_", uscore_, "-> S", "")
+}
+
+func uscore_(ec *EC) {
+	ec.Stk = strNewNode("_", ec.Stk)
 }
 
 // remaining missing simple ones can be added, e.g. 
@@ -3519,7 +3585,20 @@ func main() {
 }
 
 // stubs for d variants using dip like
-func rollupd_(ec *EC) { fourParams("rollupd"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rollup_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
+func rollupd_(ec *EC) {
+	fourParams("rollupd")
+	// W X Y Z  ->  Z X Y W   where Z=TOS
+	Z := ec.Stk
+	Y := Z.Next
+	X := Y.Next
+	W := X.Next
+	rest := W.Next
+	Z.Next = X
+	X.Next = Y
+	Y.Next = W
+	W.Next = rest
+	ec.Stk = Z
+}
 func rolldownd_(ec *EC) { fourParams("rolldownd"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rolldown_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
 func rotated_(ec *EC) { fourParams("rotated"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rotate_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
 

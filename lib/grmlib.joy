@@ -42,7 +42,7 @@ HIDE
 IN
 
     generate ==	(* length-limit  accumulator  continuation  expression	*)
-        [ pop pop size <= ]
+        [ pop pop size > ]
         [ pop pop pop pop ] (* got enough *)
         [
             "generate B" gen-trace
