@@ -1,32 +1,33 @@
 SHELL = /bin/sh
+GOY   = bin/goy
 
-HEADER_NAMES = globals
-SOURCE_NAMES = interp main scan utils
-HEADER_FILES = $(addprefix src/, $(addsuffix .h, $(HEADER_NAMES)))
-SOURCE_FILES = $(addprefix src/, $(addsuffix .c, $(SOURCE_NAMES)))
-OBJECT_FILES = $(addprefix src/, $(addsuffix .o, $(SOURCE_NAMES)))
+.DEFAULT: help
 
-LDLIBS += -lm
+build: $(GOY)
 
-_DEFAULT: build
+$(GOY):
+	go build -o $@ ./src
 
-all: clean build test
-
-build: bin/joy
-
-bin/joy: $(OBJECT_FILES)
-	$(CC) $(LDFLAGS) -o $@ $^ $(LOADLIBES) $(LDLIBS)
-
-$(OBJECT_FILES): $(HEADER_FILES)
+help:
+	@echo 'Targets:'
+	@echo '  build          - build $(GOY)'
+	@echo '  test           - run all tests (joy1 + primitive)'
+	@echo '  test-joy1      - run only joy1 tests (test/*.joy)'
+	@echo '  test-primitive - run only primitive tests (test/primitive/*.joy)'
+	@echo '  clean          - remove binary'
+	@echo ''
+	@echo 'Flags:'
+	@echo '  GOY=path       joy binary (default: $(GOY))'
+	@echo '  VERBOSE=1      show test output on failure'
 
 test: build
+	./runtests.sh test test/primitive
+
+test-joy1: build
+	./runtests.sh test
+
+test-primitive: build
+	./runtests.sh test/primitive
 
 clean:
-	rm -f $(OBJECT_FILES) bin/joy
-
-# Go port (in goy subdir) - requires Go installed
-goy: 
-	cd goy && go build -o ../bin/goy . || echo "(go not available or build failed)"
-
-testgoy: goy
-	@echo "Example: ./bin/goy  (then enter joy code, ^D to end)"
+	rm -f $(GOY)

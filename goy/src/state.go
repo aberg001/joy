@@ -61,6 +61,7 @@ type EC struct {
 	AutoPut    int
 	UndefError int
 	TraceGC    int // unused in Go
+	Verbose    int
 
 	// scanner state
 	Ch             rune

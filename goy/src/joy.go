@@ -7,20 +7,31 @@ import (
 
 func main() {
 	ec = newEC()
-	ec.Argc = len(os.Args)
-	ec.Argv = os.Args
-	if len(os.Args) > 1 {
-		f, err := os.Open(os.Args[1])
+	args := os.Args[1:]
+	for len(args) > 0 && args[0][0] == '-' {
+		switch args[0] {
+		case "-v":
+			ec.Verbose = 1
+		default:
+			fmt.Printf("unknown flag: %s\n", args[0])
+			os.Exit(1)
+		}
+		args = args[1:]
+	}
+	ec.Argc = len(args)
+	ec.Argv = args
+	if len(args) > 0 {
+		f, err := os.Open(args[0])
 		if err != nil {
-			fmt.Printf("failed to open '%s'\n", os.Args[1])
+			fmt.Printf("failed to open '%s'\n", args[0])
 			os.Exit(1)
 		}
 		ec.Scanner.SrcFile = f
-		ec.Argc--
-		ec.Argv = os.Args[1:]
 	} else {
 		ec.Scanner.SrcFile = os.Stdin
-		fmt.Printf("JOY  -  Go port of joy2\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
+		if ec.Verbose != 0 {
+			fmt.Printf("JOY  -  Go port of joy2\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
+		}
 	}
 	initSymbolTable()
 	inilinebuffer()

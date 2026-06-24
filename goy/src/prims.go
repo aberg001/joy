@@ -1789,6 +1789,10 @@ func putch_(ec *EC) {
 
 func putchars_(ec *EC) {
 	oneParam("putchars")
+	if ec.Verbose == 0 && ec.Scanner.ILevel > 0 {
+		ec.Stk = ec.Stk.Next
+		return
+	}
 	if ec.Stk.Op == STRING_ {
 		fmt.Print(ec.Stk.Val.(string))
 	} else if ec.Stk.Op == LIST_ {
