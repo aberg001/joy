@@ -485,6 +485,10 @@ func equalNodes(a, b *Node) bool {
 		return equalNodes(a.Val.(*Node), b.Val.(*Node)) && equalNodes(a.Next, b.Next)
 	case USR_:
 		return a.Val.(*Entry) == b.Val.(*Entry)
+	case ANON_FUNCT_:
+		fa, fb := a.Val.(func(*EC)), b.Val.(func(*EC))
+		// compare by formatting the pointer since Go disallows func ==
+		return fmt.Sprintf("%p", fa) == fmt.Sprintf("%p", fb)
 	}
 	return false
 }

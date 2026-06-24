@@ -869,44 +869,36 @@ func iftype(typ Operator, ec *EC) {
 func cond_(ec *EC) {
 	oneParam("cond")
 	checkList("cond")
-	// list of cases: [ [cond1 act1] [cond2 act2] ... [default] ]
 	cases := ec.Stk.Val.(*Node)
 	ec.Stk = ec.Stk.Next
 	SAVESTACK()
-	saved := ec.Dump.Val.(*Node) // saved stack (without cond list)
-	for p := cases; p != nil; p = p.Next {
+	saved := ec.Dump.Val.(*Node)
+	p := cases
+	for p != nil && p.Next != nil {
 		if p.Op != LIST_ {
-			if p.Next == nil {
-				// last item with no fallback, just pop dump and exit
-				RESTORESTACK()
-				return
-			}
+			p = p.Next
 			continue
 		}
-		first := p.Val.(*Node)
-		if first == nil {
+		cc := p.Val.(*Node)
+		if cc == nil || cc.Op != LIST_ {
+			p = p.Next
 			continue
 		}
-		if first.Op != LIST_ {
-			// first element not a quotation → default case
-			if p.Next == nil {
-				ec.Stk = saved
-				exeterm(first)
-				RESTORESTACK()
-				return
-			}
-			continue
-		}
-		// case with condition quotation as first element
 		ec.Stk = saved
-		exeterm(first.Val.(*Node))
-		res := ec.Stk
-		if res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
+		exeterm(cc.Val.(*Node))
+		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) != 0 {
+			// matched — execute action, then done
 			ec.Stk = saved
-			exeterm(first.Next)
+			exeterm(cc.Next)
 			RESTORESTACK()
 			return
 		}
+		p = p.Next
+	}
+	// no match — execute default (last element)
+	ec.Stk = saved
+	if p != nil {
+		exeterm(p.Val.(*Node))
 	}
 	RESTORESTACK()
 }
@@ -951,7 +943,9 @@ func infra_(ec *EC) {
 	prog := ec.Stk.Val.(*Node)
 	lis := ec.Stk.Next
 	ec.Stk = lis.Next
-	// save current stk on dump? run prog with lis as stk temp
+	if lis.Op != LIST_ {
+		execError("list needed", "infra")
+	}
 	savedStk := ec.Stk
 	ec.Stk = lis.Val.(*Node)
 	exeterm(prog)
@@ -2437,6 +2431,35 @@ func setautoput_(ec *EC) { oneParam("setautoput"); checkInteger("setautoput"); e
 func settracegc_(ec *EC) { oneParam("settracegc"); checkInteger("settracegc"); ec.TraceGC = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func setundeferror_(ec *EC) { oneParam("setundeferror"); checkInteger("setundeferror"); ec.UndefError = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func split_(ec *EC) { twoParams("split"); oneQuote("split"); ec.Stk = ec.Stk.Next.Next; ec.Stk = listNewNode(nil, listNewNode(nil, ec.Stk)) }
-func step_(ec *EC) { twoParams("step"); oneQuote("step"); ec.Stk = ec.Stk.Next.Next }
+func step_(ec *EC) {
+	twoParams("step")
+	oneQuote("step")
+	prog := ec.Stk.Val.(*Node)
+	agg := ec.Stk.Next
+	ec.Stk = agg.Next
+	switch agg.Op {
+	case LIST_:
+		for p := agg.Val.(*Node); p != nil; p = p.Next {
+			ec.Stk = newNode(p.Op, p.Val, ec.Stk)
+			exeterm(prog)
+		}
+	case STRING_:
+		s := agg.Val.(string)
+		for _, c := range s {
+			ec.Stk = charNewNode(int64(c), ec.Stk)
+			exeterm(prog)
+		}
+	case SET_:
+		s := agg.Val.(int64)
+		for i := int64(0); i < SETSIZE; i++ {
+			if s&(1<<i) != 0 {
+				ec.Stk = intNewNode(i, ec.Stk)
+				exeterm(prog)
+			}
+		}
+	default:
+		execError("aggregate needed", "step")
+	}
+}
 func system_(ec *EC) { oneParam("system"); checkString("system"); fmt.Println("system:", ec.Stk.Val); ec.Stk = ec.Stk.Next }
 
