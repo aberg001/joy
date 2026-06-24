@@ -114,6 +114,11 @@ LIBRA
 
     all-libload == basic-libload special-libload;
 
+    unconsjoy == uncons swap;
+    libinclude == ".joy" swap concat include;
+    ? == "?" intern;
+    | == "|" intern;
+
     INILIB == "inilib.joy - the initial library, assumed everywhere\n".
 							(* end LIBRA *)
 

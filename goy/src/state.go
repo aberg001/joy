@@ -353,8 +353,10 @@ func exeterm(n *Node) {
 				ent.Proc(ec)
 			} else if ent.Body != nil {
 				exeterm(ent.Body)
-			} else {
+			} else if ec.UndefError != 0 {
 				execError("defined symbol", ent.Name)
+			} else {
+				ec.Stk = usrNewNode(ent, ec.Stk)
 			}
 		case ANON_FUNCT_:
 			f := n.Val.(func(*EC))
@@ -480,6 +482,8 @@ func equalNodes(a, b *Node) bool {
 		return a.Val.(string) == b.Val.(string)
 	case LIST_:
 		return equalNodes(a.Val.(*Node), b.Val.(*Node)) && equalNodes(a.Next, b.Next)
+	case USR_:
+		return a.Val.(*Entry) == b.Val.(*Entry)
 	}
 	return false
 }

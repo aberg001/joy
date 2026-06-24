@@ -700,8 +700,8 @@ func take_(ec *EC) {
 	INTEGER2("take")
 	k := ec.Stk.Val.(int64)
 	lis := ec.Stk.Next
-	ec.Stk = lis.Next
 	if k <= 0 {
+		ec.Stk = lis.Next
 		if lis.Op == STRING_ {
 			ec.Stk = strNewNode("", ec.Stk)
 		} else {
@@ -710,12 +710,17 @@ func take_(ec *EC) {
 		return
 	}
 	if lis.Op == STRING_ {
+		ec.Stk = lis.Next
 		s := lis.Val.(string)
 		if int(k) > len(s) { k = int64(len(s)) }
 		ec.Stk = strNewNode(s[:k], ec.Stk)
 		return
 	}
-	checkList("take")
+	if lis.Op != LIST_ {
+		ec.Stk = lis.Next
+		execError("list", "take")
+	}
+	ec.Stk = lis.Next
 	p := lis.Val.(*Node)
 	var head, tail *Node
 	for i := int64(0); i < k && p != nil; i++ {
@@ -737,8 +742,8 @@ func at_(ec *EC) {
 	INTEGER2("at")
 	idx := ec.Stk.Val.(int64)
 	agg := ec.Stk.Next
-	ec.Stk = agg.Next
 	if agg.Op == STRING_ {
+		ec.Stk = agg.Next
 		s := agg.Val.(string)
 		i := int(idx)
 		if i < 0 || i >= len(s) {
@@ -747,7 +752,11 @@ func at_(ec *EC) {
 		ec.Stk = charNewNode(int64(s[i]), ec.Stk)
 		return
 	}
-	checkList("at")
+	if agg.Op != LIST_ {
+		ec.Stk = agg.Next
+		execError("list", "at")
+	}
+	ec.Stk = agg.Next
 	p := agg.Val.(*Node)
 	for i := int64(0); i < idx && p != nil; i++ {
 		p = p.Next
@@ -956,9 +965,10 @@ func map_(ec *EC) {
 	oneQuote("map")
 	prog := ec.Stk.Val.(*Node)
 	lis := ec.Stk.Next
-	ec.Stk = lis.Next
+	if lis.Op != LIST_ && lis.Op != STRING_ && lis.Op != SET_ {
+		execError("list needed", "map")
+	}
 	if lis.Op == STRING_ {
-		// map over chars? produce string or list
 		s := lis.Val.(string)
 		var res []rune
 		for _, c := range s {
@@ -972,14 +982,35 @@ func map_(ec *EC) {
 		ec.Stk = strNewNode(string(res), ec.Stk)
 		return
 	}
-checkList("map")
-	checkList("filter")
-	checkList("split")
-	checkList("step")
-	for p := lis.Val.(*Node); p != nil; p = p.Next {
-		ec.Stk = newNode(p.Op, p.Val, ec.Stk)
-		exeterm(prog)
+	if lis.Op == SET_ {
+		var result int64
+		for i := 0; i < SETSIZE; i++ {
+			if lis.Val.(int64)&(1<<i) != 0 {
+				ec.Stk = intNewNode(int64(i), nil)
+				exeterm(prog)
+				if ec.Stk.Op == INTEGER_ {
+					result |= 1 << ec.Stk.Val.(int64)
+				}
+				ec.Stk = nil
+			}
+		}
+		ec.Stk = setNewNode(result, ec.Stk)
+		return
 	}
+	rest := lis.Next
+	var head, tail *Node
+	for p := lis.Val.(*Node); p != nil; p = p.Next {
+		ec.Stk = newNode(p.Op, p.Val, rest)
+		exeterm(prog)
+		if head == nil {
+			head = newNode(ec.Stk.Op, ec.Stk.Val, nil)
+			tail = head
+		} else {
+			tail.Next = newNode(ec.Stk.Op, ec.Stk.Val, nil)
+			tail = tail.Next
+		}
+	}
+	ec.Stk = listNewNode(head, rest)
 }
 
 func fold_(ec *EC) {
@@ -1620,7 +1651,6 @@ func some_(ec *EC) {
 	prog := ec.Stk.Val.(*Node)
 	lis := ec.Stk.Next
 	ec.Stk = lis.Next
-	checkList("some")
 	for p := lis.Val.(*Node); p != nil; p = p.Next {
 		ec.Stk = newNode(p.Op, p.Val, ec.Stk)
 		exeterm(prog)
@@ -1639,7 +1669,6 @@ func all_(ec *EC) {
 	prog := ec.Stk.Val.(*Node)
 	lis := ec.Stk.Next
 	ec.Stk = lis.Next
-	checkList("all")
 	for p := lis.Val.(*Node); p != nil; p = p.Next {
 		ec.Stk = newNode(p.Op, p.Val, ec.Stk)
 		exeterm(prog)

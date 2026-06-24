@@ -435,8 +435,6 @@ func doInclude(filnam string) {
 	ec.Scanner.ILevel++
 	ec.Scanner.InFile[ec.Scanner.ILevel] = bufio.NewReader(f)
 	ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
-	ec.Scanner.CurrentCol = 0
-	ec.Scanner.LineLength = 0
 	ec.Scanner.LineNumber = 0
 }
 
