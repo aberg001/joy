@@ -83,7 +83,7 @@ func main() {
 			if ec.Sym == SEMICOL {
 				getsym()
 			}
-			if ec.Sym != END && ec.Sym != PERIOD {
+			if ec.Sym != PERIOD {
 				readterm()
 				if ec.Stk != nil && ec.Stk.Op == LIST_ {
 					prog := ec.Stk.Val.(*Node)
@@ -102,6 +102,9 @@ func main() {
 		}()
 		if aborted {
 			continue
+		}
+		if ec.Sym == END {
+			break
 		}
 	}
 }

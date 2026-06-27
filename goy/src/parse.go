@@ -170,6 +170,10 @@ func getsym() {
 	for {
 		for ec.Ch <= ' ' {
 			getch()
+			if ec.Scanner.Eof {
+				ec.Sym = END
+				return
+			}
 		}
 		switch ec.Ch {
 		case '(':
@@ -412,7 +416,10 @@ func getch() {
 			// pop include level and restore saved buffer state
 			ec.Scanner.ILevel--
 			if ec.Scanner.ILevel < 0 {
-				quit()
+				ec.Scanner.ILevel = 0
+				ec.Scanner.Eof = true
+				ec.Ch = 0
+				return
 			}
 			ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
 			ec.Scanner.LinBuf = ec.Scanner.InBuf[ec.Scanner.ILevel]

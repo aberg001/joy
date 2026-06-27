@@ -1217,11 +1217,20 @@ func app12_(ec *EC) {
 }
 
 func construct_(ec *EC) {
-	// [P1] [P2] .. [Pn] [Q] A construct => A1 A2 .. An where Ai = A Qi ? No.
-	// complicated.
 	twoParams("construct")
-	// for now stub
-	execError("not fully impl", "construct")
+	twoQuotes("construct")
+	SAVESTACK()
+	ec.Stk = SAVED3()
+	exeterm(SAVED2().Val.(*Node))
+	baseResult := ec.Stk
+	acc := SAVED3()
+	for prog := SAVED1().Val.(*Node); prog != nil; prog = prog.Next {
+		ec.Stk = baseResult
+		exeterm(prog.Val.(*Node))
+		acc = newNode(ec.Stk.Op, ec.Stk.Val, acc)
+	}
+	POP(&ec.Dump)
+	ec.Stk = acc
 }
 
 func unary_(ec *EC) {
@@ -1762,9 +1771,12 @@ func leaf_(ec *EC) {
 }
 
 func get_(ec *EC) {
-	// for files or ?
-	twoParams("get")
-	execError("file get not fully impl in port", "get")
+	getsym()
+	if ec.Sym == END {
+		execError("factor", "get")
+		return
+	}
+	readFactor()
 }
 
 func put_(ec *EC) {
@@ -1847,38 +1859,293 @@ func abortexecution_(ec *EC) {
 }
 
 
-// more file ops stubbed for completeness
-func fopen_(ec *EC) { twoParams("fopen"); execError("file not fully","fopen") }
-func fclose_(ec *EC){ oneParam("fclose"); execError("file not fully","fclose") }
-func fremove_(ec *EC){ execError("file not fully","fremove") }
-func frename_(ec *EC){ execError("file not fully","frename") }
-func fput_(ec *EC){ execError("file not fully","fput") }
-func fputch_(ec *EC){ execError("file not fully","fputch") }
-func fputchars_(ec *EC){ execError("file not fully","fputchars") }
-func fwrite_(ec *EC){ execError("file not fully","fwrite") }
-func fread_(ec *EC){ execError("file not fully","fread") }
-func fseek_(ec *EC){ execError("file not fully","fseek") }
-func ftell_(ec *EC){ execError("file not fully","ftell") }
-func fgets_(ec *EC){ execError("file not fully","fgets") }
-func fgetch_(ec *EC){ getch_(ec) /* reuse? */ }
-func feof_(ec *EC){ oneParam("feof"); ec.Stk = boolNewNode(0, ec.Stk.Next) /* stub */ }
-func ferror_(ec *EC){ oneParam("ferror"); ec.Stk = boolNewNode(0, ec.Stk.Next) }
-func fflush_(ec *EC){ /*noop*/ ec.Stk=ec.Stk.Next }
+func fopen_(ec *EC) {
+	twoParams("fopen")
+	if ec.Stk.Op != STRING_ || ec.Stk.Next.Op != STRING_ {
+		execError("two strings", "fopen")
+	}
+	mode := ec.Stk.Val.(string)
+	name := ec.Stk.Next.Val.(string)
+	rest := ec.Stk.Next.Next
+	f, err := os.OpenFile(name, parseMode(mode), 0644)
+	if err != nil {
+		ec.Stk = fileNewNode(nil, rest)
+	} else {
+		ec.Stk = fileNewNode(f, rest)
+	}
+}
+func fclose_(ec *EC) {
+	oneParam("fclose")
+	if ec.Stk.Op == FILE_ && ec.Stk.Val.(*os.File) == nil {
+		ec.Stk = ec.Stk.Next
+		return
+	}
+	if ec.Stk.Op != FILE_ {
+		execError("file", "fclose")
+	}
+	f := ec.Stk.Val.(*os.File)
+	f.Close()
+	delete(ec.FileBufs, f)
+	ec.Stk = ec.Stk.Next
+}
+func fremove_(ec *EC) {
+	oneParam("fremove")
+	if ec.Stk.Op != STRING_ {
+		execError("string", "fremove")
+	}
+	name := ec.Stk.Val.(string)
+	err := os.Remove(name)
+	ec.Stk = boolNewNode(b2i(err == nil), ec.Stk.Next)
+}
+func frename_(ec *EC) {
+	twoParams("frename")
+	if ec.Stk.Next.Op != STRING_ || ec.Stk.Op != STRING_ {
+		execError("two strings", "frename")
+	}
+	newname := ec.Stk.Val.(string)
+	oldname := ec.Stk.Next.Val.(string)
+	rest := ec.Stk.Next.Next
+	err := os.Rename(oldname, newname)
+	ec.Stk = boolNewNode(b2i(err == nil), rest)
+}
+func fput_(ec *EC) {
+	twoParams("fput")
+	if ec.Stk.Next.Op != FILE_ || ec.Stk.Next.Val.(*os.File) == nil {
+		execError("file", "fput")
+	}
+	stm := ec.Stk.Next.Val.(*os.File)
+	writefactor(ec.Stk, stm)
+	fmt.Fprint(stm, " ")
+	ec.Stk = ec.Stk.Next
+}
+func fputch_(ec *EC) {
+	twoParams("fputch")
+	if ec.Stk.Op != INTEGER_ && ec.Stk.Op != CHAR_ {
+		execError("integer", "fputch")
+	}
+	ch := byte(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fputch")
+	}
+	ec.Stk.Val.(*os.File).Write([]byte{ch})
+	/* file stays on stack */
+}
+func fputchars_(ec *EC) {
+	twoParams("fputchars")
+	if ec.Stk.Next.Op != FILE_ || ec.Stk.Next.Val.(*os.File) == nil {
+		execError("file", "fputchars")
+	}
+	stm := ec.Stk.Next.Val.(*os.File)
+	var s string
+	if ec.Stk.Op == STRING_ {
+		s = ec.Stk.Val.(string)
+	} else if ec.Stk.Op == LIST_ {
+		var sb strings.Builder
+		for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
+			sb.WriteByte(byte(getNumeric(p)))
+		}
+		s = sb.String()
+	} else {
+		execError("string or list", "fputchars")
+	}
+	fmt.Fprint(stm, s)
+	ec.Stk = ec.Stk.Next
+}
+func fwrite_(ec *EC) {
+	twoParams("fwrite")
+	if ec.Stk.Op != LIST_ {
+		execError("list", "fwrite")
+	}
+	var buf []byte
+	for n := ec.Stk.Val.(*Node); n != nil; n = n.Next {
+		if n.Op != INTEGER_ {
+			execError("numeric list", "fwrite")
+		}
+		buf = append(buf, byte(n.Val.(int64)))
+	}
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fwrite")
+	}
+	ec.Stk.Val.(*os.File).Write(buf)
+}
+func fread_(ec *EC) {
+	twoParams("fread")
+	if ec.Stk.Op != INTEGER_ {
+		execError("integer", "fread")
+	}
+	count := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fread")
+	}
+	f := ec.Stk.Val.(*os.File)
+	buf := make([]byte, count)
+	n, _ := f.Read(buf)
+	var result *Node
+	for i := n - 1; i >= 0; i-- {
+		result = intNewNode(int64(buf[i]), result)
+	}
+	// stack before: count -> FILE -> rest
+	// after: result_list -> FILE -> rest
+	rest := ec.Stk.Next
+	ec.Stk = fileNewNode(f, rest)
+	ec.Stk = listNewNode(result, ec.Stk)
+}
+func fseek_(ec *EC) {
+	threeParams("fseek")
+	if ec.Stk.Op != INTEGER_ {
+		execError("integer", "fseek")
+	}
+	whence := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != INTEGER_ {
+		execError("integer", "fseek")
+	}
+	pos := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fseek")
+	}
+	_, err := ec.Stk.Val.(*os.File).Seek(pos, whence)
+	ec.Stk = boolNewNode(b2i(err == nil), ec.Stk.Next)
+}
+func ftell_(ec *EC) {
+	oneParam("ftell")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "ftell")
+	}
+	pos, _ := ec.Stk.Val.(*os.File).Seek(0, 1)
+	ec.Stk = intNewNode(pos, ec.Stk.Next)
+}
+func fgets_(ec *EC) {
+	oneParam("fgets")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fgets")
+	}
+	f := ec.Stk.Val.(*os.File)
+	br, ok := ec.FileBufs[f]
+	if !ok {
+		br = bufio.NewReader(f)
+		ec.FileBufs[f] = br
+	}
+	line, err := br.ReadString('\n')
+	if err != nil {
+		line = ""
+	}
+	line = strings.TrimRight(line, "\n")
+	rest := ec.Stk.Next
+	ec.Stk = strNewNode(line, rest)
+}
+func fgetch_(ec *EC) {
+	oneParam("fgetch")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fgetch")
+	}
+	f := ec.Stk.Val.(*os.File)
+	br, ok := ec.FileBufs[f]
+	if !ok {
+		br = bufio.NewReader(f)
+		ec.FileBufs[f] = br
+	}
+	c, _ := br.ReadByte()
+	ec.Stk = charNewNode(int64(c), ec.Stk.Next)
+}
+func feof_(ec *EC) {
+	oneParam("feof")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "feof")
+	}
+	f := ec.Stk.Val.(*os.File)
+	br, ok := ec.FileBufs[f]
+	if !ok {
+		br = bufio.NewReader(f)
+		ec.FileBufs[f] = br
+	}
+	_, err := br.Peek(1)
+	ec.Stk = boolNewNode(b2i(err != nil), ec.Stk.Next)
+}
+func ferror_(ec *EC) {
+	oneParam("ferror")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "ferror")
+	}
+	ec.Stk = boolNewNode(0, ec.Stk.Next)
+}
+func fflush_(ec *EC) {
+	oneParam("fflush")
+	if ec.Stk.Op != FILE_ || ec.Stk.Val.(*os.File) == nil {
+		execError("file", "fflush")
+	}
+	ec.Stk.Val.(*os.File).Sync()
+}
 
 func format_(ec *EC) {
-	// I [fmt] format or something
-	twoParams("format")
-	execError("format not impl", "format")
+	fourParams("format")
+	checkInteger("format")
+	if ec.Stk.Next.Op != INTEGER_ {
+		execError("integer", "format")
+	}
+	if ec.Stk.Next.Next.Op != CHAR_ {
+		execError("character", "format")
+	}
+	prec := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	width := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	spec := byte(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if !strings.ContainsRune("dioxX", rune(spec)) {
+		execError("one of: d i o x X", "format")
+	}
+	checkInteger("format")
+	if spec == 'i' {
+		spec = 'd'
+	}
+	val := ec.Stk.Val.(int64)
+	result := fmt.Sprintf("%*.*"+string(spec), width, prec, val)
+	ec.Stk = strNewNode(result, ec.Stk.Next)
 }
 
 func formatf_(ec *EC) {
-	twoParams("formatf")
-	execError("formatf not impl", "formatf")
+	fourParams("formatf")
+	checkInteger("formatf")
+	if ec.Stk.Next.Op != INTEGER_ {
+		execError("integer", "formatf")
+	}
+	if ec.Stk.Next.Next.Op != CHAR_ {
+		execError("character", "formatf")
+	}
+	prec := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	width := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	spec := byte(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if !strings.ContainsRune("eEfgG", rune(spec)) {
+		execError("one of: e E f g G", "formatf")
+	}
+	if ec.Stk.Op != FLOAT_ {
+		execError("float", "formatf")
+	}
+	val := ec.Stk.Val.(float64)
+	result := fmt.Sprintf("%*.*"+string(spec), width, prec, val)
+	ec.Stk = strNewNode(result, ec.Stk.Next)
 }
 
 func strtol_(ec *EC) {
 	twoParams("strtol")
-	execError("strtol not impl", "strtol")
+	checkInteger("strtol")
+	base := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	checkString("strtol")
+	n, err := strconv.ParseInt(ec.Stk.Val.(string), base, 64)
+	if err != nil {
+		execError("valid number", "strtol")
+		return
+	}
+	ec.Stk = intNewNode(n, ec.Stk.Next)
 }
 
 func strtod_(ec *EC) {
@@ -1888,10 +2155,101 @@ func strtod_(ec *EC) {
 	ec.Stk = floatNewNode(f, ec.Stk.Next)
 }
 
-func strftime_(ec *EC) { execError("time format not impl","strftime") }
-func localtime_(ec *EC){ execError("time not impl","localtime") }
-func gmtime_(ec *EC){ execError("time not impl","gmtime") }
-func mktime_(ec *EC){ execError("time not impl","mktime") }
+func localtime_(ec *EC) {
+	oneParam("localtime")
+	checkInteger("localtime")
+	timval := ec.Stk.Val.(int64)
+	t := time.Unix(timval, 0).Local()
+	// Build list: year mon mday hour min sec isdst yday wday
+	// (same order as C: year, month, day, hour, min, sec, isdst, yday, wday)
+	var n *Node
+	n = intNewNode(int64(t.Weekday()), n)
+	n = intNewNode(int64(t.YearDay()), n)
+	isdst := int64(0)
+	_, offset := t.Zone()
+	if offset != 0 {
+		isdst = 1
+	}
+	n = boolNewNode(isdst, n)
+	n = intNewNode(int64(t.Second()), n)
+	n = intNewNode(int64(t.Minute()), n)
+	n = intNewNode(int64(t.Hour()), n)
+	n = intNewNode(int64(t.Day()), n)
+	n = intNewNode(int64(t.Month()), n)
+	n = intNewNode(int64(t.Year()), n)
+	ec.Stk = listNewNode(n, ec.Stk.Next)
+}
+func gmtime_(ec *EC) {
+	oneParam("gmtime")
+	checkInteger("gmtime")
+	timval := ec.Stk.Val.(int64)
+	t := time.Unix(timval, 0).UTC()
+	var n *Node
+	n = intNewNode(int64(t.Weekday()), n)
+	n = intNewNode(int64(t.YearDay()), n)
+	n = boolNewNode(0, n)
+	n = intNewNode(int64(t.Second()), n)
+	n = intNewNode(int64(t.Minute()), n)
+	n = intNewNode(int64(t.Hour()), n)
+	n = intNewNode(int64(t.Day()), n)
+	n = intNewNode(int64(t.Month()), n)
+	n = intNewNode(int64(t.Year()), n)
+	ec.Stk = listNewNode(n, ec.Stk.Next)
+}
+func mktime_(ec *EC) {
+	oneParam("mktime")
+	if ec.Stk.Op != LIST_ {
+		execError("list", "mktime")
+	}
+	// extract fields from list: year mon mday hour min sec isdst yday wday
+	p := ec.Stk.Val.(*Node)
+	fields := make([]int, 9)
+	for i := 0; i < 9 && p != nil; i++ {
+		if p.Op == INTEGER_ {
+			fields[i] = int(p.Val.(int64))
+		} else if p.Op == BOOLEAN_ {
+			fields[i] = int(p.Val.(int64))
+		}
+		p = p.Next
+	}
+	year := fields[0]
+	month := time.Month(fields[1])
+	day := fields[2]
+	hour := fields[3]
+	min := fields[4]
+	sec := fields[5]
+	t := time.Date(year, month, day, hour, min, sec, 0, time.Local)
+	ec.Stk = intNewNode(t.Unix(), ec.Stk.Next)
+}
+func strftime_(ec *EC) {
+	twoParams("strftime")
+	if ec.Stk.Op != STRING_ {
+		execError("string", "strftime")
+	}
+	fmtstr := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != LIST_ {
+		execError("list", "strftime")
+	}
+	// extract time fields from list same order as localtime/gmtime
+	p := ec.Stk.Val.(*Node)
+	fields := make([]int, 9)
+	for i := 0; i < 9 && p != nil; i++ {
+		if p.Op == INTEGER_ {
+			fields[i] = int(p.Val.(int64))
+		}
+		p = p.Next
+	}
+	year := fields[0]
+	month := time.Month(fields[1])
+	day := fields[2]
+	hour := fields[3]
+	min := fields[4]
+	sec := fields[5]
+	t := time.Date(year, month, day, hour, min, sec, 0, time.Local)
+	result := t.Format(fmtstr)
+	ec.Stk = strNewNode(result, ec.Stk.Next)
+}
 
 // float more
 func exp_(ec *EC){ oneParam("exp"); FLOAT("exp"); ec.Stk = floatNewNode(math.Exp(toFloat(ec.Stk)), ec.Stk.Next) }
@@ -2419,8 +2777,58 @@ func rollupd_(ec *EC) {
 func rolldownd_(ec *EC) { fourParams("rolldownd"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rolldown_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
 func rotated_(ec *EC) { fourParams("rotated"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rotate_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
 
-// stubs for missing ops to make build succeed
-func filter_(ec *EC) { twoParams("filter"); oneQuote("filter"); ec.Stk = ec.Stk.Next.Next }
+func filter_(ec *EC) {
+	twoParams("filter")
+	oneQuote("filter")
+	SAVESTACK()
+	switch SAVED2().Op {
+	case SET_:
+		var resultSet int64
+		for j := int64(0); j < SETSIZE; j++ {
+			if SAVED2().Val.(int64)&(1<<j) != 0 {
+				ec.Stk = intNewNode(j, SAVED3())
+				exeterm(SAVED1().Val.(*Node))
+				if ec.Stk.Val.(int64) != 0 {
+					resultSet |= (1 << j)
+				}
+			}
+		}
+		ec.Stk = setNewNode(resultSet, SAVED3())
+	case STRING_:
+		s := SAVED2().Val.(string)
+		var result strings.Builder
+		for _, ch := range s {
+			ec.Stk = charNewNode(int64(ch), SAVED3())
+			exeterm(SAVED1().Val.(*Node))
+			if ec.Stk.Val.(int64) != 0 {
+				result.WriteRune(ch)
+			}
+		}
+		ec.Stk = strNewNode(result.String(), SAVED3())
+	case LIST_:
+		old := SAVED2().Val.(*Node)
+		var head, last, next *Node
+		for p := old; p != nil; p = next {
+			next = p.Next
+			ec.Stk = newNode(p.Op, p.Val, SAVED3())
+			exeterm(SAVED1().Val.(*Node))
+			if ec.Stk.Val.(int64) != 0 {
+				n := newNode(p.Op, p.Val, nil)
+				if head == nil {
+					head = n
+					last = n
+				} else {
+					last.Next = n
+					last = n
+				}
+			}
+		}
+		ec.Stk = listNewNode(head, SAVED3())
+	default:
+		execError("aggregate", "filter")
+	}
+	POPDUMP()
+}
 func getenv_(ec *EC) {
 	oneParam("getenv")
 	checkString("getenv")
@@ -2430,7 +2838,73 @@ func getenv_(ec *EC) {
 func setautoput_(ec *EC) { oneParam("setautoput"); checkInteger("setautoput"); ec.AutoPut = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func settracegc_(ec *EC) { oneParam("settracegc"); checkInteger("settracegc"); ec.TraceGC = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
 func setundeferror_(ec *EC) { oneParam("setundeferror"); checkInteger("setundeferror"); ec.UndefError = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
-func split_(ec *EC) { twoParams("split"); oneQuote("split"); ec.Stk = ec.Stk.Next.Next; ec.Stk = listNewNode(nil, listNewNode(nil, ec.Stk)) }
+func split_(ec *EC) {
+	twoParams("split")
+	oneQuote("split")
+	SAVESTACK()
+	switch SAVED2().Op {
+	case SET_:
+		var yesSet, noSet int64
+		for j := int64(0); j < SETSIZE; j++ {
+			if SAVED2().Val.(int64)&(1<<j) != 0 {
+				ec.Stk = intNewNode(j, SAVED3())
+				exeterm(SAVED1().Val.(*Node))
+				if ec.Stk.Val.(int64) != 0 {
+					yesSet |= (1 << j)
+				} else {
+					noSet |= (1 << j)
+				}
+			}
+		}
+		ec.Stk = setNewNode(yesSet, SAVED3())
+		ec.Stk = setNewNode(noSet, ec.Stk)
+	case STRING_:
+		s := SAVED2().Val.(string)
+		var yesStr, noStr strings.Builder
+		for _, ch := range s {
+			ec.Stk = charNewNode(int64(ch), SAVED3())
+			exeterm(SAVED1().Val.(*Node))
+			if ec.Stk.Val.(int64) != 0 {
+				yesStr.WriteRune(ch)
+			} else {
+				noStr.WriteRune(ch)
+			}
+		}
+		ec.Stk = strNewNode(yesStr.String(), SAVED3())
+		ec.Stk = strNewNode(noStr.String(), ec.Stk)
+	case LIST_:
+		old := SAVED2().Val.(*Node)
+		var yesHead, yesLast, noHead, noLast *Node
+		for p := old; p != nil; p = p.Next {
+			ec.Stk = newNode(p.Op, p.Val, SAVED3())
+			exeterm(SAVED1().Val.(*Node))
+			if ec.Stk.Val.(int64) != 0 {
+				n := newNode(p.Op, p.Val, nil)
+				if yesHead == nil {
+					yesHead = n
+					yesLast = n
+				} else {
+					yesLast.Next = n
+					yesLast = n
+				}
+			} else {
+				n := newNode(p.Op, p.Val, nil)
+				if noHead == nil {
+					noHead = n
+					noLast = n
+				} else {
+					noLast.Next = n
+					noLast = n
+				}
+			}
+		}
+		ec.Stk = listNewNode(yesHead, SAVED3())
+		ec.Stk = listNewNode(noHead, ec.Stk)
+	default:
+		execError("aggregate", "split")
+	}
+	POPDUMP()
+}
 func step_(ec *EC) {
 	twoParams("step")
 	oneQuote("step")

@@ -96,6 +96,8 @@ type EC struct {
 	Dump5 *Node
 
 	// for error longjmp equiv, use panic/recover
+
+	FileBufs map[*os.File]*bufio.Reader // per-file buffered readers
 }
 
 type Scanner struct {
@@ -112,6 +114,7 @@ type Scanner struct {
 	InCol        []int         // saved CurrentCol per level
 	InLen        []int         // saved LineLength per level
 	InLine       []int         // saved LineNumber per level
+	Eof          bool          // true when stdin/file EOF reached
 }
 
 // Constants from globals.h
@@ -172,6 +175,7 @@ func newEC() *EC {
 		TraceGC:  1,
 		Globals:  make(map[string]*Entry),
 		SymTab:   []*Entry{{Name: "__sentinel0"}},
+		FileBufs: make(map[*os.File]*bufio.Reader),
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
 	e.Scanner.InBuf = make([]string, INPSTACKMAX)
@@ -196,7 +200,14 @@ func setNewNode(u int64, r *Node) *Node      { return newNode(SET_, u, r) }
 func strNewNode(u string, r *Node) *Node     { return newNode(STRING_, u, r) }
 func listNewNode(u *Node, r *Node) *Node     { return newNode(LIST_, u, r) }
 func floatNewNode(u float64, r *Node) *Node  { return newNode(FLOAT_, u, r) }
-func fileNewNode(u interface{}, r *Node) *Node { return newNode(FILE_, u, r) } // use *os.File or something
+func fileNewNode(f *os.File, r *Node) *Node {
+	if f != nil {
+		if _, ok := ec.FileBufs[f]; !ok {
+			ec.FileBufs[f] = bufio.NewReader(f)
+		}
+	}
+	return newNode(FILE_, f, r)
+}
 
 // Macros translated to funcs
 func oneParam(name string) {
@@ -320,8 +331,27 @@ func reverseList(n *Node) *Node {
 	return prev
 }
 
+func parseMode(mode string) int {
+	switch mode {
+	case "r":
+		return os.O_RDONLY
+	case "w":
+		return os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	case "a":
+		return os.O_WRONLY | os.O_CREATE | os.O_APPEND
+	case "r+":
+		return os.O_RDWR
+	case "w+":
+		return os.O_RDWR | os.O_CREATE | os.O_TRUNC
+	case "a+":
+		return os.O_RDWR | os.O_CREATE | os.O_APPEND
+	default:
+		return os.O_RDONLY
+	}
+}
+
 func includeSearchPaths(filnam string) []string {
-	paths := []string{filnam, "lib/" + filnam}
+	paths := []string{filnam, "lib/" + filnam, "test/" + filnam}
 	if joylib := os.Getenv("JOYLIB"); joylib != "" {
 		for _, dir := range strings.Split(joylib, ":") {
 			if dir != "" {
@@ -541,10 +571,29 @@ func writefactor(n *Node, w io.Writer) {
 		fmt.Fprintf(w, "%q", n.Val.(string))
 	case FLOAT_:
 		fmt.Fprintf(w, "%g", n.Val.(float64))
+	case SET_:
+		fmt.Fprint(w, "{")
+		s := n.Val.(int64)
+		first := true
+		for i := 0; i < SETSIZE; i++ {
+			if s&(1<<i) != 0 {
+				if !first { fmt.Fprint(w, " ") }
+				fmt.Fprintf(w, "%d", i)
+				first = false
+			}
+		}
+		fmt.Fprint(w, "}")
 	case LIST_:
 		fmt.Fprint(w, "[")
 		writeterm(n.Val.(*Node), w)
 		fmt.Fprint(w, "]")
+	case FILE_:
+		f := n.Val.(*os.File)
+		if f == nil {
+			fmt.Fprint(w, "file:NULL")
+		} else {
+			fmt.Fprintf(w, "file:%p", f)
+		}
 	case USR_:
 		e := n.Val.(*Entry)
 		fmt.Fprint(w, e.Name)
