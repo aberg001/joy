@@ -3,15 +3,25 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 )
 
 func main() {
 	ec = newEC()
 	args := os.Args[1:]
+	var libFlags []string
 	for len(args) > 0 && args[0][0] == '-' {
 		switch args[0] {
 		case "-v":
 			ec.Verbose = 1
+		case "-L":
+			if len(args) < 2 {
+				fmt.Printf("-L requires an argument\n")
+				os.Exit(1)
+			}
+			libFlags = append(libFlags, args[1])
+			args = args[2:]
+			continue
 		default:
 			fmt.Printf("unknown flag: %s\n", args[0])
 			os.Exit(1)
@@ -39,6 +49,19 @@ func main() {
 	// load usrlib if present (search cwd and lib/)
 	if _, err := findIncludeFile("usrlib.joy"); err == nil {
 		doInclude("usrlib.joy")
+	}
+
+	// load -L libraries
+	for _, lib := range libFlags {
+		libname := lib
+		if !strings.HasSuffix(libname, ".joy") {
+			libname += ".joy"
+		}
+		if _, err := findIncludeFile(libname); err != nil {
+			fmt.Fprintf(os.Stderr, "cannot find library '%s'\n", libname)
+			os.Exit(1)
+		}
+		doInclude(libname)
 	}
 
 	for {

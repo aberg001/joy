@@ -3,6 +3,7 @@
 # Usage: runtests.sh [test-dir...]
 # Runs all .joy files in each test-dir, categorises pass/error/crash.
 # Exits non-zero if any test fails.
+# Environment: GOY_FLAGS holds extra flags for goy (e.g. GOY_FLAGS="-L grmlib").
 
 ROOT="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
 GOY="${GOY:-$ROOT/bin/goy}"
@@ -23,7 +24,8 @@ run_one() {
   (
     ulimit -v "$((LIMIT_MB * 1024))" 2>/dev/null || true
     ulimit -m "$((LIMIT_MB * 1024))" 2>/dev/null || true
-    exec "$GOY" "$tf"
+    # shellcheck disable=SC2086
+    exec "$GOY" $GOY_FLAGS "$tf"
   ) &
   pid=$!
   (sleep 10; kill -9 "$pid" 2>/dev/null) &
@@ -48,7 +50,8 @@ for dir in "$@"; do
     [ -f "$tf" ] || continue
     name="$(basename "$tf")"
     printf "  %-40s" "$name"
-    output=$("$GOY" "$tf" 2>&1)
+    # shellcheck disable=SC2086
+    output=$("$GOY" $GOY_FLAGS "$tf" 2>&1)
     rc=$?
     if [ "$rc" -ne 0 ]; then
       echo "CRASH (exit=$rc)"

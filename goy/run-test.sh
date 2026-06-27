@@ -9,7 +9,8 @@ LIMIT_MB="${LIMIT_MB:-256}"
 (
   ulimit -v "$((LIMIT_MB * 1024))" 2>/dev/null || true
   ulimit -m "$((LIMIT_MB * 1024))" 2>/dev/null || true
-  exec "$GOY" "$TEST"
+  # shellcheck disable=SC2086
+  exec "$GOY" $GOY_FLAGS "$TEST"
 ) &
 pid=$!
 (sleep 10; kill -9 "$pid" 2>/dev/null) &

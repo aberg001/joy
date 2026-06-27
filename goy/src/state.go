@@ -108,6 +108,10 @@ type Scanner struct {
 	ErrorCount   int
 	LineReader   *bufio.Reader // current
 	SrcFile      io.Reader     // top
+	InBuf        []string      // saved LinBuf per include level
+	InCol        []int         // saved CurrentCol per level
+	InLen        []int         // saved LineLength per level
+	InLine       []int         // saved LineNumber per level
 }
 
 // Constants from globals.h
@@ -170,6 +174,10 @@ func newEC() *EC {
 		SymTab:   []*Entry{{Name: "__sentinel0"}},
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
+	e.Scanner.InBuf = make([]string, INPSTACKMAX)
+	e.Scanner.InCol = make([]int, INPSTACKMAX)
+	e.Scanner.InLen = make([]int, INPSTACKMAX)
+	e.Scanner.InLine = make([]int, INPSTACKMAX)
 	return e
 }
 
@@ -355,6 +363,23 @@ func exeterm(n *Node) {
 			} else if ent.Body != nil {
 				exeterm(ent.Body)
 			} else if ec.UndefError != 0 {
+				if ent.Name == "Min2Tre" {
+					fmt.Printf("DEBUG Min2Tre: nil Body, ec.DisplayEnter=%d DisplayLookup=%d\n", ec.DisplayEnter, ec.DisplayLookup)
+					// Check display
+					for i := ec.DisplayLookup; i > 0; i-- {
+						for e := ec.Display[i]; e != nil; e = e.Next {
+							if e.Name == "Min2Tre" {
+								fmt.Printf("DEBUG Min2Tre: found in Display[%d], Body=%v\n", i, e.Body != nil)
+							}
+						}
+					}
+					// Check globals
+					if e, ok := ec.Globals["Min2Tre"]; ok {
+						fmt.Printf("DEBUG Min2Tre: found in Globals, Body=%v\n", e.Body != nil)
+					} else {
+						fmt.Printf("DEBUG Min2Tre: NOT in Globals\n")
+					}
+				}
 				execError("defined symbol", ent.Name)
 			} else {
 				ec.Stk = usrNewNode(ent, ec.Stk)

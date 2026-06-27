@@ -409,13 +409,16 @@ func getch() {
 			// error
 		}
 		if err == io.EOF && len(line) == 0 {
-			// pop include level
+			// pop include level and restore saved buffer state
 			ec.Scanner.ILevel--
 			if ec.Scanner.ILevel < 0 {
 				quit()
 			}
-			// switch reader ? for now simple assume no deep or handle later
 			ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
+			ec.Scanner.LinBuf = ec.Scanner.InBuf[ec.Scanner.ILevel]
+			ec.Scanner.CurrentCol = ec.Scanner.InCol[ec.Scanner.ILevel]
+			ec.Scanner.LineLength = ec.Scanner.InLen[ec.Scanner.ILevel]
+			ec.Scanner.LineNumber = ec.Scanner.InLine[ec.Scanner.ILevel]
 			getch()
 			return
 		}
@@ -451,10 +454,18 @@ func doInclude(filnam string) {
 	if ec.Scanner.ILevel+1 >= INPSTACKMAX {
 		execError("fewer include files", "include")
 	}
+	// save current scanner buffer state before switching to new file
+	ec.Scanner.InBuf[ec.Scanner.ILevel] = ec.Scanner.LinBuf
+	ec.Scanner.InCol[ec.Scanner.ILevel] = ec.Scanner.CurrentCol
+	ec.Scanner.InLen[ec.Scanner.ILevel] = ec.Scanner.LineLength
+	ec.Scanner.InLine[ec.Scanner.ILevel] = ec.Scanner.LineNumber
 	ec.Scanner.ILevel++
 	ec.Scanner.InFile[ec.Scanner.ILevel] = bufio.NewReader(f)
 	ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
 	ec.Scanner.LineNumber = 0
+	ec.Scanner.LinBuf = ""
+	ec.Scanner.CurrentCol = 0
+	ec.Scanner.LineLength = 0
 }
 
 func inilinebuffer() {
@@ -499,6 +510,7 @@ func definition() {
 	if ec.Sym != ATOM {
 		return
 	}
+	name := ec.ID
 	enteratom()
 	here := ec.Location
 	getsym()
@@ -511,6 +523,9 @@ func definition() {
 	if here != nil {
 		here.Body = ec.Stk.Val.(*Node)
 		here.IsModule = false
+	}
+	if name == "Min2Tre" || name == "M12T" || name == "_symlib" || name == "SYMLIB" || name == "basic-libload" || name == "agglib" || name == "seqlib" || name == "numlib" || name == "_grmlib" || name == "unops" || name == "binops" || name == "show-put" || name == "new-infra" {
+		fmt.Printf("DEBUG DEF: name=%q DisplayEnter=%d DisplayLookup=%d body_set=%v level=%d\n", name, ec.DisplayEnter, ec.DisplayLookup, here != nil && here.Body != nil, ec.Scanner.ILevel)
 	}
 	ec.Stk = ec.Stk.Next
 }
