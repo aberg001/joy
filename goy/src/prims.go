@@ -8,7 +8,10 @@ import (
 	"strings"
 	"bufio"
 	"math/rand"
+	"syscall"
 	"time"
+
+	"golang.org/x/term"
 )
 
 func dummy(ec *EC) {}
@@ -2669,6 +2672,12 @@ func initOptableFull() {
 	register("take", take_, "A I -> A1", "")
 	register("tan", tan_, "", "")
 	register("tanh", tanh_, "", "")
+	register("term-flag", term_flag_, "I -> I", "")
+	register("term-raw", term_raw_, "->", "")
+	register("term-restore", term_restore_, "->", "")
+	register("term-setflag", term_setflag_, "I I -> I", "")
+	register("term-size", term_size_, "-> I I", "")
+	register("term-suspend", term_suspend_, "->", "")
 	register("ternary", ternary_, "X Y Z [P] -> X Y Zp", "")
 	register("time", time_, "", "")
 	register("times", times_, "N [P] ->", "")
@@ -2934,6 +2943,74 @@ func step_(ec *EC) {
 	default:
 		execError("aggregate needed", "step")
 	}
+}
+func term_raw_(ec *EC) {
+	fd := int(os.Stdin.Fd())
+	state, err := term.GetState(fd)
+	if err != nil {
+		execError("terminal", "term-raw")
+		return
+	}
+	if ec.TermOrigState == nil {
+		ec.TermOrigState = state
+	}
+	raw, err := term.MakeRaw(fd)
+	if err != nil {
+		execError("raw terminal", "term-raw")
+		return
+	}
+	ec.TermState = raw
+	ec.CatchCtrlC = 1
+	ec.CatchCtrlZ = 1
+}
+func term_restore_(ec *EC) {
+	if ec.TermOrigState == nil {
+		return
+	}
+	fd := int(os.Stdin.Fd())
+	term.Restore(fd, ec.TermOrigState)
+	ec.TermState = nil
+	ec.TermOrigState = nil
+}
+func term_flag_(ec *EC) {
+	oneParam("term-flag")
+	checkInteger("term-flag")
+	slot := int(ec.Stk.Val.(int64))
+	var val int64
+	switch slot {
+	case 0:
+		val = ec.CatchCtrlC
+	case 1:
+		val = ec.CatchCtrlZ
+	}
+	ec.Stk = intNewNode(val, ec.Stk.Next)
+}
+func term_setflag_(ec *EC) {
+	twoParams("term-setflag")
+	checkInteger("term-setflag")
+	slot := int(ec.Stk.Next.Val.(int64))
+	value := getNumeric(ec.Stk)
+	var old int64
+	switch slot {
+	case 0:
+		old = ec.CatchCtrlC
+		ec.CatchCtrlC = value
+	case 1:
+		old = ec.CatchCtrlZ
+		ec.CatchCtrlZ = value
+	}
+	ec.Stk = intNewNode(old, ec.Stk.Next.Next)
+}
+func term_suspend_(ec *EC) {
+	syscall.Kill(syscall.Getpid(), syscall.SIGSTOP)
+}
+func term_size_(ec *EC) {
+	w, h, err := term.GetSize(int(os.Stdin.Fd()))
+	if err != nil {
+		w, h = 80, 24
+	}
+	ec.Stk = intNewNode(int64(h), ec.Stk)
+	ec.Stk = intNewNode(int64(w), ec.Stk)
 }
 func system_(ec *EC) { oneParam("system"); checkString("system"); fmt.Println("system:", ec.Stk.Val); ec.Stk = ec.Stk.Next }
 

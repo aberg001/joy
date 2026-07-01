@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"golang.org/x/term"
 )
 
 // Operator codes, matching original order somewhat for optable.
@@ -98,6 +100,12 @@ type EC struct {
 	// for error longjmp equiv, use panic/recover
 
 	FileBufs map[*os.File]*bufio.Reader // per-file buffered readers
+
+	// terminal raw mode state
+	TermState     *term.State
+	TermOrigState *term.State
+	CatchCtrlC    int64
+	CatchCtrlZ    int64
 }
 
 type Scanner struct {

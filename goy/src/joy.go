@@ -4,10 +4,17 @@ import (
 	"fmt"
 	"os"
 	"strings"
+
+	"golang.org/x/term"
 )
 
 func main() {
 	ec = newEC()
+	defer func() {
+		if ec.TermOrigState != nil {
+			term.Restore(int(os.Stdin.Fd()), ec.TermOrigState)
+		}
+	}()
 	args := os.Args[1:]
 	var libFlags []string
 	for len(args) > 0 && args[0][0] == '-' {
