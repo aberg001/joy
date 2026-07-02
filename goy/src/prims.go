@@ -879,28 +879,71 @@ func cond_(ec *EC) {
 			p = p.Next
 			continue
 		}
-		cc := p.Val.(*Node)
-		if cc == nil || cc.Op != LIST_ {
+		branch, _ := p.Val.(*Node)
+		if branch == nil {
 			p = p.Next
 			continue
 		}
+		var condProg *Node
+		if branch.Op == LIST_ {
+			if q, ok := branch.Val.(*Node); ok && q != nil {
+				condProg = q
+			} else {
+				condProg = branch
+			}
+		} else {
+			condProg = branch
+		}
 		ec.Stk = saved
-		exeterm(cc.Val.(*Node))
-		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) != 0 {
-			// matched — execute action, then done
+		execCondProg(condProg)
+		truthy := stackTruthy(ec.Stk)
+		ec.Stk = saved
+		if truthy {
 			ec.Stk = saved
-			exeterm(cc.Next)
+			if branch.Next != nil {
+				exeterm(branch.Next)
+			}
 			RESTORESTACK()
 			return
 		}
 		p = p.Next
 	}
-	// no match — execute default (last element)
-	ec.Stk = saved
 	if p != nil {
-		exeterm(p.Val.(*Node))
+		ec.Stk = saved
+		if p.Op == LIST_ {
+			if v, ok := p.Val.(*Node); ok && v != nil {
+				exeterm(v)
+			} else {
+				exeterm(p)
+			}
+		} else {
+			exeterm(p)
+		}
 	}
 	RESTORESTACK()
+}
+
+func execCondProg(n *Node) {
+	if n == nil {
+		return
+	}
+	link := n.Next
+	n.Next = nil
+	exeterm(n)
+	n.Next = link
+}
+
+// stackTruthy matches the Joy convention used by ifte_/branch_: a
+// top-of-stack boolean value of 0 (false) is falsy; everything else
+// (including non-boolean items left on the stack) is truthy.
+func stackTruthy(n *Node) bool {
+	if n == nil {
+		return false
+	}
+	if n.Op == BOOLEAN_ {
+		return n.Val.(int64) != 0
+	}
+	return true
 }
 
 

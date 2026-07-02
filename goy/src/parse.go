@@ -524,9 +524,7 @@ func definition() {
 		here.Body = ec.Stk.Val.(*Node)
 		here.IsModule = false
 	}
-	if name == "Min2Tre" || name == "M12T" || name == "_symlib" || name == "SYMLIB" || name == "basic-libload" || name == "agglib" || name == "seqlib" || name == "numlib" || name == "_grmlib" || name == "unops" || name == "binops" || name == "show-put" || name == "new-infra" {
-		fmt.Printf("DEBUG DEF: name=%q DisplayEnter=%d DisplayLookup=%d body_set=%v level=%d\n", name, ec.DisplayEnter, ec.DisplayLookup, here != nil && here.Body != nil, ec.Scanner.ILevel)
-	}
+	_ = name
 	ec.Stk = ec.Stk.Next
 }
 
