@@ -12,4 +12,81 @@ Format per entry:
 - goy does: ...
 - Decision: ... (and a tag if we keep a manual-faithful or joy1-faithful choice)
 
-(Empty initially; entries added as the work progresses.)
+## CRITICAL PATTERN: `cond` argument layout
+
+```
+cond  [ [ [B1] T1 ]  [ [B2] T2 ]  ...  [ D ] ]  ->   ...
+```
+
+A **cond-branch** is a list:
+
+- The **first element** is a list, `B`.  Joy executes `B` as a program.
+  Whatever value `B` leaves on top of the stack is checked for truthiness.
+- The **remainder of the list is T**, the *tail*.  T sits at positions
+  1..end of the branch list and consists of the action statements
+  written as raw Joy *items*: a literal pushes, a USR_ invokes, a
+  LIST_-quote is pushed as a value.  There is no enclosing `[ ]`
+  around `T` — those statements are direct children of the branch,
+  not wrapped in another list.  We do *not* run `i` on T automatically;
+  doing so would make it impossible for T to "take as its action" the
+  pushing of a list onto the stack, which is a legitimate cond-branch
+  outcome.
+
+A **default branch** is `[ D ]` — a *one-element* list whose only item
+is a single list `D` (the "default program").  Depending on the desired
+effect, that one item may itself be a list (which `cond` will execute
+when no other branch matches) or a single symbol or literal.  In
+practice the canonical form is `<default-as-list>` followed by `i`, so
+that the contents of `D` actually run.
+
+Examples:
+
+```
+[ [[ false ] "no" putln ]
+  [[ true ] "yes" putln ]
+  [ "default" putln i ] ] cond
+```
+Will always print "yes", because the second branch's `B` (= `[ true ]`)
+evaluates to truthy and T (`"yes" putln`) runs.
+
+```
+[ [[ false ] [ false-side ] i ]
+  [[ true ] [ true-side ] i ]
+  [ [ "default" putln ] i ] ] cond
+```
+Will leave the list `[ true-side ]` on the stack.  (T as written here is
+a list-content with `i` to invoke it, not bare statements.)
+
+**Put T's logic at the tail of the branch list, NOT inside another `[ ]`.**
+This is the only pattern our `cond_` recognizes; if you want a single
+quoted-action, end that quote with `i` so the runtime actually executes
+its body.
+
+If you ever change `cond_`, remember: a cond-branch is a list
+whose head is a list (the condition program) and whose tail is the
+action program. The default branch is one extra list `[D]` (mandatory
+trailing item) and is run only when no branch's `B` is truthy.
+
+## The default branch `[D]` is mandatory
+
+A `cond` argument that has the "0 or more branches followed by default" form
+implemented here.  cond iterates over the list from the front, evaluating a
+branch's `B` and (if truthy) running that branch's `T`.  It keeps
+going until exactly one item is left (the last item); once only one
+item remains cond simply executes that last item's contents as the
+default program `D`.  The "default branch `[D]`" is therefore
+*mandatory* — the last list-item in the argument to `cond` is always
+treated as the default and is run if no other branch matches.
+
+```
+empty:            [ [] ] cond.                         -> no-op
+zero branches:    error (no default present)
+one branch+def:   [ [ B1 T1 ] [ D ] ] cond
+n branches+def:   [ [ [B1] T1 ] [ [B2] T2 ] ... [ [Bn] Tn ] [ D ] ] cond
+```
+
+The "1-item-left sentinel" is the loop's terminator in our reference
+implementation (`p != nil && p.Next != nil`).  When we land on the
+last item the loop exits and the `else` arm runs the contents of
+that last item as `D`.
+

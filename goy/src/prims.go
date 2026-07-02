@@ -873,32 +873,39 @@ func cond_(ec *EC) {
 	ec.Stk = ec.Stk.Next
 	SAVESTACK()
 	saved := ec.Dump.Val.(*Node)
+	// Walk the list of branches; the *last* item is treated as the
+	// default branch whose [D] program is run when nothing else
+	// matches.  Loop guard `p.Next != nil` says "we still have a
+	// non-default branch ahead, so keep evaluating".
+	//
+	// Branch shape (per the canonical cond pattern):
+	//   [ B T1 T2 ... ]   - non-default; B is a list (the condition
+	//                       quotation); T1..Tn are Joy statements at
+	//                       the tail of the branch list.
+	//   [ D1 D2 ... ]     - default; D1..Dn are Joy statements.
+	// B is executed as a program and the value left on top of stack
+	// determines whether to run T.
 	p := cases
-	for p != nil && p.Next != nil {
+	for ; p != nil && p.Next != nil; p = p.Next {
 		if p.Op != LIST_ {
-			p = p.Next
-			continue
+			execError("branch quotation expected", "cond")
 		}
 		branch, _ := p.Val.(*Node)
-		if branch == nil {
-			p = p.Next
-			continue
+		if branch == nil || branch.Op != LIST_ {
+			execError("branch head must be a quotation (got non-list)", "cond")
 		}
-		var condProg *Node
-		if branch.Op == LIST_ {
-			if q, ok := branch.Val.(*Node); ok && q != nil {
-				condProg = q
-			} else {
-				condProg = branch
-			}
-		} else {
-			condProg = branch
+		condProg := branch.Val.(*Node)
+		if condProg == nil {
+			execError("empty condition quotation", "cond")
 		}
 		ec.Stk = saved
 		execCondProg(condProg)
 		truthy := stackTruthy(ec.Stk)
 		ec.Stk = saved
 		if truthy {
+			// Run T: everything after the leading condition quotation
+			// of the branch.  Joy does not auto-`i` the action; the
+			// statements sit at branch's tail level.
 			ec.Stk = saved
 			if branch.Next != nil {
 				exeterm(branch.Next)
@@ -906,8 +913,9 @@ func cond_(ec *EC) {
 			RESTORESTACK()
 			return
 		}
-		p = p.Next
 	}
+	// Default: only the trailing branch is left.  Run its body as a
+	// Joy program (no condition to evaluate).
 	if p != nil {
 		ec.Stk = saved
 		if p.Op == LIST_ {
