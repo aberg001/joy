@@ -1,7 +1,7 @@
 "grmlib" libload.
 0 setautoput.
 42
-  [ [ false ] [ "bad" putln ]
-    [ true ] [ "good" putln ]
+  [ [[ false ] "bad" putln ]
+    [[ true ] "good" putln ]
     [ "default" putln ]
   ] cond.
