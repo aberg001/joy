@@ -873,56 +873,39 @@ func cond_(ec *EC) {
 	ec.Stk = ec.Stk.Next
 	SAVESTACK()
 	saved := ec.Dump.Val.(*Node)
-	// Walk the list of branches; the *last* item is treated as the
-	// default branch whose [D] program is run when nothing else
-	// matches.  Loop guard `p.Next != nil` says "we still have a
-	// non-default branch ahead, so keep evaluating".
-	//
-	// Branch shape (per the canonical cond pattern):
-	//   [ B T1 T2 ... ]   - non-default; B is a list (the condition
-	//                       quotation); T1..Tn are Joy statements at
-	//                       the tail of the branch list.
-	//   [ D1 D2 ... ]     - default; D1..Dn are Joy statements.
-	// B is executed as a program and the value left on top of stack
-	// determines whether to run T.
+	// Branch shape (matches joy1's cond_ in interp.c):
+	//   [B T1 T2 ...]    - non-default; first stmts form a Joy
+	//                       program that produces a Boolean; if true,
+	//                       T1..Tn are executed as a Joy program.
+	//   [D1 D2 ...]      - default; run when no prior branch matched.
+	// Per the canonical cond pattern the predicate is usually a
+	// quotation literal `[ ...code... ]` whose result is a Boolean,
+	// but Joy allows any value here (literals are pushed and serve as
+	// their own predicates), so we do not restrict the first cell's
+	// type.
 	p := cases
 	for ; p != nil && p.Next != nil; p = p.Next {
-		if p.Op != LIST_ {
-			execError("branch quotation expected", "cond")
-		}
 		branch, _ := p.Val.(*Node)
-		if branch == nil || branch.Op != LIST_ {
-			execError("branch head must be a quotation (got non-list)", "cond")
-		}
-		condProg := branch.Val.(*Node)
-		if condProg == nil {
-			execError("empty condition quotation", "cond")
-		}
 		ec.Stk = saved
-		execCondProg(condProg)
+		execCondProg(branch)
 		truthy := stackTruthy(ec.Stk)
 		ec.Stk = saved
 		if truthy {
-			// Run T: everything after the leading condition quotation
-			// of the branch.  Joy does not auto-`i` the action; the
-			// statements sit at branch's tail level.
-			ec.Stk = saved
-			if branch.Next != nil {
-				exeterm(branch.Next)
+			if branch != nil && branch.Next != nil {
+				execCondProg(branch.Next)
 			}
 			RESTORESTACK()
 			return
 		}
 	}
 	// Default: only the trailing branch is left.  Run its body as a
-	// Joy program (no condition to evaluate).
+	// Joy program (no condition to evaluate), matching joy1's cond_
+	// which falls through to `exeterm(DMP1->u.lis)`.
 	if p != nil {
 		ec.Stk = saved
 		if p.Op == LIST_ {
 			if v, ok := p.Val.(*Node); ok && v != nil {
 				exeterm(v)
-			} else {
-				exeterm(p)
 			}
 		} else {
 			exeterm(p)
