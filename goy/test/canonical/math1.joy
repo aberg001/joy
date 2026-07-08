@@ -1,0 +1,34 @@
+(* math1.joy — basic arithmetic helpers *)
+
+0 setautoput.
+
+(* abs *)
+-7 abs putln.       (*  7  *)
+0  abs putln.       (*  0  *)
+7  abs putln.       (*  7  *)
+
+(* neg *)
+-5 neg putln.       (*  5  *)
+5  neg putln.       (*  -5 *)
+0  neg putln.       (*  -5? No:  neg 0 = 0 ?
+
+                     joy1's neg_zero = -0 perhaps? *)
+
+(* max: N1 N2 -> (max of the two) *)
+3 5  max putln.    (*  5  *)
+7 7  max putln.    (*  7  *)
+9 1  max putln.    (*  9  *)
+
+(* min: N1 N2 -> (min of the two) *)
+3 5  min putln.    (*  3  *)
+9 1  min putln.    (*  1  *)
+
+(* sign *)
+5   sign putln.    (*  1  *)
+0   sign putln.    (*  0  *)
+-3  sign putln.    (* -1  *)
+
+(* pred, succ *)
+5 pred putln.    (*  4  *)
+5 succ putln.    (*  6  *)
+EOF
