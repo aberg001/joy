@@ -1,0 +1,16 @@
+[dup *] 
+[dup dup * *] 
+" truth value type" 
+" truth value type" 
+" integer type" 
+" float type" 
+" character type" 
+" string type" 
+" list type" 
+" set type" 
+" file type" 
+"sqr" 
+"cubed" 
+"dup" 
+dup 
+sqr 
