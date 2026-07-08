@@ -1,0 +1,29 @@
+(* io.joy — basic I/O and file primitives *)
+
+0 setautoput.
+
+(* putch: N -> ...
+   Writes the char whose ASCII code is N. *)
+97 putch.
+10 putch.        (* newline *)
+
+(* putln: X -> ...   writes X followed by space + newline (joy1's put). *)
+42 putln.
+
+(* put: X -> ...    writes X followed by a space. *)
+42 put.
+
+(* putchars: "abc.." -> ...
+   Writes the string as-is (no trailing space). *)
+"hello" putchars.
+10 putch.        (* newline *)
+
+(* fopen: P M -> S  (arg order: pathname on bottom, mode on top)
+   Opens a file.  Returns a stream object.
+   Note: /non/existent.t fails to open; joy1 may or may not produce a NULL
+   stream.  We test only the common path here. *)
+"/dev/null"   "r"  fopen  feof  putln.   (* false: not at eof yet *)
+
+(* fclose: S -> ...   close stream. *)
+"/dev/null"   "r"  fopen  fclose.
+
