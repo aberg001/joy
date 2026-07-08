@@ -1,0 +1,30 @@
+(* strings.joy — string primitive basics *)
+
+0 setautoput.
+
+(* ord: C -> I — CHar on stack, ord converts to integer.
+   Order is significant: the CHAR must be pushed BEFORE ord executes. *)
+'A ord putln.      (*  65 *)
+'7 ord putln.      (*  55 *)
+
+(* chr: I -> C — integer on stack *)
+65 chr putln.      (*  'A  *)
+55 chr putln.      (*  '7  *)
+
+(* string size *)
+"hello" size putln.
+"" size putln.
+
+(* String concatenation via cons/swons on chars/strings
+   Both cons and swons put the new member at the FRONT of the result. *)
+'h "ello" cons putln.   (*  "hello" *)
+"hell" 'o swons putln.   (*  "ohell" — X at front for swons too *)
+
+(* string equality *)
+"abc" "abc" = putln.
+"abc" "abd" = putln.
+
+(* strtol *)
+"42" 10 strtol putln.
+"ff" 16 strtol putln.
+"-7" 10 strtol putln.

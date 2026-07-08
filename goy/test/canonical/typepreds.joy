@@ -1,0 +1,74 @@
+(* typepreds.joy — type predicates *)
+
+0 setautoput.
+
+(* integer:  X -> B *)
+42 integer putln.
+"abc" integer putln.
+'A integer putln.
+
+(* char:  X -> B *)
+'A char putln.
+65 char putln.
+[1 2 3] char putln.
+
+(* logical:  X -> B (logical/truth-value) *)
+true logical putln.
+false logical putln.
+1 logical putln.
+
+(* set:  X -> B *)
+{0 1} set putln.
+{} set putln.
+"abc" set putln.
+
+(* string:  X -> B *)
+"abc" string putln.
+'A string putln.
+[1 2 3] string putln.
+
+(* list:  X -> B *)
+[1 2 3] list putln.
+"A" list putln.        (* char 'A is 1-char sequence, not a list *)
+{0 1} list putln.
+
+(* leaf: X -> B (leaf is "not a list") *)
+42 leaf putln.
+"abc" leaf putln.
+[1 2] leaf putln.
+
+(* user: X -> B *)
+42 user putln.         (*  false — 42 is not a user-defined symbol *)
+
+(* float: R -> B (purely float) *)
+3.14 float putln.
+42 float putln.        (* 42 is integer, not float, false *)
+
+(* file: F -> B (file handle) *)
+stdin file putln.
+stdout file putln.
+
+(* has: A X -> B  (aggregate contains value) *)
+[1 2 3 4] 3 has putln.
+[1 2 3 4] 5 has putln.
+"hello" 'l has putln.
+{0 1 2 3} 2 has putln.
+
+(* in: X A -> B (value is in aggregate) *)
+3 [1 2 3 4] in putln.
+5 [1 2 3 4] in putln.
+'l "hello" in putln.
+
+(* null: X -> B *)
+[] null putln.
+"" null putln.
+{0} null putln.
+42 null putln.       (*  false  — integer 42 is not 0 *)
+
+(* small: X -> B (≤1-member aggregate or 0/1 numeric) *)
+[] small putln.       (*  true  *)
+[99] small putln.      (*  true  *)
+[1 2] small putln.     (*  false *)
+"" small putln.       (*  empty string => true *)
+1 small putln.        (*  true — numeric 1 *)
+2 small putln.        (*  false *)

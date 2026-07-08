@@ -1,0 +1,34 @@
+(* arith.joy — basic arithmetic primitives from plain-manual.html *)
+
+0 setautoput.
+
+(* Integers *)
+1 2 + putln.
+3 4 - putln.
+5 6 * putln.
+7 2 / putln.
+7 2 rem putln.
+7 2 div putln.
+
+(* Negative integer literal *)
+0 5 - putln.
+
+(* Integer negation *)
+5 neg putln.
+
+(* Pred/succ *)
+5 pred putln.
+5 succ putln.
+
+(* sign of positive, zero, negative *)
+5 sign putln.
+0 sign putln.
+-3 sign putln.
+
+(* abs *)
+-7 abs putln.
+7 abs putln.
+
+(* max and min *)
+3 9 max putln.
+3 9 min putln.

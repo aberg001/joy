@@ -1,0 +1,65 @@
+(* aggs.joy — aggregate primitives from plain-manual.html.
+
+   Char literals in Joy use single-quote as a PREFIX (e.g.  'a  means
+   the character a), NOT an enclosing delimiter.  Multiple
+   quote-prefixed chars concatenate into a single token. *)
+
+0 setautoput.
+
+(* cons/swons: emit X at front of the resulting aggregate. *)
+'a "bc" cons putln.        (*  "abc" *)
+"bc" 'a  swons putln.       (*  "abc" — same; joy1 puts X at front for both *)
+1 [2 3] cons putln.
+[2 3] 1 swons putln.       (*  [1 2 3] *)
+[1 2] [3 4] cons putln.
+[3 4] [1 2] swons putln.   (*  [[1 2] 3 4] *)
+
+(* first / rest *)
+[10 20 30] first putln.    (*  10 *)
+"hello" first putln.       (*  'h *)
+
+[10 20 30] rest putln.     (*  [20 30] *)
+"hello" rest putln.        (*  "ello" *)
+
+(* uncons: A -> F R, but joy1 actually pushes R then F (R on top)
+   so emit R first then F. *)
+[10 20 30] uncons
+dup putln. putln.
+
+"hello" uncons
+dup putln. putln.
+
+(* unswons: A -> R F (manual); joy1 puts F on top. *)
+[10 20 30] unswons
+dup putln. putln.
+
+"hello" unswons
+dup putln. putln.
+
+(* at / of / size *)
+[10 20 30] 0 at putln.
+[10 20 30] 1 at putln.
+[10 20 30] 2 at putln.
+"abcdef" 0 at putln.
+"abcdef" 3 at putln.
+
+0 [10 20 30] of putln.
+2 [10 20 30] of putln.
+
+[1 2 3 4 5] size putln.
+"" size putln.
+"abc" size putln.
+
+(* drop / take *)
+[1 2 3 4 5] 2 drop putln.
+"abcdef" 3 drop putln.
+[10 20] 5 drop putln.
+
+[1 2 3 4 5] 3 take putln.
+[10 20] 5 take putln.
+"abcdef" 2 take putln.
+
+(* compare works only on same-type pairs in joy1; lists of differing
+   lengths give -1/+1, equal gives 0. -- disabled; joy1 errors on
+   integer op compare. *)
+

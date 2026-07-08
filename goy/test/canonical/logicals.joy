@@ -1,0 +1,38 @@
+(* logicals.joy — set / boolean logic primitives
+   from plain-manual.html (operator section). *)
+
+0 setautoput.
+
+(* not: X -> Y (boolean negation; set complement for sets) *)
+true not putln.
+false not putln.
+
+{} not putln.
+{0} not putln.
+{0 1 3} not putln.
+
+(* and: X Y -> Z (set intersection, boolean conjunction) *)
+true true and putln.
+true false and putln.
+false true and putln.
+false false and putln.
+
+{0 1 2} {1 2 3} and putln.
+{0 1} {1 2} and putln.
+
+(* or: X Y -> Z (set union, boolean disjunction) *)
+true true or putln.
+true false or putln.
+false true or putln.
+false false or putln.
+
+{0 1 2} {1 2 3} or putln.
+{} {0 1} or putln.
+
+(* xor: X Y -> Z (symmetric difference, exclusive disjunction) *)
+true true xor putln.
+true false xor putln.
+false true xor putln.
+false false xor putln.
+
+{0 1 2} {1 2 3} xor putln.

@@ -1,0 +1,38 @@
+(* preds.joy — numeric/string comparison predicates
+   from plain-manual.html (predicate section). *)
+
+0 setautoput.
+
+(* <  X Y -> B *)
+3 5 < putln.
+5 3 < putln.
+3 3 < putln.
+
+(* <=  X Y -> B *)
+3 5 <= putln.
+5 3 <= putln.
+3 3 <= putln.
+
+(* >  X Y -> B *)
+3 5 > putln.
+5 3 > putln.
+3 3 > putln.
+
+(* >=  X Y -> B *)
+3 5 >= putln.
+5 3 >= putln.
+3 3 >= putln.
+
+(* =  X Y -> B *)
+3 5 = putln.
+5 3 = putln.
+3 3 = putln.
+
+(* !=  X Y -> B *)
+3 5 != putln.
+3 3 != putln.
+
+(* equal: T U -> B  (deep equality) *)
+[1 2 3] [1 2 3] equal putln.
+[1 2 3] [1 2]   equal putln.
+[1 2 3] [1 2 4] equal putln.

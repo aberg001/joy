@@ -1,0 +1,19 @@
+(* control.joy — control primitives: branch, ifte, cond, while *)
+
+0 setautoput.
+
+(* branch: B [T] [F] -> ...
+   joy1 reads B 3rd-from-top, [T] 2nd, [F] 1st (top).
+   But T runs the chosen branch, NOT popping [F]. *)
+true [10] [20] branch putln.   (*  10 — true branch *)
+false [10] [20] branch putln.  (*  20 — false branch *)
+
+(* ifte: [B] [T] [F] -> ...
+   joy1 expects 3 quotations. `[B]` runs first to produce bool.
+   Then either [T] or [F] runs; the chosen one's statements remain. *)
+[true] [10 putln] [20 putln]  ifte.       (*  10 — true branch *)
+[false] [10 putln] [20 putln] ifte.       (*  20 — false branch *)
+
+(* cond: [...[Bi-body Ti-body]...[default-body]] -> ...
+   Bi-body must evaluate to non-zero on top.
+   joy1 cond walks both Bi and Ti as exeterm data  *)

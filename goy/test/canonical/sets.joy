@@ -1,0 +1,36 @@
+(* sets.joy — set primitive basics *)
+
+0 setautoput.
+
+(* setsize: current SETSIZE limit *)
+setsize putln.
+
+(* not (set complement): X -> Y *)
+{} not putln.       (*  full set *)
+{0} not putln.      (*  without 0 *)
+
+(* of: I A -> X (I-th element) — same as integer indexing *)
+0 {0 5 10 15} of putln.
+2 {0 5 10 15} of putln.
+
+(* size: A -> I *)
+{1 3 5} size putln.
+{} size putln.
+
+(* in / has *)
+5 {1 3 5} in putln.       (*  true *)
+4 {1 3 5} in putln.       (*  false *)
+{1 3 5} 5 has putln.       (* same as in, args swapped *)
+
+(* case dispatch (type-based) *)
+{0 1 2 3} 0 at putln.       (*  0  *)
+{0 1 2 3} 2 at putln.       (*  2  *)
+
+(* set union / intersection / symmetric difference *)
+{0 1 2} {2 3 4} or putln.       (*  union  *)
+{0 1 2} {2 3 4} and putln.      (*  intersection  *)
+{0 1 2} {1 3 5} xor putln.      (*  symmetric diff *)
+
+(* boolean ops on sets behave like set ops *)
+true  {0 1} and putln.      (*  {}  (no overlap, but true AND true = true?  actually
+                              joy1's and on bool and set errors; use set ops only.) *)
