@@ -14,6 +14,35 @@ Format per entry:
 
 ## CRITICAL PATTERN: `cond` argument layout
 
+Manual: (see plain-manual.html: `cond: [..[[Bi] Ti]..[D]] -> ...`).
+joy1: same layout, but each `Bi` is run as a Joy program.  See existing tests.
+goy: as documented in our `cond_`.
+Decision: documented.
+
+## `case` and `opcase` default behaviour
+
+Manual (`plain-manual.html` lines 404-408):
+- `opcase: X [..[X Y]..] -> [Y] i`  — "Indexing on type of X, returns the list [Ys]."
+- `case:   X [..[X Y]..] -> Y i`   — "Indexing on the value of X, execute the matching Y."
+
+joy1: dispatch as documented, but **the LAST branch acts as a default** if no
+preceding branch matches.  Specifically:
+
+- `opcase`: scans pairs left to right, comparing each pair's first element's
+  *type* against X's type.  When a type matches, the matching branch's Y is
+  produced.  If nothing matches, the LAST branch's Y is returned instead.
+- `case`: scans pairs left to right, comparing each pair's first element's
+  *value* against X's value.  When a value matches, that branch's Y body
+  *runs*, leaving its result on the stack.  If no match, the LAST branch's Y
+  body *runs* as a default.
+
+This default-branch behaviour is NOT in the manual.  We document it here so
+the divergence is auditable.
+
+Decision: goy should match joy1's actual behaviour; the canonical tests
+`test/canonical/dispatch.joy` exercise this.  Subjects may update the
+plain-manual to mention the default behaviour at some point.
+
 ```
 cond  [ [ [B1] T1 ]  [ [B2] T2 ]  ...  [ D ] ]  ->   ...
 ```
