@@ -1,0 +1,9 @@
+(* while.joy — the while combinator *)
+
+0 setautoput.
+
+(* while: [B] [D] -> ...
+   Stack primitive: execute D repeatedly while B evaluates true. *)
+3
+[ 0 > ]  [ ".\n" putchars  1 - ]   while .
+
