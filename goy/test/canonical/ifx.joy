@@ -1,0 +1,37 @@
+(* ifx.joy — ifX type-dispatch combinators
+   Each ifX combinator dispatches X [T] [E]: if X matches the type T,
+   run T, else run E.  Stack order after X is [T] [E] (E on top). *)
+
+0 setautoput.
+
+(* ifinteger *)
+42 [ [1 putln] ] [ [2 putln] ] ifinteger .
+3.14 [1 putln] [2 putln] ifinteger .
+
+(* ifchar *)
+'A [1 putln] [2 putln] ifchar .
+"x" [1 putln] [2 putln] ifchar .
+
+(* iflogical / iflogical *)
+true [1 putln] [2 putln] iflogical .
+42 [1 putln] [2 putln] iflogical .
+
+(* ifset *)
+{0 1} [1 putln] [2 putln] ifset .
+[1 2] [1 putln] [2 putln] ifset .
+
+(* ifstring *)
+"abc" [1 putln] [2 putln] ifstring .
+42 [1 putln] [2 putln] ifstring .
+
+(* iflist *)
+[1 2 3] [ 1 putln ] [ 2 putln ] iflist.
+42   [ 1 putln ] [ 2 putln ] iflist.
+
+(* iffloat *)
+3.14 [1 putln] [2 putln] iffloat .
+42 [1 putln] [2 putln] iffloat .
+
+(* iffile *)
+stdin [1 putln] [2 putln] iffile .
+42 [1 putln] [2 putln] iffile .
