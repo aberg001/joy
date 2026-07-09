@@ -1,11 +1,15 @@
+"=== id" 
 123 
+"=== dup" 
 1 
 1 
 2 
 2 
 2 
+"=== swap" 
 1 
 1 
+"=== rollup/rolldown/rotate" 
 2 
 2 
 2 
@@ -15,6 +19,7 @@
 1 
 1 
 1 
+"=== pop/dupd/swapd" 
 2 
 2 
 2 
@@ -22,6 +27,7 @@
 3 
 3 
 3 
+"=== rollupd/rolldownd/rotated" 
 4 
 4 
 4 

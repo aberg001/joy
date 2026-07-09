@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== ord/chr" putln.
 (* ord: C -> I — CHar on stack, ord converts to integer.
    Order is significant: the CHAR must be pushed BEFORE ord executes. *)
 'A ord putln.      (*  65 *)
@@ -11,19 +12,23 @@
 65 chr putln.      (*  'A  *)
 55 chr putln.      (*  '7  *)
 
+"=== size" putln.
 (* string size *)
 "hello" size putln.
 "" size putln.
 
+"=== cons/swons strings" putln.
 (* String concatenation via cons/swons on chars/strings
    Both cons and swons put the new member at the FRONT of the result. *)
 'h "ello" cons putln.   (*  "hello" *)
 "hell" 'o swons putln.   (*  "ohell" — X at front for swons too *)
 
+"=== equality" putln.
 (* string equality *)
 "abc" "abc" = putln.
 "abc" "abd" = putln.
 
+"=== strtol" putln.
 (* strtol *)
 "42" 10 strtol putln.
 "ff" 16 strtol putln.

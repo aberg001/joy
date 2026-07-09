@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== opcase" putln.
 (* opcase: X [..[X Y]..] -> [Y] i
    In joy1, dispatch is on TYPE of X (not value).  Each pair's first
    element's op is compared against X's op.  When op matches, the Y of
@@ -13,6 +14,7 @@ true showit putln.  (*  matches boolean OR'd branch — none in our case — def
 [1 2] showit putln.  (*  list branch — none → default "third" *)
 4 showit putln.      (*  first branch's op is INTEGER, 4 is integer → "first" *)
 
+"=== case" putln.
 (* case: X [..[Xypts Ybody]..] -> R
    X is matched against each branch's first element by VALUE.  Body Y is
    executed when matched.  If no value match, the LAST branch's body
@@ -22,4 +24,3 @@ DEFINE power == [ [2 dup *] [3 dup dup * *] [4 dup * dup *] ] case.
 2 3 power putln.   (*  2*2*2 = 8 *)
 2 2 power putln.   (*  2*2 = 4 *)
 99 1 power putln.  (*  99 does not match 2,3,4 — default → "second"  — but we need a default branch *)
-

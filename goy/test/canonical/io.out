@@ -1,4 +1,6 @@
+"=== putch/putln/put/putchars" 
 a
 42 
 42 hello
+"=== fopen/fclose" 
 false 

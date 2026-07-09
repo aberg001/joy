@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== putch/putln/put/putchars" putln.
 (* putch: N -> ...
    Writes the char whose ASCII code is N. *)
 97 putch.
@@ -18,6 +19,7 @@
 "hello" putchars.
 10 putch.        (* newline *)
 
+"=== fopen/fclose" putln.
 (* fopen: P M -> S  (arg order: pathname on bottom, mode on top)
    Opens a file.  Returns a stream object.
    Note: /non/existent.t fails to open; joy1 may or may not produce a NULL
@@ -26,4 +28,3 @@
 
 (* fclose: S -> ...   close stream. *)
 "/dev/null"   "r"  fopen  fclose.
-

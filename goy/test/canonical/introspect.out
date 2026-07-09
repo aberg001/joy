@@ -1,5 +1,7 @@
+"=== body" 
 [dup *] 
 [dup dup * *] 
+"=== name (literals)" 
 " truth value type" 
 " truth value type" 
 " integer type" 
@@ -9,8 +11,10 @@
 " list type" 
 " set type" 
 " file type" 
+"=== name (user-defs)" 
 "sqr" 
 "cubed" 
 "dup" 
+"=== intern" 
 dup 
 sqr 

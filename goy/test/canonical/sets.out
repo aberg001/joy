@@ -1,16 +1,22 @@
+"=== setsize/not" 
 32 
 {0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31} 
 {1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31} 
+"=== of/size" 
 0 
 10 
 3 
 0 
+"=== in/has" 
 true 
 false 
 true 
+"=== at (set indexing)" 
 0 
 2 
+"=== set union/intersection/symdiff" 
 {0 1 2 3 4} 
 {2} 
 {0 2 3 5} 
+"=== boolean vs set" 
 run time error: two parameters of the same type needed for and

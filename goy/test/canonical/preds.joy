@@ -3,6 +3,7 @@
 
 0 setautoput.
 
+"=== less/lesseq" putln.
 (* <  X Y -> B *)
 3 5 < putln.
 5 3 < putln.
@@ -13,6 +14,7 @@
 5 3 <= putln.
 3 3 <= putln.
 
+"=== greater/greatereq" putln.
 (* >  X Y -> B *)
 3 5 > putln.
 5 3 > putln.
@@ -23,6 +25,7 @@
 5 3 >= putln.
 3 3 >= putln.
 
+"=== equal/notequal/deep" putln.
 (* =  X Y -> B *)
 3 5 = putln.
 5 3 = putln.

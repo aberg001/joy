@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== setsize/not" putln.
 (* setsize: current SETSIZE limit *)
 setsize putln.
 
@@ -9,6 +10,7 @@ setsize putln.
 {} not putln.       (*  full set *)
 {0} not putln.      (*  without 0 *)
 
+"=== of/size" putln.
 (* of: I A -> X (I-th element) — same as integer indexing *)
 0 {0 5 10 15} of putln.
 2 {0 5 10 15} of putln.
@@ -17,20 +19,24 @@ setsize putln.
 {1 3 5} size putln.
 {} size putln.
 
+"=== in/has" putln.
 (* in / has *)
 5 {1 3 5} in putln.       (*  true *)
 4 {1 3 5} in putln.       (*  false *)
 {1 3 5} 5 has putln.       (* same as in, args swapped *)
 
+"=== at (set indexing)" putln.
 (* case dispatch (type-based) *)
 {0 1 2 3} 0 at putln.       (*  0  *)
 {0 1 2 3} 2 at putln.       (*  2  *)
 
+"=== set union/intersection/symdiff" putln.
 (* set union / intersection / symmetric difference *)
 {0 1 2} {2 3 4} or putln.       (*  union  *)
 {0 1 2} {2 3 4} and putln.      (*  intersection  *)
 {0 1 2} {1 3 5} xor putln.      (*  symmetric diff *)
 
+"=== boolean vs set" putln.
 (* boolean ops on sets behave like set ops *)
 true  {0 1} and putln.      (*  {}  (no overlap, but true AND true = true?  actually
                               joy1's and on bool and set errors; use set ops only.) *)

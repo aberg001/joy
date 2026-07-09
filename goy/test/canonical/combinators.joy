@@ -2,18 +2,19 @@
 
 0 setautoput.
 
+"=== i" putln.
 (* i: [P] -> ...  Executes P *)
 [1 2 +] i putln.       (*  3 *)
 [10 dup *] i putln.     (*  100 — 10 * 10 *)
 ['A dup] i putln.       (*  'A  -- push 'A, dup to 'A 'A, putln prints 'A *)
 
+"=== x" putln.
 (* x: [P]i -> ...  Re-executes P without popping [P].
    For [dup] x where stack = 10 [dup], x runs dup, leaving
    10 10 [dup].  Then putln pops [dup] and prints it. *)
 10 [dup] x putln.   (*  prints [dup] *)
 
-
-
+"=== dip" putln.
 (* dip: X [P] -> ... X
    Saves X, executes P, pushes X back. *)
 'A [id] dip putln.        (*  push 'A, run id (nop), push 'A back, putln prints 'A *)

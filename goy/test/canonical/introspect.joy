@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== body" putln.
 (* body: U -> [P]
    To inspect a user-defined symbol U, we must defer its evaluation:
    `[U] first` pushes U's USR node (without invoking it).
@@ -11,6 +12,7 @@ DEFINE cubed == dup dup * *.
 [sqr]   first body putln.       (*  [dup *]         *)
 [cubed] first body putln.       (*  [dup dup * *]    *)
 
+"=== name (literals)" putln.
 (* name: sym -> "sym"
    For literals of each type, name outputs the type label.
    For a USR-defined symbol (not a literal), name returns its name.
@@ -24,10 +26,13 @@ false      name putln.       (*  truth value type *)
 [1 2 3]   name putln.       (*  list type *)
 {0 1 2}   name putln.       (*  set type *)
 stdin      name putln.       (*  file type *)
+
+"=== name (user-defs)" putln.
 [sqr]      first name putln. (*  "sqr"    *)
 [cubed]    first name putln. (*  "cubed"  *)
 [dup]      first name putln. (*  "dup"    *)
 
+"=== intern" putln.
 (* intern: "sym" -> sym — input is string, output is the symbol
    Use [intern sym] first to defer the symbol's evaluation. *)
 "dup" intern dup putln.       (*  prints dup symbol-table name *)

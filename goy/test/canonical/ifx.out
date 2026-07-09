@@ -1,15 +1,23 @@
+"=== ifinteger" 
 2 
+"=== ifchar" 
 1 
 2 
+"=== iflogical" 
 1 
 2 
+"=== ifset" 
 1 
 2 
+"=== ifstring" 
 1 
 2 
+"=== iflist" 
 1 
 2 
+"=== iffloat" 
 1 
 2 
+"=== iffile" 
 1 
 2 

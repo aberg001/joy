@@ -2,8 +2,8 @@
 
 0 setautoput.
 
+"=== while (3 dots)" putln.
 (* while: [B] [D] -> ...
    Stack primitive: execute D repeatedly while B evaluates true. *)
 3
 [ 0 > ]  [ ".\n" putchars  1 - ]   while .
-

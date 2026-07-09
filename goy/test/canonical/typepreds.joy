@@ -2,6 +2,7 @@
 
 0 setautoput.
 
+"=== integer/char/logical" putln.
 (* integer:  X -> B *)
 42 integer putln.
 "abc" integer putln.
@@ -17,6 +18,7 @@ true logical putln.
 false logical putln.
 1 logical putln.
 
+"=== set/string/list" putln.
 (* set:  X -> B *)
 {0 1} set putln.
 {} set putln.
@@ -32,6 +34,7 @@ false logical putln.
 "A" list putln.        (* char 'A is 1-char sequence, not a list *)
 {0 1} list putln.
 
+"=== leaf/user/float/file" putln.
 (* leaf: X -> B (leaf is "not a list") *)
 42 leaf putln.
 "abc" leaf putln.
@@ -48,6 +51,7 @@ false logical putln.
 stdin file putln.
 stdout file putln.
 
+"=== has/in" putln.
 (* has: A X -> B  (aggregate contains value) *)
 [1 2 3 4] 3 has putln.
 [1 2 3 4] 5 has putln.
@@ -59,6 +63,7 @@ stdout file putln.
 5 [1 2 3 4] in putln.
 'l "hello" in putln.
 
+"=== null/small" putln.
 (* null: X -> B *)
 [] null putln.
 "" null putln.

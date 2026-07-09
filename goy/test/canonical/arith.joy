@@ -2,7 +2,7 @@
 
 0 setautoput.
 
-(* Integers *)
+(* === integers === *)
 1 2 + putln.
 3 4 - putln.
 5 6 * putln.

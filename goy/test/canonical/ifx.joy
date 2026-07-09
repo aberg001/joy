@@ -4,34 +4,42 @@
 
 0 setautoput.
 
+"=== ifinteger" putln.
 (* ifinteger *)
 42 [ [1 putln] ] [ [2 putln] ] ifinteger .
 3.14 [1 putln] [2 putln] ifinteger .
 
+"=== ifchar" putln.
 (* ifchar *)
 'A [1 putln] [2 putln] ifchar .
 "x" [1 putln] [2 putln] ifchar .
 
+"=== iflogical" putln.
 (* iflogical / iflogical *)
 true [1 putln] [2 putln] iflogical .
 42 [1 putln] [2 putln] iflogical .
 
+"=== ifset" putln.
 (* ifset *)
 {0 1} [1 putln] [2 putln] ifset .
 [1 2] [1 putln] [2 putln] ifset .
 
+"=== ifstring" putln.
 (* ifstring *)
 "abc" [1 putln] [2 putln] ifstring .
 42 [1 putln] [2 putln] ifstring .
 
+"=== iflist" putln.
 (* iflist *)
 [1 2 3] [ 1 putln ] [ 2 putln ] iflist.
 42   [ 1 putln ] [ 2 putln ] iflist.
 
+"=== iffloat" putln.
 (* iffloat *)
 3.14 [1 putln] [2 putln] iffloat .
 42 [1 putln] [2 putln] iffloat .
 
+"=== iffile" putln.
 (* iffile *)
 stdin [1 putln] [2 putln] iffile .
 42 [1 putln] [2 putln] iffile .

@@ -6,6 +6,7 @@
 
 0 setautoput.
 
+"=== cons/swons" putln.
 (* cons/swons: emit X at front of the resulting aggregate. *)
 'a "bc" cons putln.        (*  "abc" *)
 "bc" 'a  swons putln.       (*  "abc" — same; joy1 puts X at front for both *)
@@ -14,6 +15,7 @@
 [1 2] [3 4] cons putln.
 [3 4] [1 2] swons putln.   (*  [[1 2] 3 4] *)
 
+"=== first/rest" putln.
 (* first / rest *)
 [10 20 30] first putln.    (*  10 *)
 "hello" first putln.       (*  'h *)
@@ -21,6 +23,7 @@
 [10 20 30] rest putln.     (*  [20 30] *)
 "hello" rest putln.        (*  "ello" *)
 
+"=== uncons" putln.
 (* uncons: A -> F R, but joy1 actually pushes R then F (R on top)
    so emit R first then F. *)
 [10 20 30] uncons
@@ -29,6 +32,7 @@ dup putln. putln.
 "hello" uncons
 dup putln. putln.
 
+"=== unswons" putln.
 (* unswons: A -> R F (manual); joy1 puts F on top. *)
 [10 20 30] unswons
 dup putln. putln.
@@ -36,6 +40,7 @@ dup putln. putln.
 "hello" unswons
 dup putln. putln.
 
+"=== at/of/size" putln.
 (* at / of / size *)
 [10 20 30] 0 at putln.
 [10 20 30] 1 at putln.
@@ -50,6 +55,7 @@ dup putln. putln.
 "" size putln.
 "abc" size putln.
 
+"=== drop/take" putln.
 (* drop / take *)
 [1 2 3 4 5] 2 drop putln.
 "abcdef" 3 drop putln.
@@ -58,8 +64,3 @@ dup putln. putln.
 [1 2 3 4 5] 3 take putln.
 [10 20] 5 take putln.
 "abcdef" 2 take putln.
-
-(* compare works only on same-type pairs in joy1; lists of differing
-   lengths give -1/+1, equal gives 0. -- disabled; joy1 errors on
-   integer op compare. *)
-

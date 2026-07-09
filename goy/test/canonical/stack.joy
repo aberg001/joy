@@ -3,9 +3,11 @@
 
 0 setautoput.
 
+"=== id" putln.
 (* id test *)
 123 id putln.
 
+"=== dup" putln.
 (* dup: X -> X X *)
 1 dup
 putln. putln.
@@ -13,10 +15,12 @@ putln. putln.
 2 dup dup
 putln. putln. putln.
 
+"=== swap" putln.
 (* swap: X Y -> Y X *)
 1 2 swap
 dup putln. putln.
 
+"=== rollup/rolldown/rotate" putln.
 (* rollup: X Y Z -> Z X Y *)
 1 2 3 rollup
 dup dup putln. putln. putln.
@@ -29,6 +33,7 @@ dup dup putln. putln. putln.
 1 2 3 rotate
 dup dup putln. putln. putln.
 
+"=== pop/dupd/swapd" putln.
 (* popd: Y Z -> Z  *)
 1 2 popd putln.
 
@@ -40,6 +45,7 @@ dup dup putln. putln. putln.
 1 2 3 swapd
 dup dup putln. putln. putln.
 
+"=== rollupd/rolldownd/rotated" putln.
 (* rollupd: X Y Z W -> Z X Y W *)
 1 2 3 4 rollupd
 dup dup dup putln. putln. putln. putln.
