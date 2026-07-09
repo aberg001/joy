@@ -141,3 +141,18 @@ Authoritative test runs (joy1 source-of-truth oracle):
 Updates to plain-manual semantics tracked here, with each test
 matching the joy1 behaviour tested in ../test/canonical/.
 
+## Canonical test cosmetic conventions
+
+Each `.joy` file in `test/canonical/` is grouped into named sections
+sectioned by `"=== <label>" putln.` markers.  These labels travel to
+stdout and live in the matching `.out` file with the rest of the
+output, so humans inspecting `.out` files can orient themselves
+without having to lookup the `.joy` source.  The runner
+`test/canonical/run-canonical.sh` treats the markers as opaque
+content (literal lines in the diff); the markers carry no semantic
+meaning to the runner.
+
+No joy1 `cond`, `case`, or `opcase` semantics are documented in
+`plain-manual.html`; see the entries above for the joy1-faithful
+behaviour our tests exercise.
+
