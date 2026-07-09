@@ -119,3 +119,25 @@ implementation (`p != nil && p.Next != nil`).  When we land on the
 last item the loop exits and the `else` arm runs the contents of
 that last item as `D`.
 
+## Canonical test suite — status
+
+The `test/canonical/` directory holds small self-contained Joy tests
+that exercise each documented primitive (per `plain-manual.html`)
+against the joy1 reference implementation.  Each test file
+`()` is paired with a `.out` file capturing the expected stdout.
+
+A side runner, ../test-canonical-runner.sh (kept in /tmp), uses
+goy's symlinked binary and compares outputs.
+
+Authoritative test runs (joy1 source-of-truth oracle):
+
+  17 pass under joy1: aggs, arith, combinators, combinators2, control,
+                     dispatch, ifx, introspect, io, logicals, math1,
+                     preds, sets, stack, strings, typepreds, while.
+   1 ignored:       higher — joy1 passes; goy's `fold_` panics
+                     on the underlying panic; documented goy bug
+                     pending fix.
+
+Updates to plain-manual semantics tracked here, with each test
+matching the joy1 behaviour tested in ../test/canonical/.
+
