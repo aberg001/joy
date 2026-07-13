@@ -1,0 +1,14 @@
+"=== i" 
+3 
+100 
+"=== dip" 
+'A 
+5 
+"=== app1" 
+100 
+10 
+100 
+run time error: numeric second parameter needed for +
+10 
+15 
+run time error: two integers needed for *

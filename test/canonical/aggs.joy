@@ -27,18 +27,18 @@
 (* uncons: A -> F R, but joy1 actually pushes R then F (R on top)
    so emit R first then F. *)
 [10 20 30] uncons
-dup putln. putln.
+putln. putln.
 
 "hello" uncons
-dup putln. putln.
+putln. putln.
 
 "=== unswons" putln.
 (* unswons: A -> R F (manual); joy1 puts F on top. *)
 [10 20 30] unswons
-dup putln. putln.
+putln. putln.
 
 "hello" unswons
-dup putln. putln.
+putln. putln.
 
 "=== at/of/size" putln.
 (* at / of / size *)
@@ -51,6 +51,7 @@ dup putln. putln.
 0 [10 20 30] of putln.
 2 [10 20 30] of putln.
 
+[] size putln.
 [1 2 3 4 5] size putln.
 "" size putln.
 "abc" size putln.

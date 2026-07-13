@@ -1,0 +1,24 @@
+(* combinators.joy — dip, app1, i and their differences *)
+
+0 setautoput.
+
+"=== i" putln.
+[1 2 +] i putln.           (* 3 *)
+[10 dup *] i putln.        (* 100 *)
+
+"=== dip" putln.
+'A [id] dip putln.         (* 'A - X hidden then restored *)
+5 [10] dip . . putln.      (* 10 5 - X hidden during [10] *)
+
+"=== app1" putln.
+10 [dup *] app1 putln.     (* 100 - X available to P *)
+5 [10] app1 . . putln.     (* 10 5 - X popped then restored *)
+
+"=== i vs dip vs app1 comparison"
+10 [dup *] i . . putln.    (* 100 10 - both on stack *)
+5 [10 +] dip . . putln.    (* 15 5 - X hidden during P *)
+5 [10 +] app1 . . putln.   (* 15 5 - X popped then restored *)
+
+"=== Error cases"
+5 [dup *] dip.             (* ERROR: one parameter needed for dup *)
+10 [dup] binary.           (* ERROR: two parameters needed for binary *)

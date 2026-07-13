@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
 # run-canonical.sh — execute all test/canonical/*.joy tests via the
-# provided joy1 binary and diff against expected ${name}.out files.
+# joy1 binary and diff against expected ${name}.out files.
 #
 # Requires:
-#   - /Users/aberg/Dev/joy/goy/test/canonical/{*.joy,*.out}
-#   - $JOY_BIN (default /Users/aberg/Dev/joy/joy1/bin/joy) executable
+#   - test/canonical/{*.joy,*.out}
+#   - bin/joy executable
 #
-# Each test is run from joy1/lib/ so usrlib.joy's "include usrlib" find
-# path resolves.  Banner lines emitted by auto-included usrlib /
-# inilib / agglib are stripped before comparison.
+# Banner lines emitted by auto-included usrlib / inilib / agglib
+# are stripped before comparison.
 
 set -u
 
-ROOT="${ROOT:-/Users/aberg/Dev/joy/goy}"
+ROOT="${ROOT:-/Users/aberg/Dev/joy}"
 TEST_DIR="${TEST_DIR:-$ROOT/test/canonical}"
-JOY_LIB_DIR="${JOY_LIB_DIR:-/Users/aberg/Dev/joy/joy1/lib}"
-JOY_BIN="${JOY_BIN:-/Users/aberg/Dev/joy/joy1/bin/joy}"
-JOY_OUT="$TEST_DIR/.run.tmp.joy"
+JOY_LIB_DIR="${JOY_LIB_DIR:-$ROOT/lib}"
+JOY_BIN="${JOY_BIN:-$ROOT/bin/joy}"
 
 pass=0
 fail=0
@@ -48,9 +46,7 @@ for tf in "$TEST_DIR"/*.joy; do
     miss=$((miss+1))
     continue
   fi
-  cp "$tf" "$JOY_LIB_DIR/$name.joy"
-  actual=$( ( cd "$JOY_LIB_DIR" && "$JOY_BIN" "$name.joy" 2>&1 ) | strip_banner )
-  rm -f "$JOY_LIB_DIR/$name.joy"
+  actual=$( ( cd "$JOY_LIB_DIR" && "$JOY_BIN" "$tf" 2>&1 ) | strip_banner )
 
   printf "  %-40s" "$name"
   if [ "$actual" = "$(cat "$expected")" ]; then
