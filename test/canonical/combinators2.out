@@ -1,6 +1,3 @@
-"=== unary/app1" 
-100 
-6 
 "=== binary" 
 30 
 14 
@@ -9,13 +6,23 @@
 "=== app11" 
 400 
 "=== app12" 
-5 
+[5 4] 
 "=== app2/unary2" 
-100 
-8 
+[100 25] 
+[8 4] 
 "=== app3/unary3" 
-14 
+[14 13 12] 
 "=== app4/unary4" 
-8 
+[8 6 4 2] 
 "=== cleave" 
-11 
+[11 100] 
+"=== Important: unary/app1 can access data below X" 
+[7 2] 
+[9 2] 
+[2 2] 
+"=== Comparison: app1 vs app11 vs app2" 
+100 
+400 
+400 
+"=== Error cases" 
+run time error: three parameters needed for binary

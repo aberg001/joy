@@ -1,37 +1,54 @@
-(* combinators2.joy — unary, binary, ternary, cleave, app11, app12, etc. *)
+(* combinators2.joy — binary, ternary, app11, app12, cleave, unary2/3/4 *)
 
 0 setautoput.
 
-"=== unary/app1" putln.
-10 [dup *] unary putln.    (* 100 *)
-5 [succ] unary putln.      (* 6 *)
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 
 "=== binary" putln.
-10 20 [+] binary putln.    (* 30 *)
-100 7 [/] binary putln.    (* 14 *)
+(* binary: X Y [P] -> R  (P operates on stack with X,Y available) *)
+10 20 [+] binary putln.    (* 30 - adds 10+20 *)
+100 7 [/] binary putln.    (* 14 - integer division 100/7 *)
 
 "=== ternary" putln.
-1 2 3 [+] ternary putln.   (* 5 - adds top two *)
+(* ternary: X Y Z [P] -> R  (P operates on stack with X,Y,Z available) *)
+1 2 3 [+] ternary putln.   (* 5 - adds top two: 2+3=5 *)
 
 "=== app11" putln.
-10 20 [dup *] app11 putln. (* 100 20 - applies to X, preserves Y *)
+(* app11: X Y [P] -> R  (like app1 but operates on Y, X discarded) *)
+10 20 [dup *] app11 putln. (* 400 - squares 20, discards 10 *)
 
 "=== app12" putln.
-5 3 4 [succ] app12 putln.  (* 4 5 3 4 - applies P twice to X *)
+(* app12: X Y Z [P] -> Y' Z'  (like unary2 but X discarded) *)
+5 3 4 [succ] app12 dumpstack.  (* [5 4] - increments 3→4 and 4→5 *)
 
 "=== app2/unary2" putln.
-5 10 [dup *] app2 putln.   (* 25 100 - squares both *)
-3 7 [succ] unary2 putln.   (* 4 8 - increments both *)
+(* app2/unary2: X Y [P] -> X' Y'  (P applied to both X and Y) *)
+5 10 [dup *] app2 dumpstack.   (* [100 25] - squares both *)
+3 7 [succ] unary2 dumpstack.   (* [8 4] - increments both *)
 
 "=== app3/unary3" putln.
-2 3 4 [10 +] app3 putln.   (* 12 13 14 - adds 10 to each *)
+(* app3/unary3: X Y Z [P] -> X' Y' Z'  (P applied to all three) *)
+2 3 4 [10 +] app3 dumpstack.   (* [14 13 12] - adds 10 to each *)
 
 "=== app4/unary4" putln.
-1 2 3 4 [2 *] app4 putln.  (* 2 4 6 8 - doubles each *)
+(* app4/unary4: W X Y Z [P] -> W' X' Y' Z'  (P applied to all four) *)
+1 2 3 4 [2 *] app4 dumpstack.  (* [8 6 4 2] - doubles each *)
 
 "=== cleave" putln.
-10 [dup *] [succ] cleave putln.  (* 100 11 - square and successor *)
+(* cleave: X [P1] [P2] -> R1 R2  (applies both programs to X) *)
+10 [dup *] [succ] cleave dumpstack.  (* [11 100] - square and successor *)
 
-"=== Error cases"
-[dup] binary.              (* ERROR: two parameters needed *)
-[+] ternary.               (* ERROR: three parameters needed *)
+"=== Important: unary/app1 can access data below X" putln.
+(* When P uses items below X, they appear in result even if consumed *)
+2 3 [4 +] unary dumpstack.   (* [7 2] - 3+4=7, 2 preserved *)
+2 3 [4 + +] unary dumpstack. (* [9 2] - 3+4+2=9, 2 used but restored! *)
+2 3 [pop] unary dumpstack.   (* [2 2] - 3 popped, 2 duplicated *)
+
+"=== Comparison: app1 vs app11 vs app2" putln.
+10 [dup *] app1 putln.       (* 100 - squares 10 *)
+10 20 [dup *] app11 putln.   (* 400 - squares 20, discards 10 *)
+10 20 [dup *] app2 . . putln. (* 25 100 - squares both, prints both *)
+
+"=== Error cases" putln.
+[dup] binary.                (* ERROR: three parameters needed for binary *)
+[+] ternary.                 (* ERROR: three parameters needed for ternary *)

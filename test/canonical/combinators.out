@@ -3,12 +3,64 @@
 100 
 "=== dip" 
 'A 
-5 
+[5 10] 
+['A 5] 
 "=== app1" 
+25 
+[10 5] 
+"=== unary" 
+25 
+[10] 
+[7 2] 
+[9 2] 
+[6 2 1] 
+"=== i vs dip vs app1 vs unary" 
+[10 5] 
+[5 10] 
+[10 5] 
+[10] 
+"=== When P consumes X, app1 and unary are identical" 
 100 
-10 
 100 
-run time error: numeric second parameter needed for +
-10 
-15 
-run time error: two integers needed for *
+6 
+6 
+"=== When P doesn't consume X, difference is clear" 
+[20 7] 
+[20] 
+"=== Error cases" 
+run time error: one parameter needed for dup
+run time error: three parameters needed for binary
+"no error" 
+run time error: two parameters needed for app1
+"=== Matrix testing" 
+[9 3 2 1] 
+[4 8 2 1] 
+[9 3 2 1] 
+[9 2 1] 
+[9 8 1] 
+[9 3 2 1] 
+[9 2 1] 
+"=== Consume 2 inputs" 
+[12 2 1] 
+[4 10 1] 
+[12 2 1] 
+[12 1] 
+[11 10 1] 
+[12 3 2 1] 
+[12 2 1] 
+"=== Consume 3 inputs" 
+[14 1] 
+[4 11] 
+[14 1] 
+[14] 
+[12 11 1] 
+[14 3 2 1] 
+[14 2 1] 
+"=== Return 3 results" 
+[6 5 4 3 2 1] 
+[3 6 5 4 2 1] 
+[6 5 4 3 2 1] 
+[6 4 3 2 1] 
+[6 6] 
+[6 2 1] 
+[6 1] 
