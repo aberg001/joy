@@ -1,0 +1,57 @@
+(* combinators3.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== app1" putln.
+(* to be implemented *)
+
+"=== app11" putln.
+(* to be implemented *)
+
+"=== app12" putln.
+(* to be implemented *)
+
+"=== app2" putln.
+(* to be implemented *)
+
+"=== app3" putln.
+(* to be implemented *)
+
+"=== app4" putln.
+(* to be implemented *)
+
+"=== binary" putln.
+(* to be implemented *)
+
+"=== cleave" putln.
+(* to be implemented *)
+
+"=== construct" putln.
+(* to be implemented *)
+
+"=== dip" putln.
+(* to be implemented *)
+
+"=== infra" putln.
+(* to be implemented *)
+
+"=== nullary" putln.
+(* to be implemented *)
+
+"=== ternary" putln.
+(* to be implemented *)
+
+"=== unary" putln.
+(* to be implemented *)
+
+"=== unary2" putln.
+(* to be implemented *)
+
+"=== unary3" putln.
+(* to be implemented *)
+
+"=== unary4" putln.
+(* to be implemented *)
+

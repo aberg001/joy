@@ -1,0 +1,30 @@
+(* recursion.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== binrec" putln.
+(* to be implemented *)
+
+"=== genrec" putln.
+(* to be implemented *)
+
+"=== linrec" putln.
+(* to be implemented *)
+
+"=== primrec" putln.
+(* to be implemented *)
+
+"=== tailrec" putln.
+(* to be implemented *)
+
+"=== treegenrec" putln.
+(* to be implemented *)
+
+"=== treerec" putln.
+(* to be implemented *)
+
+"=== treestep" putln.
+(* to be implemented *)
+

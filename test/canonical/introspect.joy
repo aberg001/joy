@@ -35,5 +35,6 @@ stdin      name putln.       (*  file type *)
 "=== intern" putln.
 (* intern: "sym" -> sym — input is string, output is the symbol
    Use [intern sym] first to defer the symbol's evaluation. *)
-"dup" intern dup putln.       (*  prints dup symbol-table name *)
-"sqr" intern dup putln.       (*  prints the user symbol *)
+"dup" intern putln.       (*  prints dup symbol-table name *)
+"sqr" intern putln.       (*  prints the user symbol *)
+[sqr] first "sqr" intern = putln. (* true *)

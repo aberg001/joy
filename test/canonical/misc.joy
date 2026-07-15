@@ -1,0 +1,39 @@
+(* misc.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== autoput" putln.
+(* to be implemented *)
+
+"=== formatf" putln.
+(* to be implemented *)
+
+"=== manual" putln.
+(* to be implemented *)
+
+"=== maxint" putln.
+(* to be implemented *)
+
+"=== of" putln.
+(* to be implemented *)
+
+"=== setautoput" putln.
+(* to be implemented *)
+
+"=== size" putln.
+(* to be implemented *)
+
+"=== stderr" putln.
+(* to be implemented *)
+
+"=== stdin" putln.
+(* to be implemented *)
+
+"=== stdout" putln.
+(* to be implemented *)
+
+"=== unstack" putln.
+(* to be implemented *)
+

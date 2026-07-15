@@ -1,0 +1,72 @@
+(* math2.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== acos" putln.
+(* to be implemented *)
+
+"=== asin" putln.
+(* to be implemented *)
+
+"=== atan" putln.
+(* to be implemented *)
+
+"=== atan2" putln.
+(* to be implemented *)
+
+"=== ceil" putln.
+(* to be implemented *)
+
+"=== cos" putln.
+(* to be implemented *)
+
+"=== cosh" putln.
+(* to be implemented *)
+
+"=== exp" putln.
+(* to be implemented *)
+
+"=== floor" putln.
+(* to be implemented *)
+
+"=== frexp" putln.
+(* to be implemented *)
+
+"=== ldexp" putln.
+(* to be implemented *)
+
+"=== log" putln.
+(* to be implemented *)
+
+"=== log10" putln.
+(* to be implemented *)
+
+"=== modf" putln.
+(* to be implemented *)
+
+"=== pow" putln.
+(* to be implemented *)
+
+"=== rand" putln.
+(* to be implemented *)
+
+"=== sin" putln.
+(* to be implemented *)
+
+"=== sinh" putln.
+(* to be implemented *)
+
+"=== sqrt" putln.
+(* to be implemented *)
+
+"=== srand" putln.
+(* to be implemented *)
+
+"=== tan" putln.
+(* to be implemented *)
+
+"=== tanh" putln.
+(* to be implemented *)
+

@@ -3,57 +3,52 @@
 
 0 setautoput.
 
+DEFINE clearstack == stack size [pop] times.
+DEFINE dumpstack == stack dup [clearstack] dip putln.
+(* cleanrun: [] ->   
+     Evaluate sequence with an empty stack and print resulting stack. *)
+DEFINE cleanrun == [clearstack] dip i dumpstack.  
+
 "=== id" putln.
 (* id test *)
-123 id putln.
+[ 123 id ] cleanrun.
 
 "=== dup" putln.
 (* dup: X -> X X *)
-1 dup
-putln. putln.
+[ 1 dup ] cleanrun.
 
-2 dup dup
-putln. putln. putln.
+[ 2 dup dup ] cleanrun.
 
 "=== swap" putln.
 (* swap: X Y -> Y X *)
-1 2 swap
-dup putln. putln.
+[ 1 2 swap ] cleanrun.
 
 "=== rollup/rolldown/rotate" putln.
 (* rollup: X Y Z -> Z X Y *)
-1 2 3 rollup
-dup dup putln. putln. putln.
+[ 1 2 3 rollup ] cleanrun.
 
 (* rolldown: X Y Z -> Y Z X *)
-1 2 3 rolldown
-dup dup putln. putln. putln.
+[ 1 2 3 rolldown ] cleanrun.
 
 (* rotate: X Y Z -> Z Y X *)
-1 2 3 rotate
-dup dup putln. putln. putln.
+[ 1 2 3 rotate ] cleanrun.
 
 "=== pop/dupd/swapd" putln.
 (* popd: Y Z -> Z  *)
-1 2 popd putln.
+[ 1 2 popd ] cleanrun.
 
 (* dupd: Y Z -> Y Y Z *)
-1 2 dupd
-dup dup putln. putln. putln.
+[ 1 2 dupd ] cleanrun.
 
 (* swapd: X Y Z -> Y X Z *)
-1 2 3 swapd
-dup dup putln. putln. putln.
+[ 1 2 3 swapd ] cleanrun.
 
 "=== rollupd/rolldownd/rotated" putln.
 (* rollupd: X Y Z W -> Z X Y W *)
-1 2 3 4 rollupd
-dup dup dup putln. putln. putln. putln.
+[ 1 2 3 4 rollupd ] cleanrun.
 
 (* rolldownd: X Y Z W -> Y Z X W *)
-1 2 3 4 rolldownd
-dup dup dup putln. putln. putln. putln.
+[ 1 2 3 4 rolldownd ] cleanrun.
 
 (* rotated: X Y Z W -> Z Y X W *)
-1 2 3 4 rotated
-dup dup dup putln. putln. putln. putln.
+[ 1 2 3 4 rotated ] cleanrun.

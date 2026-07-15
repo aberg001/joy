@@ -18,3 +18,4 @@
 "=== intern" 
 dup 
 sqr 
+true 

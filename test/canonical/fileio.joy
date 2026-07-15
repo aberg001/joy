@@ -1,0 +1,69 @@
+(* fileio.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== fclose" putln.
+(* to be implemented *)
+
+"=== feof" putln.
+(* to be implemented *)
+
+"=== ferror" putln.
+(* to be implemented *)
+
+"=== fflush" putln.
+(* to be implemented *)
+
+"=== fgetch" putln.
+(* to be implemented *)
+
+"=== fgets" putln.
+(* to be implemented *)
+
+"=== fopen" putln.
+(* to be implemented *)
+
+"=== fput" putln.
+(* to be implemented *)
+
+"=== fputch" putln.
+(* to be implemented *)
+
+"=== fputchars" putln.
+(* to be implemented *)
+
+"=== fputstring" putln.
+(* to be implemented *)
+
+"=== fread" putln.
+(* to be implemented *)
+
+"=== fremove" putln.
+(* to be implemented *)
+
+"=== frename" putln.
+(* to be implemented *)
+
+"=== fseek" putln.
+(* to be implemented *)
+
+"=== ftell" putln.
+(* to be implemented *)
+
+"=== fwrite" putln.
+(* to be implemented *)
+
+"=== get" putln.
+(* to be implemented *)
+
+"=== put" putln.
+(* to be implemented *)
+
+"=== putch" putln.
+(* to be implemented *)
+
+"=== putchars" putln.
+(* to be implemented *)
+

@@ -1,0 +1,30 @@
+(* loading.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== echo" putln.
+(* to be implemented *)
+
+"=== help" putln.
+(* to be implemented *)
+
+"=== helpdetail" putln.
+(* to be implemented *)
+
+"=== include" putln.
+(* to be implemented *)
+
+"=== setecho" putln.
+(* to be implemented *)
+
+"=== setundeferror" putln.
+(* to be implemented *)
+
+"=== undeferror" putln.
+(* to be implemented *)
+
+"=== undefs" putln.
+(* to be implemented *)
+

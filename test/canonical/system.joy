@@ -1,0 +1,45 @@
+(* system.joy — auto-generated stub test file *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== abort" putln.
+(* to be implemented *)
+
+"=== argc" putln.
+(* to be implemented *)
+
+"=== argv" putln.
+(* to be implemented *)
+
+"=== clock" putln.
+(* to be implemented *)
+
+"=== gc" putln.
+(* to be implemented *)
+
+"=== getenv" putln.
+(* to be implemented *)
+
+"=== gmtime" putln.
+(* to be implemented *)
+
+"=== localtime" putln.
+(* to be implemented *)
+
+"=== mktime" putln.
+(* to be implemented *)
+
+"=== quit" putln.
+(* to be implemented *)
+
+"=== strftime" putln.
+(* to be implemented *)
+
+"=== system" putln.
+(* to be implemented *)
+
+"=== time" putln.
+(* to be implemented *)
+
