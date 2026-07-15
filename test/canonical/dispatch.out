@@ -1,10 +1,28 @@
 "=== opcase" 
-"first" 
-3 
-3 
-"first" 
+["integer" 42] 
+["string" "hello"] 
+["default-for-all-else" true] 
+["default-for-all-else" [1 2]] 
 "=== case" 
-9 
-8 
-4 
-256 
+[4] 
+[27] 
+[256] 
+["unimplemented"] 
+"=== case with numeric default" 
+[0] 
+[2] 
+[3] 
+["not a perfect square: "] 
+["not a perfect square: "] 
+"=== case default with value in error message" 
+[2] 
+["square root of 7 is not perfect"] 
+"=== case vs opcase comparison" 
+["ten"] 
+["twenty"] 
+["thirty"] 
+["other"] 
+["integer" 20] 
+["string" "y"] 
+["other" [1 2]] 
+["other" true] 

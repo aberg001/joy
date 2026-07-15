@@ -45,10 +45,10 @@ DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 2 3 [pop] unary dumpstack.   (* [2 2] - 3 popped, 2 duplicated *)
 
 "=== Comparison: app1 vs app11 vs app2" putln.
-10 [dup *] app1 putln.       (* 100 - squares 10 *)
-10 20 [dup *] app11 putln.   (* 400 - squares 20, discards 10 *)
-10 20 [dup *] app2 . . putln. (* 25 100 - squares both, prints both *)
+10 [dup *] app1 dumpstack.       (* 100 - squares 10 *)
+10 20 [dup *] app11 dumpstack.   (* 400 - squares 20, discards 10 *)
+10 20 [dup *] app2 dumpstack. (* 100 400 - squares both, prints both *)
 
 "=== Error cases" putln.
 [dup] binary.                (* ERROR: three parameters needed for binary *)
-[+] ternary.                 (* ERROR: three parameters needed for ternary *)
+[+] ternary.                 (* ERROR: four parameters needed for ternary *)

@@ -21,8 +21,9 @@
 [9 2] 
 [2 2] 
 "=== Comparison: app1 vs app11 vs app2" 
-100 
-400 
-400 
+[100] 
+[400] 
+[400 100] 
 "=== Error cases" 
 run time error: three parameters needed for binary
+run time error: four parameters needed for ternary

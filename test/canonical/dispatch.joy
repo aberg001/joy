@@ -2,25 +2,90 @@
 
 0 setautoput.
 
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
 "=== opcase" putln.
-(* opcase: X [..[X Y]..] -> [Y] i
-   In joy1, dispatch is on TYPE of X (not value).  Each pair's first
-   element's op is compared against X's op.  When op matches, the Y of
-   that branch is the result.  If no op match, the LAST branch's Y is
-   treated as default. *)
-DEFINE showit == [ [1 "first"] [2 "second"] [3 "third"] ] opcase first.
-42 showit putln.    (*  matches integer branch — first branch — "first" *)
-true showit putln.  (*  matches boolean OR'd branch — none in our case — default → "third" *)
-[1 2] showit putln.  (*  list branch — none → default "third" *)
-4 showit putln.      (*  first branch's op is INTEGER, 4 is integer → "first" *)
+(* Include explicit default by having a catch-all type at the end *)
+DEFINE describeit == [ 
+    [1 "integer"] 
+    ["str" "string"] 
+    ['c "character"]
+    ["default-for-all-else"] 
+] opcase first.
+42 describeit dumpstack.     (* ["integer" 42] - INTEGER *)
+"hello" describeit dumpstack. (* ["string" "hello"] - STRING *)
+true describeit dumpstack.   (* ["default-for-all-else" true] - LIST type (bool is LIST_) *)
+[1 2] describeit dumpstack.  (* ["default-for-all-else" [1 2]] - LIST *)
 
 "=== case" putln.
-(* case: X [..[Xypts Ybody]..] -> R
-   X is matched against each branch's first element by VALUE.  Body Y is
-   executed when matched.  If no value match, the LAST branch's body
-   executes as default. *)
-DEFINE power == [ [2 dup *] [3 dup dup * *] [4 dup * dup *] ] case.
-3 2 power putln.   (*  3*3 = 9  *)
-2 3 power putln.   (*  2*2*2 = 8 *)
-2 2 power putln.   (*  2*2 = 4 *)
-99 1 power putln.  (*  99 does not match 2,3,4 — default → "second"  — but we need a default branch *)
+(* case: X [..[Xvalue Ybody]..] -> R
+   Matches on VALUE of X against each branch's first element.
+   When matched, executes that branch's Y body.
+   If no value match, LAST branch's body executes as default. *)
+
+DEFINE power == [ 
+    [2 dup *]           (* X=2: square *)
+    [3 dup dup * *]     (* X=3: cube *)
+    [4 dup * dup *]     (* X=4: fourth power *)
+    [pop pop "unimplemented"]     (* default: return string *)
+] case.
+
+2 2 power dumpstack.        (* [4] - 2*2=4 *)
+3 3 power dumpstack.        (* [27] - 3*3*3=27 *)
+4 4 power dumpstack.        (* [256] - 4*4*4*4=256 *)
+10 999 power dumpstack.      (* ["unimplemented"] - matches default branch *)
+
+"=== case with numeric default" putln.
+(* Important: matching branches have value already consumed by 'case'.
+   Default branch has value still on stack - must handle it. *)
+DEFINE safe-sqrt == [
+    [0 0]         (* X=0: value consumed, just push 0 *)
+    [1 1]         (* X=1: value consumed, just push 1 *)
+    [4 2]         (* X=4: value consumed, just push 2 *)
+    [9 3]         (* X=9: value consumed, just push 3 *)
+    [pop "not a perfect square: "]  (* default: pop the unmatched value, return message *)
+] case.
+
+0 safe-sqrt dumpstack.    (* [0] *)
+4 safe-sqrt dumpstack.    (* [2] *)
+9 safe-sqrt dumpstack.    (* [3] *)
+5 safe-sqrt dumpstack.    (* ["not a perfect square: "] - default, 5 was popped *)
+100 safe-sqrt dumpstack.  (* ["not a perfect square: "] - default *)
+
+"=== case default with value in error message" putln.
+(* Show how default can use the unmatched value *)
+DEFINE checked-sqrt == [
+    [0 0]
+    [1 1]  
+    [4 2]
+    [9 3]
+    ["square root of " swap 'd 1 1 format concat " is not perfect" concat]  (* default: use value in message *)
+] case.
+
+4 checked-sqrt dumpstack.   (* [2] *)
+7 checked-sqrt dumpstack.   (* returns string *)
+
+"=== case vs opcase comparison" putln.
+(* case matches on VALUE, opcase matches on TYPE *)
+DEFINE by-value == [ 
+    [10 "ten"] 
+    [20 "twenty"] 
+    [30 "thirty"] 
+    [pop "other"]  (* default, don't return the input *)
+] case.
+
+DEFINE by-type  == [ 
+    [10 "integer"] 
+    ["x" "string"] 
+    ["other"]  (* default *)
+] opcase first.
+
+10 by-value dumpstack.    (* ["ten"] - value match, 10 consumed *)
+20 by-value dumpstack.    (* ["twenty"] - value match *)
+30 by-value dumpstack.    (* ["thirty"] - value match *)
+50 by-value dumpstack.    (* ["other"] - no match, default *)
+
+20 by-type dumpstack.     (* ["integer" 20] - INTEGER type match, 20 preserved *)
+"y" by-type dumpstack.    (* ["string" "y"] - STRING type match, "y" preserved *)
+[1 2] by-type dumpstack.  (* ["other" [1 2]] - LIST type, no match, default, [1 2] preserved *)
+true by-type dumpstack.   (* ["other" true] - BOOLEAN (LIST_) type, no match, default, true preserved *)
