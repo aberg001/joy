@@ -1,169 +1,77 @@
 # Joy Test Coverage Plan
 
-## Current Status
+## Overview
 
-**Total operators in plain-manual.html:** 193  
-**Currently covered by canonical tests:** 100 (52%)  
-**Not yet covered:** 93 (48%)
+This document tracks test coverage for all 194 operators documented in `joy1/src/interp.c`.
 
-## Coverage Gaps by Category
-
-### 1. Combinators (app*, unary*) - 10 operators
-**Priority: HIGH** - Core language features
-
-- app1, app11, app12, app2, app3, app4
-- unary2, unary3, unary4  
-- nullary
-
-**Status:** Partially tested in combinators2.joy but need verification  
-**Action:** Review existing tests, add missing coverage
+**Status:**
+- ✅ Covered by existing tests: ~100 operators
+- 📝 Stub files created: 7 new files (combinators3, fileio, loading, math2, misc, recursion, system)
+- ❌ Not yet tested: ~94 operators (marked "to be implemented" in stub files)
 
 ---
 
-### 2. Recursive Combinators - 10 operators
-**Priority: HIGH** - Essential for functional programming
+## Phase 1: Create Test File Stubs ✅ COMPLETE
 
-- linrec (linear recursion)
-- binrec (binary recursion)
-- genrec (general recursion)
-- condlinrec (conditional linear recursion)
-- primrec (primitive recursion)
-- reegenrec, reerec, reestep (regular expression recursion)
-- ailrec, ake (tail recursion variants)
+Created stub test files for all operators. Each test section has:
 
-**Action:** Create `test/canonical/recursion.joy` with examples of each
+```joy
+"=== <operator>" putln.
+(* to be implemented *)
+```
 
----
+This allows grepping for "to be implemented" to find gaps:
+```bash
+grep -r "to be implemented" test/canonical/*.joy | wc -l
+```
 
-### 3. File I/O - 14 operators
-**Priority: MEDIUM** - Important for practical use
+### New Test Files Created
 
-- Basic: fgetch, fgets, fput, fputch, fputchars, fputstring, fread, fwrite
-- File ops: fseek, ftell, fremove, frename
-- Error/flush: ferror, fflush
+1. **combinators3.joy** (17 operators) - app1-4, unary2-4, nullary, binary, ternary, cleave, construct, infra, dip variants
+2. **fileio.joy** (21 operators) - fopen, fclose, fgetch, fgets, fput, fputch, fputchars, fread, fwrite, etc.
+3. **loading.joy** (8 operators) - include, echo, setecho, undeferror, setundeferror, undefs, help, helpdetail
+4. **math2.joy** (22 operators) - sin, cos, tan, exp, log, pow, floor, ceil, rand, srand, etc.
+5. **misc.joy** (11 operators) - autoput, maxint, stdin, stdout, stderr, manual, format, etc.
+6. **recursion.joy** (8 operators) - linrec, binrec, genrec, primrec, tailrec, treerec, treegenrec, treestep
+7. **system.joy** (13 operators) - argc, argv, getenv, system, quit, abort, gc, time, clock, localtime, etc.
 
-**Action:** Create `test/canonical/fileio.joy` (may need temporary files)
+### Existing Test Files (to be updated)
 
----
-
-### 4. Math Functions - 19 operators
-**Priority: MEDIUM** - Scientific computing
-
-- Trig: sin, cos, tan (asin, acos, atan, atan2), sinh, cosh
-- Exp/Log: exp, log, log10, pow
-- Rounding: floor, ceil
-- Other: frexp, ldexp, modf
-- Random: rand, srand
-
-**Action:** Create `test/canonical/math2.joy` for advanced math
+- aggs.joy, arith.joy, math1.joy, preds.joy, io.joy, sets.joy, strings.joy
+- higher.joy, stack.joy, typepreds.joy, introspect.joy, control.joy, dispatch.joy, while.joy, ifx.joy
+- combinators.joy, combinators2.joy
 
 ---
 
-### 5. System/Environment - 8 operators
-**Priority: MEDIUM** - System integration
+## Phase 2: Implement Tests in New Files
 
-- Args: argc, argv
-- Env: getenv
-- System: system, quit, abort
-- Misc: gc, stderr
-
-**Action:** Create `test/canonical/system.joy`
-
----
-
-### 6. Library/Loading - 8 operators
-**Priority: HIGH** - Needed for modular programs
-
-- include (library loading)
-- echo, setecho (input echoing)
-- undeferror, setundeferror (error handling)
-- undefs (undefined symbols)
-- help, helpdetail (help system)
-
-**Action:** Create `test/canonical/loading.joy`
+Systematically implement each "to be implemented" test in:
+1. recursion.joy (8 operators)
+2. loading.joy (8 operators) 
+3. misc.joy (11 operators)
+4. system.joy (13 operators)
+5. math2.joy (22 operators)
+6. fileio.joy (21 operators)
+7. combinators3.joy (17 operators)
 
 ---
 
-### 7. Stack/Control - 9 operators
-**Priority: MEDIUM** - Advanced stack manipulation
+## Phase 3: Update Existing Test Files
 
-- choice (conditional)
-- compare (comparison)
-- enconcat (concatenation with separator)
-- construct, conts (construction operators)
-- ernary, infra, rue, runc (obscure combinators)
-
-**Action:** Create `test/canonical/advanced_stack.joy`
+Add missing operators to existing test files and implement their tests.
 
 ---
 
-### 8. Time Functions - 5 operators
-**Priority: LOW** - Specialized
+## Phase 4: Verification & Documentation
 
-- localtime, gmtime, mktime, strftime, clock
-
-**Action:** Add to math2.joy or create separate time test
-
----
-
-### 9. Formatting - 2 operators
-**Priority: LOW** - Specialized
-
-- formatf, strtod
-
-**Action:** Add to io.joy or strings.joy
+- Run all tests against joy1
+- Generate .out files for all new tests
+- Update plain-manual-errata.md for any discrepancies
+- Create final coverage summary
 
 ---
 
-### 10. Miscellaneous - 5 operators
-**Priority: LOW**
+## Complete Operator Coverage Table
 
-- autoput, maxint, get, ime, imes, anh
-
-**Action:** Investigate and categorize appropriately
-
----
-
-## Implementation Plan
-
-### Phase 1: Critical Gaps (Week 1-2)
-1. **Combinators** - Verify/fix combinators2.joy coverage
-2. **Recursive combinators** - Create recursion.joy
-3. **Library loading** - Create loading.joy
-
-### Phase 2: Important Features (Week 3-4)
-4. **File I/O** - Create fileio.joy
-5. **System/Environment** - Create system.joy
-6. **Advanced math** - Create math2.joy
-
-### Phase 3: Complete Coverage (Week 5-6)
-7. **Stack/Control** - Create advanced_stack.joy
-8. **Time functions** - Add to appropriate file
-9. **Formatting** - Add to appropriate file
-10. **Miscellaneous** - Investigate and test
-
-### Phase 4: Documentation (Week 7)
-11. Update TESTPLAN.md with new test files
-12. Update plain-manual-errata.md for any discrepancies
-13. Create coverage summary document
-
----
-
-## Notes
-
-- Some operators may be obsolete or deprecated - verify with joy1 source
-- File I/O tests may need cleanup of temporary files
-- Some system operators may have platform-specific behavior
-- Time functions may produce different output on each run - need special handling
-
----
-
-## Tracking
-
-Create a spreadsheet or table to track:
-- Operator name
-- Test file
-- Line numbers
-- Status (tested/verified/needs work)
-- Notes
-
+| Operator | Test File | Status |
+|----------|-----------|--------|
