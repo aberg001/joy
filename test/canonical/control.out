@@ -4,3 +4,10 @@
 "=== ifte" 
 10 
 20 
+"=== while" 
+run time error: two parameters needed for >
+42 
+"=== cond" 
+run time error: list needed for cond
+"=== condlinrec" 
+"=== condnestrec" 

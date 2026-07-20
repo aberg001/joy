@@ -20,3 +20,47 @@ true
 false 
 true 
 false 
+"=== cons" 
+[1 2 3] 
+"abc" 
+"=== swons" 
+[1 2 3] 
+"abc" 
+"=== uncons" 
+[2 3] 
+"bc" 
+"=== unswons" 
+1 
+'a 
+"=== first" 
+1 
+'h 
+"=== rest" 
+[2 3] 
+"ello" 
+"=== drop" 
+[3 4 5] 
+"llo" 
+"=== take" 
+[1 2 3] 
+"he" 
+"=== at" 
+20 
+'e 
+"=== concat" 
+[1 2 3 4] 
+"abcd" 
+"=== compare" 
+0 
+2 
+-2 
+"=== equal" 
+true 
+false 
+true 
+"=== all" 
+true 
+false 
+"=== some" 
+true 
+true 

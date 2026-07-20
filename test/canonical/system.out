@@ -1,0 +1,22 @@
+"=== abort" 
+"=== argc" 
+1 
+"=== argv" 
+"/Users/aberg/Dev/joy/test/canonical/system.joy" 
+"=== clock" 
+"pass" 
+"=== gc" 
+"=== getenv" 
+"/Users/aberg" 
+"(null)" 
+"=== gmtime" 
+[2012 1 1 17 0 0 false 0 7] 
+"=== localtime" 
+[2012 1 1 12 0 0 false 0 7] 
+"=== mktime" 
+1325437200 
+"=== strftime" 
+"2012-01-01" 
+"=== system" 
+"=== time" 
+"pass" 

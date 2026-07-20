@@ -52,3 +52,49 @@ DEFINE cleanrun == [clearstack] dip i dumpstack.
 
 (* rotated: X Y Z W -> Z Y X W *)
 [ 1 2 3 4 rotated ] cleanrun.
+
+"=== pop" putln.
+(* pop: X ->  Removes top item *)
+[ 1 2 3 pop ] cleanrun.  (* [1 2] *)
+[ 5 pop ] cleanrun.      (* [] *)
+
+"=== dupd" putln.
+(* dupd: Y Z -> Y Y Z  Duplicates second item *)
+[ 1 2 dupd ] cleanrun.   (* [1 1 2] *)
+[ 10 20 30 dupd ] cleanrun.  (* [10 20 20 30] *)
+
+"=== swapd" putln.
+(* swapd: X Y Z -> Y X Z  Swaps second and third items *)
+[ 1 2 3 swapd ] cleanrun.  (* [2 1 3] *)
+[ 10 20 30 40 swapd ] cleanrun.  (* [10 30 20 40] *)
+
+"=== rollupd" putln.
+(* rollupd: X Y Z W -> Z X Y W *)
+[ 1 2 3 4 rollupd ] cleanrun.  (* [3 1 2 4] *)
+
+"=== rolldownd" putln.
+(* rolldownd: X Y Z W -> Y Z X W *)
+[ 1 2 3 4 rolldownd ] cleanrun.  (* [2 3 1 4] *)
+
+"=== rotated" putln.
+(* rotated: X Y Z W -> Z Y X W *)
+[ 1 2 3 4 rotated ] cleanrun.  (* [3 2 1 4] *)
+
+"=== drop" putln.
+(* drop: A I -> A'  Removes I items from aggregate *)
+[1 2 3 4 5] 2 drop putln.  (* [1 2 3] *)
+"hello" 2 drop putln.      (* "hel" *)
+
+"=== conts" putln.
+(* conts: -> [[P] [Q] ..]  Returns list of continuations *)
+(* Complex operator - just verify it returns a list *)
+conts null not putln.  (* true - should return non-empty list *)
+
+"=== stack" putln.
+(* stack: ..X Y Z -> .. [Z Y X ..]  Copies stack to list *)
+1 2 3 stack putln.  (* [3 2 1] - note: top of stack is first *)
+
+"=== choice" putln.
+(* choice: B T F -> X  If B then T else F *)
+true 10 20 choice putln.   (* 10 *)
+false 10 20 choice putln.  (* 20 *)

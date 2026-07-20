@@ -29,7 +29,15 @@
 "abc" "abd" = putln.
 
 "=== strtol" putln.
-(* strtol *)
+(* strtol: S I -> I  Parse string as integer in base I *)
 "42" 10 strtol putln.
 "ff" 16 strtol putln.
 "-7" 10 strtol putln.
+
+"=== strtod" putln.
+(* strtod: S -> F  Parse string as float *)
+(* to be implemented - float parsing *)
+
+"=== format" putln.
+(* format: I S -> S  Format integer according to string *)
+(* to be implemented - complex formatting *)

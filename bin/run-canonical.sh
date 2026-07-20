@@ -46,7 +46,8 @@ for tf in "$TEST_DIR"/*.joy; do
     miss=$((miss+1))
     continue
   fi
-  actual=$( ( cd "$JOY_LIB_DIR" && "$JOY_BIN" "$tf" 2>&1 ) | strip_banner )
+  # Run from ROOT directory so paths in argv are consistent
+  actual=$( ( cd "$ROOT" && "$JOY_BIN" "$tf" 2>&1 ) | strip_banner )
 
   printf "  %-40s" "$name"
   if [ "$actual" = "$(cat "$expected")" ]; then

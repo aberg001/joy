@@ -62,7 +62,13 @@ Add missing operators to existing test files and implement their tests.
 
 ---
 
-## Phase 4: Verification & Documentation
+## Phase 4: Module Semantics
+
+- Implement test of LIBRA .. HIDE .. IN .. END.
+
+---
+
+## Phase 5: Verification & Documentation
 
 - Run all tests against joy1
 - Generate .out files for all new tests

@@ -1,72 +1,110 @@
-(* math2.joy — auto-generated stub test file *)
+(* math2.joy — advanced math functions *)
 
 0 setautoput.
 
-DEFINE dumpstack == stack [stack size [pop] times] dip putln.
-
-"=== acos" putln.
-(* to be implemented *)
-
-"=== asin" putln.
-(* to be implemented *)
-
-"=== atan" putln.
-(* to be implemented *)
-
-"=== atan2" putln.
-(* to be implemented *)
-
-"=== ceil" putln.
-(* to be implemented *)
-
-"=== cos" putln.
-(* to be implemented *)
-
-"=== cosh" putln.
-(* to be implemented *)
+"=== sqrt" putln.
+(* sqrt: F -> G  Square root *)
+9.0 sqrt putln.  (* 3.0 *)
+16.0 sqrt putln.  (* 4.0 *)
 
 "=== exp" putln.
-(* to be implemented *)
-
-"=== floor" putln.
-(* to be implemented *)
-
-"=== frexp" putln.
-(* to be implemented *)
-
-"=== ldexp" putln.
-(* to be implemented *)
+(* exp: F -> G  Exponential e^x *)
+0.0 exp putln.  (* 1.0 *)
+1.0 exp putln.  (* ~2.718 *)
 
 "=== log" putln.
-(* to be implemented *)
+(* log: F -> G  Natural logarithm *)
+1.0 log putln.  (* 0.0 *)
+2.718281828 log putln.  (* ~1.0 *)
 
 "=== log10" putln.
-(* to be implemented *)
-
-"=== modf" putln.
-(* to be implemented *)
+(* log10: F -> G  Base-10 logarithm *)
+10.0 log10 putln.  (* 1.0 *)
+100.0 log10 putln.  (* 2.0 *)
 
 "=== pow" putln.
-(* to be implemented *)
-
-"=== rand" putln.
-(* to be implemented *)
+(* pow: F G -> H  F raised to power G *)
+2.0 3.0 pow putln.  (* 8.0 *)
+10.0 2.0 pow putln.  (* 100.0 *)
 
 "=== sin" putln.
+(* sin: F -> G  Sine (radians) *)
+0.0 sin putln.  (* 0.0 *)
+1.570796327 sin putln.  (* ~1.0, pi/2 *)
+
+"=== cos" putln.
+(* cos: F -> G  Cosine (radians) *)
+0.0 cos putln.  (* 1.0 *)
+1.570796327 cos putln.  (* ~0.0, pi/2 *)
+
+"=== tan" putln.
+(* tan: F -> G  Tangent (radians) *)
+0.0 tan putln.  (* 0.0 *)
+(* to be implemented - pi/4 test *)
+
+"=== asin" putln.
+(* asin: F -> G  Arc sine *)
+0.0 asin putln.  (* 0.0 *)
+(* to be implemented - more tests *)
+
+"=== acos" putln.
+(* acos: F -> G  Arc cosine *)
+1.0 acos putln.  (* 0.0 *)
+(* to be implemented - more tests *)
+
+"=== atan" putln.
+(* atan: F -> G  Arc tangent *)
+0.0 atan putln.  (* 0.0 *)
+(* to be implemented - more tests *)
+
+"=== atan2" putln.
+(* atan2: F G -> H  Arc tangent of F/G *)
+0.0 1.0 atan2 putln.  (* 0.0 *)
 (* to be implemented *)
 
 "=== sinh" putln.
+(* sinh: F -> G  Hyperbolic sine *)
+0.0 sinh putln.  (* 0.0 *)
 (* to be implemented *)
 
-"=== sqrt" putln.
-(* to be implemented *)
-
-"=== srand" putln.
-(* to be implemented *)
-
-"=== tan" putln.
+"=== cosh" putln.
+(* cosh: F -> G  Hyperbolic cosine *)
+0.0 cosh putln.  (* 1.0 *)
 (* to be implemented *)
 
 "=== tanh" putln.
+(* tanh: F -> G  Hyperbolic tangent *)
+0.0 tanh putln.  (* 0.0 *)
 (* to be implemented *)
 
+"=== floor" putln.
+(* floor: F -> G  Largest integer <= F *)
+3.7 floor putln.  (* 3.0 *)
+-2.3 floor putln.  (* -3.0 *)
+
+"=== ceil" putln.
+(* ceil: F -> G  Smallest integer >= F *)
+3.2 ceil putln.  (* 4.0 *)
+-2.7 ceil putln.  (* -2.0 *)
+
+"=== frexp" putln.
+(* frexp: F -> G I  Split into mantissa and exponent *)
+(* to be implemented - returns two values *)
+
+"=== ldexp" putln.
+(* ldexp: F I -> G  Multiply by 2^I *)
+(* to be implemented *)
+
+"=== modf" putln.
+(* modf: F -> G H  Split into integer and fractional parts *)
+(* to be implemented - returns two values *)
+
+"=== rand" putln.
+(* rand: -> F  Random float in [0,1) *)
+rand putln.  (* Random value *)
+rand putln.  (* Another random value *)
+
+"=== srand" putln.
+(* srand: I ->  Seed random number generator *)
+42 srand rand putln.  (* Seed with 42, get reproducible random *)
+42 srand rand putln.  (* Should give same value *)

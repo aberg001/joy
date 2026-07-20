@@ -1,0 +1,43 @@
+"=== autoput" 
+0 
+"=== setautoput" 
+2 
+0 
+"=== maxint" 
+2147483647 
+"=== stdin" 
+file:stdin 
+"=== stdout" 
+file:stdout 
+"=== stderr" 
+file:stderr 
+"=== unstack" 
+1 
+"=== size" 
+5 
+3 
+"=== of" 
+'l 
+20 
+"=== format" 
+" 043" 
+"101" 
+"64" 
+"40" 
+"100" 
+"=== formatf" 
+"3e+06" 
+"   3e+06" 
+"3.14159000e+06" 
+"3141590" 
+"   3e+06" 
+"3141590" 
+"=== manual" 
+"manual" 
+"=== help" 
+"help" 
+"=== helpdetail" 
+
+helpdetail        :   [ S1  S2  .. ].
+Gives brief help on each symbol S in the list.
+

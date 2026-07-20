@@ -1,57 +1,77 @@
-(* combinators3.joy — auto-generated stub test file *)
+(* combinators3.joy — additional combinators not in combinators.joy/2 *)
 
 0 setautoput.
 
 DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 
 "=== app1" putln.
-(* to be implemented *)
+(* app1: X [P] -> R  Already tested in combinators.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== app11" putln.
-(* to be implemented *)
+(* app11: X Y [P] -> R  Already tested in combinators2.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== app12" putln.
-(* to be implemented *)
+(* app12: X Y Z [P] -> R1 R2  Already tested in combinators2.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== app2" putln.
-(* to be implemented *)
+(* app2: X Y [P] -> X' Y'  Applies P to both X and Y *)
+(* Same as unary2 *)
+5 10 [dup *] app2 dumpstack.  (* [100 25] - squares both *)
 
 "=== app3" putln.
-(* to be implemented *)
+(* app3: X Y Z [P] -> X' Y' Z'  Applies P to all three *)
+(* Same as unary3 *)
+2 3 4 [10 +] app3 dumpstack.  (* [14 13 12] - adds 10 to each *)
 
 "=== app4" putln.
-(* to be implemented *)
+(* app4: W X Y Z [P] -> W' X' Y' Z'  Applies P to all four *)
+(* Same as unary4 *)
+1 2 3 4 [2 *] app4 dumpstack.  (* [8 6 4 2] - doubles each *)
 
 "=== binary" putln.
-(* to be implemented *)
+(* binary: X Y [P] -> R  Already tested in combinators2.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== cleave" putln.
-(* to be implemented *)
+(* cleave: X [P1] [P2] -> R1 R2  Already tested in combinators2.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== construct" putln.
-(* to be implemented *)
+(* construct: A [P1] [P2] .. [Pn] -> A1 A2 .. An *)
+(* Applies each program to same aggregate *)
+(* to be implemented - complex combinator *)
 
 "=== dip" putln.
-(* to be implemented *)
+(* dip: X [P] -> X  Already tested in combinators.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== infra" putln.
-(* to be implemented *)
+(* infra: L [P] -> L'  Executes P with L as stack *)
+(* to be implemented - complex stack manipulation *)
 
 "=== nullary" putln.
+(* nullary: [P] -> R  Executes P with no parameters *)
 (* to be implemented *)
 
 "=== ternary" putln.
-(* to be implemented *)
+(* ternary: X Y Z [P] -> R  Already tested in combinators2.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== unary" putln.
-(* to be implemented *)
+(* unary: X [P] -> R  Already tested in combinators.joy *)
+(* to be implemented - duplicate, remove later *)
 
 "=== unary2" putln.
-(* to be implemented *)
+(* unary2: X Y [P] -> X' Y'  Applies P to both items *)
+5 10 [dup *] unary2 dumpstack.  (* [100 25] - squares both *)
 
 "=== unary3" putln.
-(* to be implemented *)
+(* unary3: X Y Z [P] -> X' Y' Z'  Applies P to all three *)
+2 3 4 [10 +] unary3 dumpstack.  (* [14 13 12] - adds 10 to each *)
 
 "=== unary4" putln.
-(* to be implemented *)
-
+(* unary4: W X Y Z [P] -> W' X' Y' Z'  Applies P to all four *)
+1 2 3 4 [2 *] unary4 dumpstack.  (* [8 6 4 2] - doubles each *)

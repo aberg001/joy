@@ -1,39 +1,78 @@
-(* misc.joy — auto-generated stub test file *)
+(* misc.joy — miscellaneous operators *)
 
 0 setautoput.
-
-DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+DEFINE onemillionpi == 3.14159 1000 dup * *.
 
 "=== autoput" putln.
-(* to be implemented *)
-
-"=== formatf" putln.
-(* to be implemented *)
-
-"=== manual" putln.
-(* to be implemented *)
-
-"=== maxint" putln.
-(* to be implemented *)
-
-"=== of" putln.
-(* to be implemented *)
+(* autoput: -> I  Returns current autoput level (0-3) *)
+autoput putln.  (* 0 - default level *)
 
 "=== setautoput" putln.
-(* to be implemented *)
+(* setautoput: I ->  Sets autoput level *)
+2 setautoput autoput putln.  (* 2 - set to level 2 *)
+0 setautoput autoput putln.  (* 0 - reset to 0 *)
 
-"=== size" putln.
-(* to be implemented *)
-
-"=== stderr" putln.
-(* to be implemented *)
+"=== maxint" putln.
+(* maxint: -> I  Returns maximum integer value *)
+maxint putln.  (* Large integer value *)
 
 "=== stdin" putln.
-(* to be implemented *)
+(* stdin: -> S  Returns stdin file handle *)
+stdin putln.  (* File handle *)
 
 "=== stdout" putln.
-(* to be implemented *)
+(* stdout: -> S  Returns stdout file handle *)
+stdout putln.  (* File handle *)
+
+"=== stderr" putln.
+(* stderr: -> S  Returns stderr file handle *)
+stderr putln.  (* File handle *)
 
 "=== unstack" putln.
-(* to be implemented *)
+(* unstack: [..] ->  Replaces stack with list contents *)
+[1 2 3] unstack . . . putln.  (* 1 2 3 - unpacks list to stack *)
 
+"=== size" putln.
+(* size: A -> I  Returns size of aggregate *)
+"hello" size putln.  (* 5 - string length *)
+[1 2 3] size putln.  (* 3 - list length *)
+
+"=== of" putln.
+(* of: I A -> X  Indexes into aggregate (0-based) *)
+2 "hello" of putln.  (* 'l' - 3rd character *)
+1 [10 20 30] of putln.  (* 20 - 2nd element *)
+
+"=== format" putln.
+(* format: N C I J -> S  Formats int: value, format string, width, precision *)
+(* Complex formatting operator - needs proper test *)
+43 'd 4 3 format putln.
+101 'd 0 0 format putln.
+64 'd 0 0 format putln.
+64 'x 0 0 format putln.
+64 'o 0 0 format putln.
+
+"=== formatf" putln.
+(* formatf: F C I J -> S  Formats float: value, format string, width, precision *)
+(* Complex formatting operator - needs proper test *)
+(* to be implemented *)
+onemillionpi 'e 0 0 formatf putln.
+onemillionpi 'e 8 0 formatf putln.
+onemillionpi 'e 0 8 formatf putln.
+onemillionpi 'f 0 0 formatf putln.
+onemillionpi 'g 8 0 formatf putln.
+onemillionpi 'g 0 8 formatf putln.
+
+"=== manual" putln.
+(* manual: ->  Shows manual (produces verbose output) *)
+(* Just verify operator exists by checking it doesn't error on arity *)
+"manual" intern name putln.
+
+"=== help" putln.
+(* help: ->  Shows all intrinsics (produces verbose output) *)
+(* Just verify operator exists by checking it doesn't error on arity *)
+"help" intern name putln.
+
+"=== helpdetail" putln.
+(* helpdetail [S1 S2 ..] -> *)
+(* Prints the help for the listed symbols. *)
+[helpdetail] helpdetail.

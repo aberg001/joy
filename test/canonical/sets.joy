@@ -40,3 +40,19 @@ setsize putln.
 (* boolean ops on sets behave like set ops *)
 true  {0 1} and putln.      (*  {}  (no overlap, but true AND true = true?  actually
                               joy1's and on bool and set errors; use set ops only.) *)
+
+"=== has" putln.
+(* has: A X -> B  Aggregate contains value *)
+[1 2 3] 2 has putln.      (* true *)
+[1 2 3] 5 has putln.      (* false *)
+"hello" 'l has putln.     (* true *)
+
+"=== in" putln.
+(* in: X A -> B  Value is in aggregate (reversed args from has) *)
+2 [1 2 3] in putln.       (* true *)
+5 [1 2 3] in putln.       (* false *)
+'l "hello" in putln.      (* true *)
+
+"=== setsize" putln.
+(* setsize: -> I  Returns maximum set size *)
+setsize putln.            (* Implementation-dependent, usually 64 or 256 *)

@@ -40,3 +40,13 @@ false true xor putln.
 false false xor putln.
 
 {0 1 2} {1 2 3} xor putln.
+
+"=== true" putln.
+(* true: -> true  Pushes true value *)
+true putln.
+true type putln.     (* Shows type of true *)
+
+"=== false" putln.
+(* false: -> false  Pushes false value *)
+false putln.
+false type putln.    (* Shows type of false *)

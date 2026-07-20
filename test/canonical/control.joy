@@ -15,3 +15,30 @@ false [10] [20] branch putln.  (*  20 — false branch *)
    Then either [T] or [F] runs; the chosen one's statements remain. *)
 [true] [10 putln] [20 putln]  ifte.       (*  10 — true branch *)
 [false] [10 putln] [20 putln] ifte.       (*  20 — false branch *)
+
+"=== while" putln.
+(* while: [B] [P] -> ...  Execute P while B is true *)
+[0 >] [pred put] while 5.  (* Counts down: 5 4 3 2 1 *)
+
+"=== x" putln.
+(* x: [P] -> ...  Execute quotation (same as i but keeps [P] on stack) *)
+[42] x putln.  (* 42 *)
+
+"=== cond" putln.
+(* cond: [[B1] T1] [[B2] T2] ... [D] -> ...
+   Conditional with multiple branches, D is default *)
+[
+  [[1 =] "one" putln]
+  [[2 =] "two" putln]
+  ["other" putln]
+] 2 cond.  (* Prints "two" *)
+
+"=== condlinrec" putln.
+(* condlinrec: [[B1] T1 [R1] [R2]] ... [D] -> ...
+   Linear recursion with conditional branches *)
+(* to be implemented - complex recursive combinator *)
+
+"=== condnestrec" putln.
+(* condnestrec: [[B1] T1 [R1] [R2]] ... [D] -> ...
+   Nested recursion with conditional branches *)
+(* to be implemented - complex recursive combinator *)

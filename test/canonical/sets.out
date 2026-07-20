@@ -20,3 +20,13 @@ true
 {0 2 3 5} 
 "=== boolean vs set" 
 run time error: two parameters of the same type needed for and
+"=== has" 
+true 
+false 
+true 
+"=== in" 
+true 
+false 
+true 
+"=== setsize" 
+32 

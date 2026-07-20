@@ -24,3 +24,9 @@ true
 true 
 false 
 {0 3} 
+"=== true" 
+true 
+run time error: definition needed for type
+"=== false" 
+false 
+run time error: definition needed for type

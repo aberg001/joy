@@ -32,3 +32,15 @@
 (* max and min *)
 3 9 max putln.
 3 9 min putln.
+
+(* ord: C -> I  ASCII value of character *)
+'A ord putln.      (* 65 *)
+'0 ord putln.      (* 48 *)
+
+(* chr: I -> C  Character from ASCII value *)
+65 chr putln.      (* 'A' *)
+48 chr putln.      (* '0' *)
+
+(* trunc: F -> I  Truncate float to integer *)
+3.7 trunc putln.   (* 3 *)
+-2.9 trunc putln.  (* -2 *)
