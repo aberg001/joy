@@ -1,4 +1,4 @@
-alias run='bin/joy test/canonical/${F}.joy | awk "NR > 3"'
-alias check='diff -C3 <(bin/joy test/canonical/${F}.joy | awk "NR > 3") test/canonical/${F}.out'
-alias update='bin/joy test/canonical/${F}.joy | awk "NR > 3" > test/canonical/${F}.out'
+alias run='bin/joy $(pwd)/test/canonical/${F}.joy | awk "NR > 3"'
+alias check='diff -C3 <(bin/joy $(pwd)/test/canonical/${F}.joy | awk "NR > 3") test/canonical/${F}.out'
+alias update='bin/joy $(pwd)/test/canonical/${F}.joy | awk "NR > 3" > test/canonical/${F}.out'
 echo "set F='<<testname>>'"

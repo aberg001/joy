@@ -1,6 +1,7 @@
 (* math2.joy — advanced math functions *)
 
 0 setautoput.
+DEFINE pi == 3.1415926 .
 
 "=== sqrt" putln.
 (* sqrt: F -> G  Square root *)
@@ -30,52 +31,61 @@
 "=== sin" putln.
 (* sin: F -> G  Sine (radians) *)
 0.0 sin putln.  (* 0.0 *)
-1.570796327 sin putln.  (* ~1.0, pi/2 *)
+pi 2 / sin putln.  (* ~1.0, pi/2 *)
+pi sin putln.  (* ~0.0 *)
 
 "=== cos" putln.
 (* cos: F -> G  Cosine (radians) *)
 0.0 cos putln.  (* 1.0 *)
-1.570796327 cos putln.  (* ~0.0, pi/2 *)
+pi 2 / cos putln.  (* ~0.0, pi/2 *)
+pi cos putln.  (* -1.0 *)
 
 "=== tan" putln.
 (* tan: F -> G  Tangent (radians) *)
 0.0 tan putln.  (* 0.0 *)
-(* to be implemented - pi/4 test *)
+pi 4 / tan putln. (* 1.0 *)
 
 "=== asin" putln.
 (* asin: F -> G  Arc sine *)
 0.0 asin putln.  (* 0.0 *)
-(* to be implemented - more tests *)
+1.0 asin putln.  (* pi/2 ~= 1.5708 *)
+0.5 sqrt acos putln. (* pi/4 ~= 0.7854 *)
 
 "=== acos" putln.
 (* acos: F -> G  Arc cosine *)
+0.0 acos putln.  (* pi/2 ~= 1.5708 *)
 1.0 acos putln.  (* 0.0 *)
-(* to be implemented - more tests *)
+0.5 sqrt acos putln. (* pi/4 ~= 0.7854 *)
 
 "=== atan" putln.
 (* atan: F -> G  Arc tangent *)
 0.0 atan putln.  (* 0.0 *)
-(* to be implemented - more tests *)
+3 sqrt atan putln.  (* pi/3 ~= 1.0472 *)
+1.0 atan putln.  (* pi/4 ~= 0.7854 *)
 
 "=== atan2" putln.
 (* atan2: F G -> H  Arc tangent of F/G *)
 0.0 1.0 atan2 putln.  (* 0.0 *)
-(* to be implemented *)
+3 sqrt 1 atan2 putln.  (* pi/3 ~= 1.0472 *)
+0.5 sqrt dup atan2 putln. (* pi/4 ~= 0.7854 *)
 
 "=== sinh" putln.
 (* sinh: F -> G  Hyperbolic sine *)
 0.0 sinh putln.  (* 0.0 *)
-(* to be implemented *)
+pi 4 / sinh putln.
+pi 4 / neg sinh putln.
 
 "=== cosh" putln.
 (* cosh: F -> G  Hyperbolic cosine *)
 0.0 cosh putln.  (* 1.0 *)
-(* to be implemented *)
+pi 4 / cosh putln.
+pi 4 / neg cosh putln.
 
 "=== tanh" putln.
 (* tanh: F -> G  Hyperbolic tangent *)
 0.0 tanh putln.  (* 0.0 *)
-(* to be implemented *)
+pi 4 / tanh putln.
+pi 4 / neg tanh putln.
 
 "=== floor" putln.
 (* floor: F -> G  Largest integer <= F *)
@@ -89,18 +99,22 @@
 
 "=== frexp" putln.
 (* frexp: F -> G I  Split into mantissa and exponent *)
-(* to be implemented - returns two values *)
+512 frexp putln putln.  (* 0.5 10 *)
+96 frexp putln putln.  (* 0.75 7 *)
 
 "=== ldexp" putln.
 (* ldexp: F I -> G  Multiply by 2^I *)
-(* to be implemented *)
+0.5 10 ldexp putln.  (* 512 *)
+0.75 7 ldexp putln.  (* 96 *)
+55 frexp ldexp putln.  (* 55 *)
 
 "=== modf" putln.
 (* modf: F -> G H  Split into integer and fractional parts *)
-(* to be implemented - returns two values *)
+19.76 modf putln putln.  (* 19 0.75 *)
 
 "=== rand" putln.
 (* rand: -> F  Random float in [0,1) *)
+(* rand is deterministically seeded, so it tests okay. *)
 rand putln.  (* Random value *)
 rand putln.  (* Another random value *)
 
