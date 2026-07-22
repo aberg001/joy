@@ -462,8 +462,13 @@ func GNULLARY(op Operator, v interface{}) {
 func POP(n **Node) { if *n != nil { *n = (*n).Next } }
 
 func equalNodes(a, b *Node) bool {
-	if a == nil || b == nil { return a==b }
-	if a.Op != b.Op { return false }
+	// Compare a single factor (does not walk a.Next / b.Next as siblings).
+	if a == nil || b == nil {
+		return a == b
+	}
+	if a.Op != b.Op {
+		return false
+	}
 	switch a.Op {
 	case INTEGER_, BOOLEAN_, CHAR_, SET_:
 		return a.Val.(int64) == b.Val.(int64)
@@ -472,15 +477,27 @@ func equalNodes(a, b *Node) bool {
 	case STRING_:
 		return a.Val.(string) == b.Val.(string)
 	case LIST_:
-		return equalNodes(a.Val.(*Node), b.Val.(*Node)) && equalNodes(a.Next, b.Next)
+		return equalListBody(a.Val.(*Node), b.Val.(*Node))
 	case USR_:
 		return a.Val.(*Entry) == b.Val.(*Entry)
 	case ANON_FUNCT_:
 		fa, fb := a.Val.(func(*EC)), b.Val.(func(*EC))
-		// compare by formatting the pointer since Go disallows func ==
 		return fmt.Sprintf("%p", fa) == fmt.Sprintf("%p", fb)
+	default:
+		return false
 	}
-	return false
+}
+
+// equalListBody compares two list bodies (chains linked by Next).
+func equalListBody(a, b *Node) bool {
+	for a != nil && b != nil {
+		if !equalNodes(a, b) {
+			return false
+		}
+		a = a.Next
+		b = b.Next
+	}
+	return a == nil && b == nil
 }
 
 func numericPair(a, b *Node) bool {
