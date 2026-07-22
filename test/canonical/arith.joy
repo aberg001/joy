@@ -1,46 +1,50 @@
-(* arith.joy — basic arithmetic primitives from plain-manual.html *)
+(* arith.joy — basic arithmetic primitives from plain-manual.html
+   Each case ends with dumpstack so the stack is fully visible and cleared. *)
 
 0 setautoput.
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 
-(* === integers === *)
-1 2 + putln.
-3 4 - putln.
-5 6 * putln.
-7 2 / putln.
-7 2 rem putln.
-7 2 div putln.
+"=== + - * / rem" putln.
+1 2 + dumpstack.                                      (* [3]  *)
+3 4 - dumpstack.                                      (* [-1] *)
+5 6 * dumpstack.                                      (* [30] *)
+7 2 / dumpstack.                                      (* [3]  *)
+7 2 rem dumpstack.                                    (* [1]  *)
 
-(* Negative integer literal *)
-0 5 - putln.
+"=== div" putln.
+(* div: I J -> K L  quotient K under remainder L (L on top) *)
+7 2 div dumpstack.                                    (* [1 3] *)
 
-(* Integer negation *)
-5 neg putln.
+"=== neg" putln.
+0 5 - dumpstack.                                      (* [-5] — negative via subtraction *)
+5 neg dumpstack.                                      (* [-5.0] as float in joy1, prints -5 or -5 *)
+(* joy1 FLOAT_U: integer neg yields float; 0 neg => -0.0 *)
+0 neg dumpstack.                                      (* [-0] *)
 
-(* Pred/succ *)
-5 pred putln.
-5 succ putln.
+"=== pred succ" putln.
+5 pred dumpstack.                                     (* [4] *)
+5 succ dumpstack.                                     (* [6] *)
 
-(* sign of positive, zero, negative *)
-5 sign putln.
-0 sign putln.
--3 sign putln.
+"=== sign" putln.
+5 sign dumpstack.                                     (* [1]  *)
+0 sign dumpstack.                                     (* [0]  *)
+-3 sign dumpstack.                                    (* [-1] *)
 
-(* abs *)
--7 abs putln.
-7 abs putln.
+"=== abs" putln.
+-7 abs dumpstack.                                     (* [7] *)
+7 abs dumpstack.                                      (* [7] *)
 
-(* max and min *)
-3 9 max putln.
-3 9 min putln.
+"=== max min" putln.
+3 9 max dumpstack.                                    (* [9] *)
+3 9 min dumpstack.                                    (* [3] *)
 
-(* ord: C -> I  ASCII value of character *)
-'A ord putln.      (* 65 *)
-'0 ord putln.      (* 48 *)
+"=== ord chr" putln.
+'A ord dumpstack.                                     (* [65] *)
+'0 ord dumpstack.                                     (* [48] *)
+65 chr dumpstack.                                     (* ['A] *)
+48 chr dumpstack.                                     (* ['0] *)
 
-(* chr: I -> C  Character from ASCII value *)
-65 chr putln.      (* 'A' *)
-48 chr putln.      (* '0' *)
-
-(* trunc: F -> I  Truncate float to integer *)
-3.7 trunc putln.   (* 3 *)
--2.9 trunc putln.  (* -2 *)
+"=== trunc" putln.
+(* trunc: F -> I  truncate toward zero as integer *)
+3.7 trunc dumpstack.                                  (* [3]  *)
+-2.9 trunc dumpstack.                                 (* [-2] *)
