@@ -57,7 +57,7 @@ Status legend used below:
 | `combinators3.joy` | 9 | ✅ | app2–4, unary2–4, **construct, infra, nullary** (dups removed) |
 | `control.joy` | 7 | ✅ | branch, ifte, while, x, cond, **condlinrec, condnestrec** |
 | `dispatch.joy` | 5 | ✅ | opcase, case (+ defaults / comparison) |
-| `fileio.joy` | 21 | 📝 | Entirely stubs. Overlaps with `io.joy` for put*/fopen/fclose/feof |
+| `fileio.joy` | 8 | ✅ | Real file ops via `/tmp` fixtures; put* smoke; `get` skipped (interactive) |
 | `higher.joy` | 21 | ✅ | times/step/fold/map/filter/split/some/all + aggregate ops |
 | `ifx.joy` | 8 | ✅ | ifinteger…iffile |
 | `introspect.joy` | 4 | ✅ | body, name, intern |
@@ -109,21 +109,18 @@ deterministic, and already documented with example shapes in comments:
 (Duplicate sections for ops already in combinators.joy / combinators2.joy
 were removed.)
 
-### C. File I/O (`fileio.joy`) — large but lower priority for pure semantics
+### C. File I/O (`fileio.joy`) — ✅ done
 
-21 sections, all stubs. Partial coverage already lives in `io.joy`:
+Temp-file fixtures under `/tmp/joy-canonical-fileio*.dat`. Covered:
 
-- ✅ `put`, `putch`, `putchars`, `fopen`, `fclose`
-- 🟡 `feof` (smoke via `/dev/null` open)
+`fopen`, `fclose`, `fflush`, `ftell`, `fgets`, `feof`, `ferror`, `fput`,
+`fputch`, `fputchars`, `fputstring`, `fgetch`, `fseek`, `fread`, `fwrite`,
+`frename`, `fremove`; stdout `put*` smoke.
 
-Still untested:
+Still intentional gaps:
 
-`ferror`, `fflush`, `fgetch`, `fgets`, `fread`, `fwrite`, `fremove`,
-`frename`, `fput`, `fputch`, `fputchars`, `fputstring`, `fseek`, `ftell`,
-`get`
-
-These need a temp-file fixture strategy (create under `/tmp`, cleanup, avoid
-host-dependent paths in `.out`).
+- `get` — interactive (reads a Joy factor from the current input stream)
+- FILE handles are never printed (pointer addresses are non-deterministic)
 
 ### D. Small remaining holes
 
@@ -193,7 +190,7 @@ Keep cases tiny and labeled with `"=== name" putln.` so failures localize.
 |----------|------|
 | 2 | ~~`construct`, `nullary`, `infra`~~ — **done** |
 | 3 | ~~`strtod` + strings/misc housekeeping~~ — **done** |
-| 4 | Temp-file fixture + fill `fileio.joy` for fput/fgets/fseek/… |
+| 4 | ~~Temp-file fixture + `fileio.joy`~~ — **done** (`get` still skipped) |
 | 5 | Convention for terminating ops (`abort` / `quit`) if goy-compat needs them |
 
 ---
@@ -254,32 +251,32 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | equal | higher.joy | ✅ |
 | exp | math2.joy | ✅ |
 | false | logicals.joy | ✅ |
-| fclose | io.joy | ✅ |
-| feof | io.joy (smoke) / fileio.joy stub | 🟡 |
-| ferror | fileio.joy | 📝 |
-| fflush | fileio.joy | 📝 |
-| fgetch | fileio.joy | 📝 |
-| fgets | fileio.joy | 📝 |
+| fclose | io.joy / fileio.joy | ✅ |
+| feof | fileio.joy | ✅ |
+| ferror | fileio.joy | ✅ |
+| fflush | fileio.joy | ✅ |
+| fgetch | fileio.joy | ✅ |
+| fgets | fileio.joy | ✅ |
 | file | typepreds.joy | ✅ |
 | filter | higher.joy | ✅ |
 | first | aggs.joy / higher.joy | ✅ |
 | float | typepreds.joy | ✅ |
 | floor | math2.joy | ✅ |
 | fold | higher.joy | ✅ |
-| fopen | io.joy | ✅ |
+| fopen | io.joy / fileio.joy | ✅ |
 | format | misc.joy | ✅ |
 | formatf | misc.joy | ✅ |
-| fput | fileio.joy | 📝 |
-| fputch | fileio.joy | 📝 |
-| fputchars | fileio.joy | 📝 |
-| fputstring | fileio.joy | 📝 |
-| fread | fileio.joy | 📝 |
-| fremove | fileio.joy | 📝 |
-| frename | fileio.joy | 📝 |
+| fput | fileio.joy | ✅ |
+| fputch | fileio.joy | ✅ |
+| fputchars | fileio.joy | ✅ |
+| fputstring | fileio.joy | ✅ |
+| fread | fileio.joy | ✅ |
+| fremove | fileio.joy | ✅ |
+| frename | fileio.joy | ✅ |
 | frexp | math2.joy | ✅ |
-| fseek | fileio.joy | 📝 |
-| ftell | fileio.joy | 📝 |
-| fwrite | fileio.joy | 📝 |
+| fseek | fileio.joy | ✅ |
+| ftell | fileio.joy | ✅ |
+| fwrite | fileio.joy | ✅ |
 | gc | system.joy (commented) | ❌ |
 | genrec | recursion.joy | ✅ |
 | get | fileio.joy | 📝 |

@@ -1,69 +1,77 @@
-(* fileio.joy — auto-generated stub test file *)
+(* fileio.joy — file I/O primitives
+   Uses fixed /tmp paths so goldens stay host-stable.
+   Never print FILE handles (they include pointer addresses).
+   put/putch/putchars stdout coverage lives mainly in io.joy. *)
 
 0 setautoput.
 
 DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+DEFINE path  == "/tmp/joy-canonical-fileio.dat".
+DEFINE path2 == "/tmp/joy-canonical-fileio-renamed.dat".
 
-"=== fclose" putln.
-(* to be implemented *)
+(* start from a clean slate *)
+path fremove pop.
+path2 fremove pop.
 
-"=== feof" putln.
-(* to be implemented *)
+"=== fopen/fclose/fflush/ftell" putln.
+(* fopen: path mode -> FILE ; "w" creates/truncates.
+   fflush forces buffers out; ftell reports position (NULLARY, FILE stays). *)
+path "w" fopen
+  "hi" fputchars
+  10 fputch
+  fflush
+  ftell
+  swap fclose
+  dumpstack.                                         (* [3] *)
 
-"=== ferror" putln.
-(* to be implemented *)
+"=== fgets/feof/ferror" putln.
+path "r" fopen fgets swap fclose dumpstack.          (* ["hi\n"] *)
+(* C feof is sticky only after a failing read — need a second fgets *)
+path "r" fopen fgets pop fgets pop feof swap fclose dumpstack.  (* [true] *)
+path "r" fopen ferror swap fclose dumpstack.         (* [false] *)
 
-"=== fflush" putln.
-(* to be implemented *)
+"=== fput/fputch/fputchars/fputstring" putln.
+(* fput writes a factor + space; fputchars/fputstring write raw text;
+   fputch writes one character code. fputstring is an alias of fputchars. *)
+path "w" fopen
+  42 fput
+  "ab" fputchars
+  "cd" fputstring
+  10 fputch
+  fclose.
+path "r" fopen fgets swap fclose dumpstack.          (* ["42 abcd\n"] *)
 
-"=== fgetch" putln.
-(* to be implemented *)
+"=== fgetch/fseek" putln.
+(* fseek: FILE pos whence -> FILE bool
+   joy1 returns !!fseek, so success is false (C fseek returns 0). *)
+path "w" fopen 65 fputch 66 fputch 67 fputch fclose.
 
-"=== fgets" putln.
-(* to be implemented *)
+path "r" fopen
+  fgetch swap                    (* 'A *)
+  fgetch swap                    (* 'B *)
+  0 0 fseek pop                  (* rewind; drop success bool *)
+  fgetch swap                    (* 'A *)
+  fclose
+  dumpstack.                     (* ['A 'B 'A] *)
 
-"=== fopen" putln.
-(* to be implemented *)
+path "r" fopen 2 0 fseek pop fgetch swap fclose dumpstack.  (* ['C] *)
 
-"=== fput" putln.
-(* to be implemented *)
+"=== fread/fwrite" putln.
+(* fwrite: FILE [bytes] -> FILE
+   fread: FILE n -> [bytes]  (replaces FILE — cannot fclose afterward) *)
+path "w" fopen [65 66 67 10] fwrite fclose.
+path "r" fopen 4 fread dumpstack.                    (* [[65 66 67 10]] *)
 
-"=== fputch" putln.
-(* to be implemented *)
+"=== frename/fremove" putln.
+path "w" fopen "x" fputchars fclose.
+path path2 frename dumpstack.                        (* [true] *)
+path2 fremove dumpstack.                             (* [true] *)
+path fremove dumpstack.                              (* [false] — already renamed away *)
 
-"=== fputchars" putln.
-(* to be implemented *)
-
-"=== fputstring" putln.
-(* to be implemented *)
-
-"=== fread" putln.
-(* to be implemented *)
-
-"=== fremove" putln.
-(* to be implemented *)
-
-"=== frename" putln.
-(* to be implemented *)
-
-"=== fseek" putln.
-(* to be implemented *)
-
-"=== ftell" putln.
-(* to be implemented *)
-
-"=== fwrite" putln.
-(* to be implemented *)
+"=== put/putch/putchars" putln.
+(* stdout writers — full coverage in io.joy; smoke here *)
+"ok" putchars 10 putch.
 
 "=== get" putln.
-(* to be implemented *)
-
-"=== put" putln.
-(* to be implemented *)
-
-"=== putch" putln.
-(* to be implemented *)
-
-"=== putchars" putln.
-(* to be implemented *)
-
+(* get reads a Joy factor from the current input stream (interactive).
+   Not exercised in batch canonical runs. *)

@@ -1,21 +1,22 @@
-"=== fclose" 
-"=== feof" 
-"=== ferror" 
-"=== fflush" 
-"=== fgetch" 
-"=== fgets" 
-"=== fopen" 
-"=== fput" 
-"=== fputch" 
-"=== fputchars" 
-"=== fputstring" 
-"=== fread" 
-"=== fremove" 
-"=== frename" 
-"=== fseek" 
-"=== ftell" 
-"=== fwrite" 
+"=== fopen/fclose/fflush/ftell" 
+[3] 
+"=== fgets/feof/ferror" 
+["hi
+"] 
+[true] 
+[false] 
+"=== fput/fputch/fputchars/fputstring" 
+["42 abcd
+"] 
+"=== fgetch/fseek" 
+['A 'B 'A] 
+['C] 
+"=== fread/fwrite" 
+[[65 66 67 10]] 
+"=== frename/fremove" 
+[true] 
+[true] 
+[false] 
+"=== put/putch/putchars" 
+ok
 "=== get" 
-"=== put" 
-"=== putch" 
-"=== putchars" 
