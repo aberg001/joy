@@ -2,309 +2,427 @@
 
 ## Overview
 
-This document tracks test coverage for all 194 operators documented in `joy1/src/interp.c`.
+This document tracks **canonical** test coverage for the joy1 operator set
+(`optable` in `joy1/src/interp.c`, ~205 named operators after filtering
+internal/`__*` and type-description entries).
 
-**Current Status:**
-- ✅ **Fully tested**: All 25 canonical tests passing against joy1
-- 📝 **Marked "to be implemented"**: 20 operators (complex/combinator - waiting for manual work)
-- ❌ **Still TODO**: ~38 operators (need to be marked in test files)
+**How to re-audit:**
 
----
-
-## Phase 1: Create Test File Stubs ✅ COMPLETE
-
-Created stub test files for all operators. Each test section has the format:
-
-```joy
-"=== <operator>" putln.
-(* to be implemented *)
-```
-
-This allows grepping for "to be implemented" to find gaps:
 ```bash
-grep -r "to be implemented" test/canonical/*.joy | wc -l
+# Suite green against joy1?
+./bin/run-canonical.sh
+
+# Remaining stub markers
+rg -n "to be implemented" test/canonical/
 ```
 
-### Test Files Overview
-
-**25 test files** in `test/canonical/`:
-
-| File | Status | Notes |
-|------|--------|-------|
-| aggs.joy | ✅ Tested | Aggregate ops |
-| arith.joy | ✅ Tested | Arithmetic |
-| combinators.joy | ✅ Tested | Basic combinators |
-| combinators2.joy | ✅ Tested | More combinators |
-| combinators3.joy | 📝 Partial | Some stubs remain |
-| control.joy | 📝 Partial | condlinrec/condnestrec stub |
-| dispatch.joy | ✅ Tested | case/opcase |
-| fileio.joy | 🔧 Stub | 21 file I/O operators |
-| higher.joy | ✅ Tested | Higher-order ops |
-| ifx.joy | ✅ Tested | if-type predicates |
-| introspect.joy | ✅ Tested | Introspection |
-| io.joy | ✅ Tested | I/O |
-| loading.joy | ✅ Tested | Library loading |
-| logicals.joy | ✅ Tested | Boolean ops |
-| math1.joy | ✅ Tested | Basic math |
-| math2.joy | ✅ Tested | Advanced math |
-| misc.joy | 📝 Partial | formatf/manual stubs |
-| preds.joy | ✅ Tested | Predicates |
-| recursion.joy | 📝 All stubbed | 8 recursive combinators |
-| sets.joy | ✅ Tested | Set ops |
-| stack.joy | ✅ Tested | Stack manipulation |
-| strings.joy | 📝 Partial | strtod/format stub |
-| system.joy | 📝 Partial | gc/mktime/system stub |
-| typepreds.joy | ✅ Tested | Type predicates |
-| while.joy | ✅ Tested | While loop |
+Golden outputs live beside the tests as `test/canonical/*.out`. The runner
+strips auto-include banners (`usrlib` / `inilib` / `agglib`) before diffing.
 
 ---
 
-## Phase 2: Implementation ✅ MOSTLY COMPLETE
+## Current status (audited against the tests, 2026-07-22)
 
-**Completed:**
-- ✅ Added missing operators to stack.joy, higher.joy, arith.joy, control.joy, sets.joy, strings.joy, logicals.joy
-- ✅ Created new test files: loading.joy, recursion.joy, misc.joy, system.joy, combinators3.joy, math2.joy
-- ✅ Fixed run-canonical.sh to run from root directory
-- ✅ All 25 canonical tests pass against joy1
+| Metric | Value |
+|--------|-------|
+| Canonical files | **25** (all with `.out`) |
+| joy1 suite result | **25 / 25 PASS** |
+| Optable operators classified | **~205** |
+| **COVERED** (exercised by executable Joy in the suite) | **~169** (~82%) |
+| **STUB** (section exists, no real exercise) | **~30** |
+| **PARTIAL** (used incidentally, dedicated section still stub) | **2** (`feof`, `system`) |
+| **MISSING** (not in any test body) | **4** (`enconcat`, `gc`, `quit`, `_help`) |
+| `(* to be implemented *)` markers | **47** lines (includes 8 explicit *duplicate* markers in `combinators3.joy`) |
 
-**Remaining Work (For You):**
-- 📝 20 "to be implemented" markers across files (complex combinators, format functions)
-- ❌ ~38 operators not yet placed in any test file
+Status legend used below:
 
----
-
-## "To Be Implemented" Operators (20)
-
-These operators are marked with `(* to be implemented *)` in test files, waiting for proper test implementation:
-
-| Operator | File | Notes |
-|----------|------|-------|
-| construct | combinators3.joy | Complex combinator |
-| infra | combinators3.joy | Complex combinator |
-| nullary | combinators3.joy | Complex combinator |
-| condlinrec | control.joy | Recursive combinator |
-| condnestrec | control.joy | Recursive combinator |
-| linrec | recursion.joy | Recursive combinator |
-| binrec | recursion.joy | Recursive combinator |
-| primrec | recursion.joy | Recursive combinator |
-| tailrec | recursion.joy | Recursive combinator |
-| genrec | recursion.joy | Recursive combinator |
-| treerec | recursion.joy | Recursive combinator |
-| treegenrec | recursion.joy | Recursive combinator |
-| treestep | recursion.joy | Recursive combinator |
-| strtod | strings.joy | Float parsing |
-| format | strings.joy | Integer formatting |
-| gc | system.joy | Output varies |
-| mktime | system.joy | Time conversion |
-| system | system.joy | Shell execution |
-| formatf | misc.joy | Float formatting |
-| manual | misc.joy | Verbose output |
+| Tag | Meaning |
+|-----|---------|
+| ✅ | Real executable coverage (stack/output assertions) |
+| 🟡 | Partial — exercised somewhere, or weak/smoke-only check |
+| 📝 | Stub section only (header + comments / `to be implemented`) |
+| 🔁 | Duplicate placeholder (covered in another file) |
+| ❌ | No presence in the suite at all |
 
 ---
 
-## Phase 3-4: ✅ COMPLETE
+## Per-file status
 
-- ✅ All tests pass against joy1 (25/25)
-- ✅ .out files generated for all tests
-- ✅ Test runner script updated to run from root directory
+| File | Sections | Status | Notes |
+|------|----------|--------|-------|
+| `aggs.joy` | 6 | ✅ | cons/swons, first/rest, uncons/unswons, at/of/size, drop/take |
+| `arith.joy` | (flat) | ✅ | `+ - * / rem div neg pred succ sign abs max min ord chr trunc` |
+| `combinators.joy` | 12 | ✅ | i, dip, app1, unary + comparison / error cases |
+| `combinators2.joy` | 11 | ✅ | binary, ternary, app11/12, app2–4 / unary2–4, cleave |
+| `combinators3.joy` | 17 | 🟡 | **6 real** (app2–4, unary2–4); **3 stubs** (construct, infra, nullary); **8 dups** |
+| `control.joy` | 7 | ✅ | branch, ifte, while, x, cond, **condlinrec, condnestrec** |
+| `dispatch.joy` | 5 | ✅ | opcase, case (+ defaults / comparison) |
+| `fileio.joy` | 21 | 📝 | Entirely stubs. Overlaps with `io.joy` for put*/fopen/fclose/feof |
+| `higher.joy` | 21 | ✅ | times/step/fold/map/filter/split/some/all + aggregate ops |
+| `ifx.joy` | 8 | ✅ | ifinteger…iffile |
+| `introspect.joy` | 4 | ✅ | body, name, intern |
+| `io.joy` | 2 | ✅ | putch/putln/put/putchars; fopen/fclose (+ feof smoke) |
+| `loading.joy` | 8 | ✅ | echo/setecho, undeferror, undefs, help*, include (smoke) |
+| `logicals.joy` | 6 | ✅ | not/and/or/xor/true/false |
+| `math1.joy` | 6 | ✅ | abs/neg/max/min/sign/pred/succ |
+| `math2.joy` | 22 | ✅ | sqrt…srand (trig, exp/log, frexp/ldexp/modf, rand) |
+| `misc.joy` | 14 | ✅ | autoput, maxint, std*, unstack, size, of, format, **formatf** (has real cases; leftover stub comment is stale), manual/help smoke |
+| `preds.joy` | 3 | ✅ | comparisons |
+| `recursion.joy` | 8 | ✅ | **All 8 covered**: linrec, binrec, genrec, primrec, tailrec, treestep, treerec, treegenrec |
+| `sets.joy` | 9 | ✅ | set ops + setsize/has/in |
+| `stack.joy` | 16 | ✅ | id/dup/swap/roll*/pop*/choice/conts/stack… |
+| `strings.joy` | 7 | 🟡 | ord/chr/size/cons/equality/strtol ✅; **strtod, format** 📝 (format is covered in `misc.joy`) |
+| `system.joy` | 12 | 🟡 | argc/argv/clock/getenv/gmtime/localtime/mktime/strftime/time ✅; **abort** 📝; **system** 🟡 (used inside time test, section still stub); **gc** commented out |
+| `typepreds.joy` | 5 | ✅ | integer/char/logical/set/string/list/leaf/user/float/file/null/small |
+| `while.joy` | 1 | ✅ | while (also covered in `control.joy`) |
 
 ---
 
-## Complete Operator Coverage Table
+## Gaps worth tracking
 
-| Operator | Test File | Status |
-|----------|-----------|--------|
-| abort | system.joy | 📝 TODO |
-| abs | math1.joy | ✅ COVERED |
-| acos | math2.joy | 📝 TODO |
-| all | higher.joy | ✅ COVERED |
-| and | logicals.joy | ✅ COVERED |
-| app1 | combinators.joy | ✅ COVERED |
-| app11 | combinators2.joy | ✅ COVERED |
-| app12 | combinators2.joy | ✅ COVERED |
-| app2 | combinators3.joy | 📝 TODO |
-| app3 | combinators3.joy | 📝 TODO |
-| app4 | combinators3.joy | 📝 TODO |
-| argc | system.joy | 📝 TODO |
-| argv | system.joy | 📝 TODO |
-| asin | math2.joy | 📝 TODO |
-| at | higher.joy | ✅ COVERED |
-| atan | math2.joy | 📝 TODO |
-| atan2 | math2.joy | 📝 TODO |
-| autoput | misc.joy | 📝 TODO |
-| binary | combinators2.joy | ✅ COVERED |
-| binrec | recursion.joy | 📝 TODO |
-| body | introspect.joy | ✅ COVERED |
-| branch | control.joy | 📝 TODO |
-| case | dispatch.joy | ✅ COVERED |
-| ceil | math2.joy | 📝 TODO |
-| char | typepreds.joy | ❌ TODO |
-| choice | stack.joy | ✅ COVERED |
-| chr | arith.joy | ❌ TODO |
-| cleave | combinators2.joy | ✅ COVERED |
-| clock | system.joy | 📝 TODO |
-| compare | higher.joy | ✅ COVERED |
-| concat | higher.joy | ✅ COVERED |
-| cond | control.joy | 📝 TODO |
-| condlinrec | control.joy | 📝 TODO |
-| condnestrec | control.joy | 📝 TODO |
-| cons | higher.joy | ✅ COVERED |
-| construct | combinators3.joy | 📝 TODO |
-| conts | stack.joy | ✅ COVERED |
-| cos | math2.joy | 📝 TODO |
-| cosh | math2.joy | 📝 TODO |
-| dip | combinators.joy | ✅ COVERED |
-| div | arith.joy | ❌ TODO |
-| drop | higher.joy | ✅ COVERED |
-| dup | stack.joy | ✅ COVERED |
-| dupd | stack.joy | ✅ COVERED |
-| echo | loading.joy | ✅ COVERED |
-| enconcat | higher.joy | ❌ TODO |
-| equal | higher.joy | ✅ COVERED |
-| exp | math2.joy | 📝 TODO |
-| false | logicals.joy | ✅ COVERED |
-| fclose | fileio.joy | 📝 TODO |
-| feof | fileio.joy | 📝 TODO |
-| ferror | fileio.joy | 📝 TODO |
-| fflush | fileio.joy | 📝 TODO |
-| fgetch | fileio.joy | 📝 TODO |
-| fgets | fileio.joy | 📝 TODO |
-| file | typepreds.joy | ❌ TODO |
-| filter | higher.joy | ✅ COVERED |
-| first | higher.joy | ✅ COVERED |
-| float | typepreds.joy | ❌ TODO |
-| floor | math2.joy | 📝 TODO |
-| fold | higher.joy | ✅ COVERED |
-| fopen | fileio.joy | 📝 TODO |
-| format | misc.joy | 📝 TODO |
-| formatf | misc.joy | 📝 TODO |
-| fput | fileio.joy | 📝 TODO |
-| fputch | fileio.joy | 📝 TODO |
-| fputchars | fileio.joy | 📝 TODO |
-| fputstring | fileio.joy | 📝 TODO |
-| fread | fileio.joy | 📝 TODO |
-| fremove | fileio.joy | 📝 TODO |
-| frename | fileio.joy | 📝 TODO |
-| frexp | math2.joy | 📝 TODO |
-| fseek | fileio.joy | 📝 TODO |
-| ftell | fileio.joy | 📝 TODO |
-| fwrite | fileio.joy | 📝 TODO |
-| gc | system.joy | 📝 TODO |
-| genrec | recursion.joy | 📝 TODO |
-| get | fileio.joy | 📝 TODO |
-| getenv | system.joy | 📝 TODO |
-| gmtime | system.joy | 📝 TODO |
-| has | sets.joy | ✅ COVERED |
-| help | loading.joy | ✅ COVERED |
-| helpdetail | loading.joy | ✅ COVERED |
-| i | combinators.joy | ✅ COVERED |
-| id | stack.joy | ✅ COVERED |
-| ifchar | ifx.joy | ✅ COVERED |
-| iffile | ifx.joy | ✅ COVERED |
-| iffloat | ifx.joy | ✅ COVERED |
-| ifinteger | ifx.joy | ✅ COVERED |
-| iflist | ifx.joy | ✅ COVERED |
-| iflogical | ifx.joy | ✅ COVERED |
-| ifset | ifx.joy | ✅ COVERED |
-| ifstring | ifx.joy | ✅ COVERED |
-| ifte | control.joy | 📝 TODO |
-| in | sets.joy | ✅ COVERED |
-| include | loading.joy | ✅ COVERED |
-| infra | combinators3.joy | 📝 TODO |
-| integer | typepreds.joy | ❌ TODO |
-| intern | introspect.joy | ✅ COVERED |
-| ldexp | math2.joy | 📝 TODO |
-| leaf | typepreds.joy | ❌ TODO |
-| linrec | recursion.joy | 📝 TODO |
-| list | typepreds.joy | ❌ TODO |
-| localtime | system.joy | 📝 TODO |
-| log | math2.joy | 📝 TODO |
-| log10 | math2.joy | 📝 TODO |
-| logical | typepreds.joy | ❌ TODO |
-| manual | misc.joy | 📝 TODO |
-| map | higher.joy | ✅ COVERED |
-| max | math1.joy | ✅ COVERED |
-| maxint | misc.joy | 📝 TODO |
-| min | math1.joy | ✅ COVERED |
-| mktime | system.joy | 📝 TODO |
-| modf | math2.joy | 📝 TODO |
-| name | introspect.joy | ❌ TODO |
-| neg | math1.joy | ✅ COVERED |
-| not | logicals.joy | ✅ COVERED |
-| null | typepreds.joy | ❌ TODO |
-| nullary | combinators3.joy | 📝 TODO |
-| of | misc.joy | 📝 TODO |
-| opcase | dispatch.joy | ✅ COVERED |
-| or | logicals.joy | ✅ COVERED |
-| ord | arith.joy | ❌ TODO |
-| pop | stack.joy | ✅ COVERED |
-| popd | stack.joy | ❌ TODO |
-| pow | math2.joy | 📝 TODO |
-| pred | arith.joy | ❌ TODO |
-| primrec | recursion.joy | 📝 TODO |
-| put | fileio.joy | 📝 TODO |
-| putch | fileio.joy | 📝 TODO |
-| putchars | fileio.joy | 📝 TODO |
-| quit | system.joy | ❌ TODO |
-| rand | math2.joy | 📝 TODO |
-| rem | arith.joy | ❌ TODO |
-| rest | higher.joy | ✅ COVERED |
-| rolldown | stack.joy | ❌ TODO |
-| rolldownd | stack.joy | ✅ COVERED |
-| rollup | stack.joy | ❌ TODO |
-| rollupd | stack.joy | ✅ COVERED |
-| rotate | stack.joy | ❌ TODO |
-| rotated | stack.joy | ✅ COVERED |
-| set | typepreds.joy | ❌ TODO |
-| setautoput | misc.joy | 📝 TODO |
-| setecho | loading.joy | ✅ COVERED |
-| setsize | sets.joy | ✅ COVERED |
-| setundeferror | loading.joy | ✅ COVERED |
-| sign | math1.joy | ✅ COVERED |
-| sin | math2.joy | 📝 TODO |
-| sinh | math2.joy | 📝 TODO |
-| size | misc.joy | 📝 TODO |
-| small | typepreds.joy | ❌ TODO |
-| some | higher.joy | ✅ COVERED |
-| split | higher.joy | ✅ COVERED |
-| sqrt | math2.joy | 📝 TODO |
-| srand | math2.joy | 📝 TODO |
-| stack | stack.joy | ✅ COVERED |
-| stderr | misc.joy | 📝 TODO |
-| stdin | misc.joy | 📝 TODO |
-| stdout | misc.joy | 📝 TODO |
-| step | higher.joy | ✅ COVERED |
-| strftime | system.joy | 📝 TODO |
-| string | typepreds.joy | ❌ TODO |
-| strtod | strings.joy | 📝 TODO |
-| strtol | strings.joy | 📝 TODO |
-| succ | arith.joy | ❌ TODO |
-| swap | stack.joy | ✅ COVERED |
-| swapd | stack.joy | ✅ COVERED |
-| swons | higher.joy | ✅ COVERED |
-| system | system.joy | 📝 TODO |
-| tailrec | recursion.joy | 📝 TODO |
-| take | higher.joy | ✅ COVERED |
-| tan | math2.joy | 📝 TODO |
-| tanh | math2.joy | 📝 TODO |
-| ternary | combinators2.joy | ✅ COVERED |
-| time | system.joy | 📝 TODO |
-| times | higher.joy | ✅ COVERED |
-| treegenrec | recursion.joy | 📝 TODO |
-| treerec | recursion.joy | 📝 TODO |
-| treestep | recursion.joy | 📝 TODO |
-| true | logicals.joy | ✅ COVERED |
-| trunc | arith.joy | ❌ TODO |
-| unary | combinators.joy | ✅ COVERED |
-| unary2 | combinators3.joy | 📝 TODO |
-| unary3 | combinators3.joy | 📝 TODO |
-| unary4 | combinators3.joy | 📝 TODO |
-| uncons | aggs.joy | ✅ COVERED |
-| undeferror | loading.joy | ✅ COVERED |
-| undefs | loading.joy | ✅ COVERED |
-| unstack | misc.joy | 📝 TODO |
-| unswons | aggs.joy | ✅ COVERED |
-| user | typepreds.joy | ❌ TODO |
-| while | control.joy | 📝 TODO |
-| x | control.joy | 📝 TODO |
-| xor | logicals.joy | ✅ COVERED |
+### A. Recursive combinators — highest value remaining gap
+
+All of `recursion.joy` plus two control entries. These are core Joy, pure,
+deterministic, and already documented with example shapes in comments:
+
+| Operator | File | Comment already suggests |
+|----------|------|--------------------------|
+| `linrec` | recursion.joy | ✅ covered (fact, sum, list length/sum) |
+| `binrec` | recursion.joy | ✅ covered (fib, qsort) |
+| `primrec` | recursion.joy | ✅ covered (int/list/string/set + below-stack) |
+| `tailrec` | recursion.joy | ✅ covered (countdown, acc sum/fact, list length) |
+| `genrec` | recursion.joy | ✅ covered (fact/sum/list via i-combine) |
+| `treerec` | recursion.joy | ✅ covered (treemap-style) |
+| `treegenrec` | recursion.joy | ✅ covered (map, reverse+map) |
+| `treestep` | recursion.joy | ✅ covered (sum/product/collect leaves) |
+| `condlinrec` | control.joy | ✅ covered (fact, multi-branch) |
+| `condnestrec` | control.joy | ✅ covered (fact, mcc91, even/abs) |
+
+### B. Advanced combinators still stubbed in `combinators3.joy`
+
+| Operator | Notes |
+|----------|-------|
+| `construct` | Apply several programs to the same base value |
+| `infra` | Run a quotation with a list as the stack |
+| `nullary` | Run quotation for its result without consuming stack args |
+
+(The other `combinators3.joy` “to be implemented - duplicate” markers are
+noise — those ops are already covered in `combinators.joy` /
+`combinators2.joy` and should be deleted when convenient.)
+
+### C. File I/O (`fileio.joy`) — large but lower priority for pure semantics
+
+21 sections, all stubs. Partial coverage already lives in `io.joy`:
+
+- ✅ `put`, `putch`, `putchars`, `fopen`, `fclose`
+- 🟡 `feof` (smoke via `/dev/null` open)
+
+Still untested:
+
+`ferror`, `fflush`, `fgetch`, `fgets`, `fread`, `fwrite`, `fremove`,
+`frename`, `fput`, `fputch`, `fputchars`, `fputstring`, `fseek`, `ftell`,
+`get`
+
+These need a temp-file fixture strategy (create under `/tmp`, cleanup, avoid
+host-dependent paths in `.out`).
+
+### D. Small remaining holes
+
+| Operator | Status | Notes |
+|----------|--------|-------|
+| `strtod` | 📝 | Float parse; natural next line after `strtol` in `strings.joy` |
+| `format` (in strings.joy) | 🔁 | Already tested properly in `misc.joy` — delete stub section |
+| `formatf` | ✅ | Real cases in `misc.joy`; remove stale `(* to be implemented *)` |
+| `system` | 🟡 | Used as `"sleep 1" system` in the `time` test; dedicated section empty |
+| `abort` | 📝 | Terminates — needs EXPECTED-ERROR / subprocess convention |
+| `gc` | ❌ | Only a comment; intentionally skipped (non-deterministic / no-op-ish) |
+| `enconcat` | ❌ | Not present anywhere |
+| `quit` | ❌ | Terminates process; same class as abort |
+| `_help` | ❌ | Internal helper name in optable; skip |
+
+---
+
+## Recommended next attack: recursive combinators
+
+**Target:** fill `test/canonical/recursion.joy` (and then
+`condlinrec` / `condnestrec` in `control.joy`).
+
+**Why this over file I/O or strtod:**
+
+1. **Semantic heart of Joy.** Recursion combinators are what the language is
+   known for; they exercise dump stacks, quotation nesting, and combinator
+   calling conventions that arithmetic/string tests never touch.
+2. **Best goy-compat signal.** Ports often get stack ops right and recursion
+   wrong. Turning these into golden tests will surface goy bugs early.
+3. **Deterministic golden output.** No clocks, env, paths, or GC noise.
+4. **Examples already written** in section comments — implementation is mostly
+   “uncomment + pin `.out` via joy1”.
+5. **`fileio.joy` is plumbing**; useful later, but it needs temp-file harness
+   design first and won’t stress the evaluator core.
+6. **`strtod` / cleanup of combinators3 dups** are good *small* follow-ups,
+   not the main thrust.
+
+### Suggested fill order (easiest → hardest)
+
+1. ~~**`primrec`**~~ — **done** (int/list/string/set + below-stack).
+2. ~~**`tailrec`**~~ — **done** (countdown, acc sum/fact, list length).
+3. ~~**`linrec`**~~ — **done** (fact, sum, list length/sum).
+4. ~~**`binrec`**~~ — **done** (fib, qsort).
+5. ~~**`genrec`**~~ — **done** (fact/sum/list via i-combine).
+6. ~~**`treestep` / `treerec` / `treegenrec`**~~ — **done** (leaf walk, treemap, reverse+map).
+7. ~~**`condlinrec` / `condnestrec`**~~ — **done** in `control.joy`.
+
+### Workflow for each operator
+
+```bash
+# 1. Write a small, labeled case in recursion.joy (use dumpstack / putln).
+# 2. Capture joy1 golden output:
+./bin/joy test/canonical/recursion.joy 2>&1 \
+  | awk '!/^usrlib  is loaded$/ && !/^inilib  is loaded$/ && !/^agglib  is loaded$/' \
+  > test/canonical/recursion.out
+
+# 3. Confirm suite still green:
+./bin/run-canonical.sh
+
+# 4. (Later) run the same file under goy and diff.
+```
+
+Keep cases tiny and labeled with `"=== name" putln.` so failures localize.
+
+### After recursion
+
+| Priority | Work |
+|----------|------|
+| 2 | `construct`, `nullary`, `infra` in `combinators3.joy` |
+| 3 | `strtod` + delete duplicate stub sections (format in strings, dups in combinators3, stale formatf marker) |
+| 4 | Temp-file fixture + fill `fileio.joy` for fput/fgets/fseek/… |
+| 5 | Convention for terminating ops (`abort` / `quit`) if goy-compat needs them |
+
+---
+
+## Complete operator coverage table
+
+Statuses below are **as exercised by `test/canonical/`**, not as claimed by older
+notes. Primary file is the best place to look; incidental use may also exist.
+
+| Operator | Primary file | Status |
+|----------|--------------|--------|
+| abort | system.joy | 📝 |
+| abs | math1.joy | ✅ |
+| acos | math2.joy | ✅ |
+| all | higher.joy | ✅ |
+| and | logicals.joy | ✅ |
+| app1 | combinators.joy | ✅ |
+| app11 | combinators2.joy | ✅ |
+| app12 | combinators2.joy | ✅ |
+| app2 | combinators2.joy / combinators3.joy | ✅ |
+| app3 | combinators2.joy / combinators3.joy | ✅ |
+| app4 | combinators2.joy / combinators3.joy | ✅ |
+| argc | system.joy | ✅ |
+| argv | system.joy | ✅ |
+| asin | math2.joy | ✅ |
+| at | aggs.joy / higher.joy | ✅ |
+| atan | math2.joy | ✅ |
+| atan2 | math2.joy | ✅ |
+| autoput | misc.joy | ✅ |
+| binary | combinators2.joy | ✅ |
+| binrec | recursion.joy | ✅ |
+| body | introspect.joy | ✅ |
+| branch | control.joy | ✅ |
+| case | dispatch.joy | ✅ |
+| ceil | math2.joy | ✅ |
+| char | typepreds.joy | ✅ |
+| choice | stack.joy | ✅ |
+| chr | arith.joy / strings.joy | ✅ |
+| cleave | combinators2.joy | ✅ |
+| clock | system.joy | ✅ |
+| compare | higher.joy | ✅ |
+| concat | higher.joy | ✅ |
+| cond | control.joy | ✅ |
+| condlinrec | control.joy | ✅ |
+| condnestrec | control.joy | ✅ |
+| cons | aggs.joy / higher.joy | ✅ |
+| construct | combinators3.joy | 📝 |
+| conts | stack.joy | ✅ |
+| cos | math2.joy | ✅ |
+| cosh | math2.joy | ✅ |
+| dip | combinators.joy | ✅ |
+| div | arith.joy | ✅ |
+| drop | aggs.joy / higher.joy | ✅ |
+| dup | stack.joy | ✅ |
+| dupd | stack.joy | ✅ |
+| echo | loading.joy | ✅ |
+| enconcat | — | ❌ |
+| equal | higher.joy | ✅ |
+| exp | math2.joy | ✅ |
+| false | logicals.joy | ✅ |
+| fclose | io.joy | ✅ |
+| feof | io.joy (smoke) / fileio.joy stub | 🟡 |
+| ferror | fileio.joy | 📝 |
+| fflush | fileio.joy | 📝 |
+| fgetch | fileio.joy | 📝 |
+| fgets | fileio.joy | 📝 |
+| file | typepreds.joy | ✅ |
+| filter | higher.joy | ✅ |
+| first | aggs.joy / higher.joy | ✅ |
+| float | typepreds.joy | ✅ |
+| floor | math2.joy | ✅ |
+| fold | higher.joy | ✅ |
+| fopen | io.joy | ✅ |
+| format | misc.joy | ✅ |
+| formatf | misc.joy | ✅ |
+| fput | fileio.joy | 📝 |
+| fputch | fileio.joy | 📝 |
+| fputchars | fileio.joy | 📝 |
+| fputstring | fileio.joy | 📝 |
+| fread | fileio.joy | 📝 |
+| fremove | fileio.joy | 📝 |
+| frename | fileio.joy | 📝 |
+| frexp | math2.joy | ✅ |
+| fseek | fileio.joy | 📝 |
+| ftell | fileio.joy | 📝 |
+| fwrite | fileio.joy | 📝 |
+| gc | system.joy (commented) | ❌ |
+| genrec | recursion.joy | ✅ |
+| get | fileio.joy | 📝 |
+| getenv | system.joy | ✅ |
+| gmtime | system.joy | ✅ |
+| has | sets.joy / typepreds.joy | ✅ |
+| help | loading.joy | ✅ |
+| helpdetail | loading.joy / misc.joy | ✅ |
+| i | combinators.joy | ✅ |
+| id | stack.joy | ✅ |
+| ifchar | ifx.joy | ✅ |
+| iffile | ifx.joy | ✅ |
+| iffloat | ifx.joy | ✅ |
+| ifinteger | ifx.joy | ✅ |
+| iflist | ifx.joy | ✅ |
+| iflogical | ifx.joy | ✅ |
+| ifset | ifx.joy | ✅ |
+| ifstring | ifx.joy | ✅ |
+| ifte | control.joy | ✅ |
+| in | sets.joy | ✅ |
+| include | loading.joy | 🟡 smoke |
+| infra | combinators3.joy | 📝 |
+| integer | typepreds.joy | ✅ |
+| intern | introspect.joy | ✅ |
+| ldexp | math2.joy | ✅ |
+| leaf | typepreds.joy | ✅ |
+| linrec | recursion.joy | ✅ |
+| list | typepreds.joy | ✅ |
+| localtime | system.joy | ✅ |
+| log | math2.joy | ✅ |
+| log10 | math2.joy | ✅ |
+| logical | typepreds.joy | ✅ |
+| manual | misc.joy | 🟡 smoke (intern name only) |
+| map | higher.joy | ✅ |
+| max | math1.joy | ✅ |
+| maxint | misc.joy | ✅ |
+| min | math1.joy | ✅ |
+| mktime | system.joy | ✅ |
+| modf | math2.joy | ✅ |
+| name | introspect.joy | ✅ |
+| neg | math1.joy / arith.joy | ✅ |
+| not | logicals.joy | ✅ |
+| null | typepreds.joy | ✅ |
+| nullary | combinators3.joy | 📝 |
+| of | aggs.joy / misc.joy | ✅ |
+| opcase | dispatch.joy | ✅ |
+| or | logicals.joy | ✅ |
+| ord | arith.joy / strings.joy | ✅ |
+| pop | stack.joy | ✅ |
+| popd | stack.joy | ✅ |
+| pow | math2.joy | ✅ |
+| pred | math1.joy / arith.joy | ✅ |
+| primrec | recursion.joy | ✅ |
+| put | io.joy | ✅ |
+| putch | io.joy | ✅ |
+| putchars | io.joy | ✅ |
+| quit | — | ❌ |
+| rand | math2.joy | ✅ |
+| rem | arith.joy | ✅ |
+| rest | aggs.joy / higher.joy | ✅ |
+| rolldown | stack.joy | ✅ |
+| rolldownd | stack.joy | ✅ |
+| rollup | stack.joy | ✅ |
+| rollupd | stack.joy | ✅ |
+| rotate | stack.joy | ✅ |
+| rotated | stack.joy | ✅ |
+| set | typepreds.joy / sets.joy | ✅ |
+| setautoput | misc.joy (used everywhere) | ✅ |
+| setecho | loading.joy | ✅ |
+| setsize | sets.joy | ✅ |
+| setundeferror | loading.joy | ✅ |
+| sign | math1.joy / arith.joy | ✅ |
+| sin | math2.joy | ✅ |
+| sinh | math2.joy | ✅ |
+| size | aggs.joy / misc.joy / strings.joy | ✅ |
+| small | typepreds.joy | ✅ |
+| some | higher.joy | ✅ |
+| split | higher.joy | ✅ |
+| sqrt | math2.joy | ✅ |
+| srand | math2.joy | ✅ |
+| stack | stack.joy | ✅ |
+| stderr | misc.joy | ✅ |
+| stdin | misc.joy | ✅ |
+| stdout | misc.joy | ✅ |
+| step | higher.joy | ✅ |
+| strftime | system.joy | ✅ |
+| string | typepreds.joy | ✅ |
+| strtod | strings.joy | 📝 |
+| strtol | strings.joy | ✅ |
+| succ | math1.joy / arith.joy | ✅ |
+| swap | stack.joy | ✅ |
+| swapd | stack.joy | ✅ |
+| swons | aggs.joy / higher.joy | ✅ |
+| system | system.joy | 🟡 (used by time test) |
+| tailrec | recursion.joy | ✅ |
+| take | aggs.joy / higher.joy | ✅ |
+| tan | math2.joy | ✅ |
+| tanh | math2.joy | ✅ |
+| ternary | combinators2.joy | ✅ |
+| time | system.joy | ✅ |
+| times | higher.joy | ✅ |
+| treegenrec | recursion.joy | ✅ |
+| treerec | recursion.joy | ✅ |
+| treestep | recursion.joy | ✅ |
+| true | logicals.joy | ✅ |
+| trunc | arith.joy | ✅ |
+| unary | combinators.joy | ✅ |
+| unary2 | combinators2.joy / combinators3.joy | ✅ |
+| unary3 | combinators2.joy / combinators3.joy | ✅ |
+| unary4 | combinators2.joy / combinators3.joy | ✅ |
+| uncons | aggs.joy / higher.joy | ✅ |
+| undeferror | loading.joy | ✅ |
+| undefs | loading.joy | ✅ |
+| unstack | misc.joy | ✅ |
+| unswons | aggs.joy / higher.joy | ✅ |
+| user | typepreds.joy | ✅ |
+| while | control.joy / while.joy | ✅ |
+| x | control.joy | ✅ |
+| xor | logicals.joy | ✅ |
+| `+` `-` `*` `/` | arith.joy | ✅ |
+| `=` `!=` `<` `<=` `>` `>=` | preds.joy | ✅ |
+| `_help` | — | ❌ (internal; skip) |
+
+---
+
+## Housekeeping (optional, low effort)
+
+1. Remove the 8 `(* to be implemented - duplicate, remove later *)` blocks in
+   `combinators3.joy` (or the whole duplicate sections).
+2. Remove the stub `format` section from `strings.joy` (covered in `misc.joy`).
+3. Drop the stale `(* to be implemented *)` above the live `formatf` cases in
+   `misc.joy`.
+4. Either promote the incidental `"sleep 1" system` use into a real
+   `=== system` case, or accept 🟡 and document it.
+
+---
+
+## Historical note
+
+Earlier versions of this document claimed “~20 stubs + ~38 unplaced operators”
+and marked many fully-tested ops (stack, typepreds, math2, format, mktime, …)
+as TODO. That reflected an incomplete pass over stub *files*, not the suite as
+it exists now. This revision is based on grepping section bodies, cross-file
+operator use, and a green `./bin/run-canonical.sh` run against joy1.

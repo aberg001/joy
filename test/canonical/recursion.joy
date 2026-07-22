@@ -1,56 +1,231 @@
-(* recursion.joy — recursive combinators (documentation only) *)
+(* recursion.joy — recursive combinators *)
 
 0 setautoput.
 
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+DEFINE reverse == [] swap [swons] step.
+
 "=== linrec" putln.
-(* linrec: [C] [T] [R1] [R2] linrec
-   Linear recursion: if condition C then T else R1 (linrec R2)
-   Used for: factorial, Fibonacci, other linear recursions
-   Example: DEFINE fact == [0 =] [pop 1] [*] [pred] linrec *)
-(* to be implemented *)
+(* linrec: [P] [T] [R1] [R2] -> ...
+   Executes P (stack restored after the test).
+   If P yields true, executes T and stops.
+   Else executes R1, recurses, then executes R2.
+   Classic: fact == [0 =] [pop 1] [dup pred] [*] linrec *)
+
+(* factorial *)
+5 [0 =] [pop 1] [dup pred] [*] linrec dumpstack.   (* [120] *)
+1 [0 =] [pop 1] [dup pred] [*] linrec dumpstack.   (* [1]   *)
+0 [0 =] [pop 1] [dup pred] [*] linrec dumpstack.   (* [1]   *)
+
+(* sum 1..n  — T leaves 0; R2 adds n after recurse on n-1 *)
+5 [0 =] [] [dup pred] [+] linrec dumpstack.        (* [15]  *)
+
+(* list length *)
+[1 2 3 4] [null] [pop 0] [rest] [succ] linrec dumpstack.  (* [4] *)
+[] [null] [pop 0] [rest] [succ] linrec dumpstack.          (* [0] *)
+
+(* list sum via uncons *)
+[10 20 30] [null] [pop 0] [uncons] [+] linrec dumpstack.   (* [60] *)
+
+(* P already true — T only, no R1/R2 *)
+7 [true] [pred] [pop 0] [succ] linrec dumpstack.   (* [6]  *)
+
+(* data below is preserved *)
+99 4 [0 =] [pop 1] [dup pred] [*] linrec dumpstack.  (* [24 99] *)
 
 "=== binrec" putln.
-(* binrec: [C] [T] [R1] [R2] binrec
-   Binary recursion: if C then T else (binrec R2a) R1 (binrec R2b)
-   Used for: tree traversals, Fibonacci
-   Example: DEFINE fib == [1 <] [pop 1] [dup pred] [dup 2 -] binrec *)
-(* to be implemented *)
+(* binrec: [B] [T] [R1] [R2] -> ...
+   Executes B (stack restored after the test).
+   If B yields true, executes T and stops.
+   Else executes R1 (must leave two intermediates: second on top),
+   recurses on the first, then on the second, then executes R2 to combine.
+   Classic fib: [small] [] [pred dup pred] [+] binrec *)
+
+(* fibonacci — small means 0 or 1, leave as-is; else fib(n-1)+fib(n-2) *)
+0 [small] [] [pred dup pred] [+] binrec dumpstack.    (* [0]  *)
+1 [small] [] [pred dup pred] [+] binrec dumpstack.    (* [1]  *)
+2 [small] [] [pred dup pred] [+] binrec dumpstack.    (* [1]  *)
+3 [small] [] [pred dup pred] [+] binrec dumpstack.    (* [2]  *)
+6 [small] [] [pred dup pred] [+] binrec dumpstack.    (* [8]  *)
+10 [small] [] [pred dup pred] [+] binrec dumpstack.   (* [55] *)
+
+(* quicksort — pivot via uncons; [>] split; reassemble *)
+[3 1 4 1 5 9 2 6]
+[small] []
+[uncons [>] split]
+[[swap] dip cons concat]
+binrec dumpstack.                                      (* [[1 1 2 3 4 5 6 9]] *)
+[] [small] [] [uncons [>] split] [[swap] dip cons concat] binrec dumpstack.  (* [[]] *)
+[7] [small] [] [uncons [>] split] [[swap] dip cons concat] binrec dumpstack. (* [[7]] *)
+
+(* B already true — T only *)
+7 [true] [pred] [dup] [+] binrec dumpstack.           (* [6] *)
+
+(* data below is preserved *)
+99 5 [small] [] [pred dup pred] [+] binrec dumpstack. (* [5 99] *)
 
 "=== primrec" putln.
-(* primrec: X [I] [C] primrec
-   Primitive recursion on natural numbers
-   X is number, [I] is result for 0, [C] combines result for n-1
-   Example: 5 [0] [[+] dip] primrec => 15 (sum 0..5) *)
-(* to be implemented *)
+(* primrec: X [I] [C] -> R
+   Executes I for initial value R0, then combines with C.
+   Integer X: pushes X .. 1, runs I, then runs C X times.
+   Aggregate X: pushes successive members, runs I, then C size(X) times.
+   Note: I is a quotation that *computes* the initial value; to seed an
+   empty list use [[]] not [] (the latter is a no-op program). *)
+
+(* integers *)
+5 [0] [+] primrec dumpstack.          (* [15]  — sum 1..5  *)
+5 [1] [*] primrec dumpstack.          (* [120] — 5!        *)
+0 [99] [+] primrec dumpstack.         (* [99]  — X=0 leaves I *)
+1 [0] [+] primrec dumpstack.          (* [1]               *)
+3 [10] [+] primrec dumpstack.         (* [16] — 3+2+1+10   *)
+
+(* list *)
+[1 2 3] [0] [+] primrec dumpstack.    (* [6]               *)
+[1 2 3] [[]] [cons] primrec dumpstack. (* [[1 2 3]] rebuild *)
+[] [[]] [cons] primrec dumpstack.     (* [[]]              *)
+
+(* string — members are chars; cons rebuilds *)
+"ab" [""] [cons] primrec dumpstack.   (* ["ab"]            *)
+"" [""] [cons] primrec dumpstack.     (* [""]              *)
+
+(* set — members are the element integers *)
+{1 2 4} [0] [+] primrec dumpstack.    (* [7]               *)
+
+(* data below X is preserved *)
+42 5 [0] [+] primrec dumpstack.       (* [15 42]           *)
 
 "=== tailrec" putln.
-(* tailrec: [C] [T] [R] tailrec
-   Tail-recursive loop: while C do R, then return T
-   Used for: iterative algorithms
-   Example: DEFINE countdown == [0 >] [pop] [pred] tailrec *)
-(* to be implemented *)
+(* tailrec: [P] [T] [R1] -> ...
+   Executes P (stack restored after the test).
+   If P yields true, executes T and stops.
+   Else executes R1 and recurses.
+   Note: this is "if P then T else (R1; tailrec)", NOT "while P do R1". *)
+
+(* countdown: leave 0 *)
+5 [0 =] [] [pred] tailrec dumpstack.              (* [0] *)
+
+(* countdown: pop the final 0 *)
+5 [0 =] [pop] [pred] tailrec dumpstack.           (* []  *)
+
+(* already terminal — T runs, R1 does not *)
+0 [0 =] [succ] [pred] tailrec dumpstack.          (* [1] *)
+
+(* P always true — T once only, no recurse *)
+3 [true] [pred] [pred] tailrec dumpstack.         (* [2] *)
+
+(* count up until n = 5 *)
+0 [5 =] [] [succ] tailrec dumpstack.              (* [5] *)
+
+(* sum 1..5  — stack: acc n ; R1: acc' = acc+n, n' = n-1 *)
+0 5 [0 =] [pop] [dup [+] dip pred] tailrec dumpstack.   (* [15] *)
+
+(* 5! via accumulator *)
+1 5 [0 =] [pop] [dup [*] dip pred] tailrec dumpstack.   (* [120] *)
+
+(* list length — stack: list count *)
+[1 2 3 4] 0 [pop null] [popd] [[rest] dip succ] tailrec dumpstack.  (* [4] *)
+[] 0 [pop null] [popd] [[rest] dip succ] tailrec dumpstack.          (* [0] *)
+
+(* list reverse — stack: list acc
+   R1: move first of list onto front of acc via uncons + swons *)
+[1 2 3 4] [] [pop null] [popd] [swap uncons [swons] dip swap] tailrec dumpstack.  (* [[4 3 2 1]] *)
+[] [] [pop null] [popd] [swap uncons [swons] dip swap] tailrec dumpstack.          (* [[]] *)
+[42] [] [pop null] [popd] [swap uncons [swons] dip swap] tailrec dumpstack.        (* [[42]] *)
+
+(* data below is preserved *)
+99 3 [0 =] [] [pred] tailrec dumpstack.           (* [0 99] *)
 
 "=== genrec" putln.
-(* genrec: [C] [T] [R1] [R2] genrec
-   General recursion - most flexible
-   Like linrec but R2 can be more complex
-   Example: similar to linrec usage *)
-(* to be implemented *)
+(* genrec: [B] [T] [R1] [R2] -> ...
+   Executes B (stack restored after the test).
+   If B yields true, executes T and stops.
+   Else executes R1, pushes a quotation that recurses,
+   then executes R2. R2 typically starts with i to recurse
+   (e.g. [i *] for factorial). More flexible than linrec
+   because R2 controls how the recursive call is used. *)
 
-"=== treerec" putln.
-(* treerec: [C] [T] [R1] [R2] treerec
-   Tree recursion for nested structures
-   Example: DEFINE sumtree == [null] [0] [first] [+] treerec *)
-(* to be implemented *)
+(* factorial — same shape as linrec, but R2 = [i *] *)
+5 [0 =] [pop 1] [dup pred] [i *] genrec dumpstack.   (* [120] *)
+1 [0 =] [pop 1] [dup pred] [i *] genrec dumpstack.   (* [1]   *)
+0 [0 =] [pop 1] [dup pred] [i *] genrec dumpstack.   (* [1]   *)
+6 [0 =] [pop 1] [dup pred] [i *] genrec dumpstack.   (* [720] *)
 
-"=== treegenrec" putln.
-(* treegenrec: [C] [T] [R1] [R2] treegenrec
-   General tree recursion
-   Like treerec but more flexible *)
-(* to be implemented *)
+(* sum 1..n *)
+5 [0 =] [] [dup pred] [i +] genrec dumpstack.        (* [15]  *)
+
+(* list length *)
+[1 2 3 4] [null] [pop 0] [rest] [i succ] genrec dumpstack.  (* [4] *)
+[] [null] [pop 0] [rest] [i succ] genrec dumpstack.          (* [0] *)
+
+(* list sum via uncons *)
+[10 20 30] [null] [pop 0] [uncons] [i +] genrec dumpstack.   (* [60] *)
+
+(* B already true — T only *)
+7 [true] [pred] [id] [i] genrec dumpstack.           (* [6]  *)
+
+(* data below is preserved *)
+99 5 [0 =] [pop 1] [dup pred] [i *] genrec dumpstack.  (* [120 99] *)
 
 "=== treestep" putln.
-(* treestep: [P] treestep
-   Step through tree, apply P to each leaf
-   Example: [1 [2 [3]]] [put] treestep prints 1 2 3 *)
-(* to be implemented *)
+(* treestep: T [P] -> ...
+   Recursively walks leaves of tree T; for each leaf pushes it and runs P.
+   Stack below T is available to P (e.g. an accumulator). *)
+
+(* sum / product of leaves *)
+0 [1 [2 3] 4] [+] treestep dumpstack.           (* [10]  *)
+1 [2 [3 [4]] 5] [*] treestep dumpstack.         (* [120] *)
+
+(* leaf and empty tree *)
+0 42 [+] treestep dumpstack.                    (* [42]  *)
+0 [] [+] treestep dumpstack.                    (* [0]   *)
+
+(* collect leaves via swons (treeshunt-style, reversed) *)
+[] [1 [2 3] 4] [swons] treestep dumpstack.      (* [[4 3 2 1]] *)
+
+(* data below is preserved *)
+99 0 [1 [2]] [+] treestep dumpstack.            (* [3 99] *)
+
+"=== treerec" putln.
+(* treerec: T [O] [C] -> ...
+   If T is a leaf, executes O (with the leaf on the stack).
+   Else pushes a recursive quotation and executes C.
+   Classic treemap: [O] [map] treerec *)
+
+(* identity map over tree *)
+[1 [2 3] 4] [] [map] treerec dumpstack.         (* [[1 [2 3] 4]] *)
+
+(* double each leaf *)
+[1 [2 3] 4] [dup *] [map] treerec dumpstack.    (* [[1 [4 9] 16]] *)
+
+(* deeper tree, add 10 to each leaf *)
+[1 [2 [3 4]] 5] [10 +] [map] treerec dumpstack. (* [[11 [12 [13 14]] 15]] *)
+
+(* leaf only *)
+5 [dup *] [map] treerec dumpstack.              (* [25] *)
+
+(* data below is preserved *)
+99 [1 2] [dup *] [map] treerec dumpstack.       (* [[1 4] 99] *)
+
+"=== treegenrec" putln.
+(* treegenrec: T [O1] [O2] [C] -> ...
+   If T is a leaf, executes O1.
+   Else executes O2 (under the program, dip-style), then pushes a
+   recursive quotation and executes C.
+   treemap  == [] [map] treegenrec   used as: T [O] treemap
+   treereverse == [] [reverse] [map] treegenrec *)
+
+(* map = O1 on leaves, O2 noop, C = map *)
+[1 [2 3] 4] [dup *] [] [map] treegenrec dumpstack.     (* [[1 [4 9] 16]] *)
+
+(* reverse children before mapping (structure reverse) *)
+[1 [2 3] 4] [] [reverse] [map] treegenrec dumpstack.   (* [[4 [3 2] 1]] *)
+
+(* reverse + double leaves *)
+[1 [2 3] 4] [dup *] [reverse] [map] treegenrec dumpstack. (* [[16 [9 4] 1]] *)
+
+(* leaf / empty *)
+7 [succ] [] [map] treegenrec dumpstack.                (* [8]  *)
+[] [] [] [map] treegenrec dumpstack.                   (* [[]] *)
+
+(* data below is preserved *)
+99 [1 2] [dup *] [] [map] treegenrec dumpstack.        (* [[1 4] 99] *)

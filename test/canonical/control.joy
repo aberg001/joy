@@ -1,6 +1,8 @@
-(* control.joy — control primitives: branch, ifte, cond, while *)
+(* control.joy — control primitives: branch, ifte, cond, while, cond*rec *)
 
 0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 
 "=== branch" putln.
 (* branch: B [T] [F] -> ...
@@ -17,28 +19,67 @@ false [10] [20] branch putln.  (*  20 — false branch *)
 [false] [10 putln] [20 putln] ifte.       (*  20 — false branch *)
 
 "=== while" putln.
-(* while: [B] [P] -> ...  Execute P while B is true *)
-[0 >] [pred put] while 5.  (* Counts down: 5 4 3 2 1 *)
+(* while: [B] [P] -> ...
+   B and P are quotations below `while` on the stack; data sits under them.
+   B is tried from a snapshot of the data stack (non-destructive of the
+   pre-test stack except that the boolean result is inspected).
+   P then runs from that same snapshot; the post-P stack becomes the next. *)
+5 [0 >] [pred] while dumpstack.   (* [0] — counts down to 0 *)
 
 "=== x" putln.
 (* x: [P] -> ...  Execute quotation (same as i but keeps [P] on stack) *)
-[42] x putln.  (* 42 *)
+[42] x dumpstack.  (* [42 [42]] — result under the preserved quotation *)
 
 "=== cond" putln.
 (* cond: [[B1] T1] [[B2] T2] ... [D] -> ...
-   Conditional with multiple branches, D is default *)
-[
-  [[1 =] "one" putln]
-  [[2 =] "two" putln]
-  ["other" putln]
-] 2 cond.  (* Prints "two" *)
+   Conditional with multiple branches, D is default.
+   The subject value is under the case-list. *)
+(* Each case is [[B] body...] — body is a program sequence, not a nested quote.
+   Default is [body...] with no B. *)
+2 [ [[1 =] pop "one"] [[2 =] pop "two"] [pop "other"] ] cond dumpstack.  (* ["two"]   *)
+0 [ [[1 =] pop "one"] [[2 =] pop "two"] [pop "other"] ] cond dumpstack.  (* ["other"] *)
+1 [ [[1 =] pop "one"] [[2 =] pop "two"] [pop "other"] ] cond dumpstack.  (* ["one"]   *)
 
 "=== condlinrec" putln.
-(* condlinrec: [[B1] T1 [R1] [R2]] ... [D] -> ...
-   Linear recursion with conditional branches *)
-(* to be implemented - complex recursive combinator *)
+(* condlinrec: [ [C1] [C2] .. [D] ] -> ...
+   Each [Ci] is [[B] [T]] (terminal) or [[B] [R1] [R2]] (R1; recurse; R2).
+   Tries each B; first true wins. If none match, uses default [D]
+   which is [[T]] or [[R1] [R2]] (no B). *)
+
+(* factorial *)
+5 [ [[0 =] [pop 1]] [[dup pred] [*]] ] condlinrec dumpstack.   (* [120] *)
+0 [ [[0 =] [pop 1]] [[dup pred] [*]] ] condlinrec dumpstack.   (* [1]   *)
+1 [ [[0 =] [pop 1]] [[dup pred] [*]] ] condlinrec dumpstack.   (* [1]   *)
+
+(* multi-branch terminal + default *)
+0 [ [[0 =] [pop "zero"]] [[1 =] [pop "one"]] [[pop "other"]] ] condlinrec dumpstack.  (* ["zero"]  *)
+1 [ [[0 =] [pop "zero"]] [[1 =] [pop "one"]] [[pop "other"]] ] condlinrec dumpstack.  (* ["one"]   *)
+2 [ [[0 =] [pop "zero"]] [[1 =] [pop "one"]] [[pop "other"]] ] condlinrec dumpstack.  (* ["other"] *)
+
+(* data below is preserved *)
+99 4 [ [[0 =] [pop 1]] [[dup pred] [*]] ] condlinrec dumpstack.  (* [24 99] *)
 
 "=== condnestrec" putln.
-(* condnestrec: [[B1] T1 [R1] [R2]] ... [D] -> ...
-   Nested recursion with conditional branches *)
-(* to be implemented - complex recursive combinator *)
+(* condnestrec: [ [C1] [C2] .. [D] ] -> ...
+   Generalisation of condlinrec. Each [Ci] is [[B] [R1] [R2] .. [Rn]];
+   default [D] is [[R1] .. [Rn]]. Executes successive [Ri] with a
+   recursive call between each consecutive pair.
+   n=1 is a plain conditional; n=2 is linrec-shaped; n=3 is nestrec. *)
+
+(* factorial (same shape as condlinrec; null is true for 0) *)
+5 [ [[null] [pop 1]] [[dup pred] [*]] ] condnestrec dumpstack.  (* [120] *)
+0 [ [[null] [pop 1]] [[dup pred] [*]] ] condnestrec dumpstack.  (* [1]   *)
+6 [ [[null] [pop 1]] [[dup pred] [*]] ] condnestrec dumpstack.  (* [720] *)
+
+(* McCarthy 91: n>100 -> n-10; else mcc(mcc(n+11)) via two recurses *)
+99  [ [[100 >] [10 -]] [[11 +] [] []] ] condnestrec dumpstack.  (* [91] *)
+101 [ [[100 >] [10 -]] [[11 +] [] []] ] condnestrec dumpstack.  (* [91] *)
+
+(* ordinary conditionals *)
+4 [ [[2 rem null] [pop true]]  [[pop false]] ] condnestrec dumpstack.  (* [true]  *)
+5 [ [[2 rem null] [pop true]]  [[pop false]] ] condnestrec dumpstack.  (* [false] *)
+-3 [ [[0 <] [0 swap -]] [[]] ] condnestrec dumpstack.                   (* [3] *)
+5  [ [[0 <] [0 swap -]] [[]] ] condnestrec dumpstack.                   (* [5] *)
+
+(* data below is preserved *)
+99 5 [ [[null] [pop 1]] [[dup pred] [*]] ] condnestrec dumpstack.  (* [120 99] *)

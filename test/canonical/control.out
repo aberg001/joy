@@ -5,9 +5,29 @@
 10 
 20 
 "=== while" 
-run time error: two parameters needed for >
-42 
+[0] 
+"=== x" 
+[42 [42]] 
 "=== cond" 
-run time error: list needed for cond
+["two"] 
+["other"] 
+["one"] 
 "=== condlinrec" 
+[120] 
+[1] 
+[1] 
+["zero"] 
+["one"] 
+["other"] 
+[24 99] 
 "=== condnestrec" 
+[120] 
+[1] 
+[720] 
+[91] 
+[91] 
+[true] 
+[false] 
+[3] 
+[5] 
+[120 99] 
