@@ -1,77 +1,81 @@
-(* combinators3.joy — additional combinators not in combinators.joy/2 *)
+(* combinators3.joy — additional combinators not in combinators.joy/2
+   Unique coverage here: app2–4 / unary2–4 (also in combinators2),
+   plus construct, infra, nullary.
+   Duplicates of combinators.joy / combinators2.joy are omitted. *)
 
 0 setautoput.
 
 DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 
-"=== app1" putln.
-(* app1: X [P] -> R  Already tested in combinators.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== app11" putln.
-(* app11: X Y [P] -> R  Already tested in combinators2.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== app12" putln.
-(* app12: X Y Z [P] -> R1 R2  Already tested in combinators2.joy *)
-(* to be implemented - duplicate, remove later *)
-
 "=== app2" putln.
-(* app2: X Y [P] -> X' Y'  Applies P to both X and Y *)
-(* Same as unary2 *)
-5 10 [dup *] app2 dumpstack.  (* [100 25] - squares both *)
+(* app2: X Y [P] -> X' Y'  Applies P to both X and Y (== unary2) *)
+5 10 [dup *] app2 dumpstack.  (* [100 25] *)
 
 "=== app3" putln.
-(* app3: X Y Z [P] -> X' Y' Z'  Applies P to all three *)
-(* Same as unary3 *)
-2 3 4 [10 +] app3 dumpstack.  (* [14 13 12] - adds 10 to each *)
+(* app3: X Y Z [P] -> X' Y' Z'  (== unary3) *)
+2 3 4 [10 +] app3 dumpstack.  (* [14 13 12] *)
 
 "=== app4" putln.
-(* app4: W X Y Z [P] -> W' X' Y' Z'  Applies P to all four *)
-(* Same as unary4 *)
-1 2 3 4 [2 *] app4 dumpstack.  (* [8 6 4 2] - doubles each *)
-
-"=== binary" putln.
-(* binary: X Y [P] -> R  Already tested in combinators2.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== cleave" putln.
-(* cleave: X [P1] [P2] -> R1 R2  Already tested in combinators2.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== construct" putln.
-(* construct: A [P1] [P2] .. [Pn] -> A1 A2 .. An *)
-(* Applies each program to same aggregate *)
-(* to be implemented - complex combinator *)
-
-"=== dip" putln.
-(* dip: X [P] -> X  Already tested in combinators.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== infra" putln.
-(* infra: L [P] -> L'  Executes P with L as stack *)
-(* to be implemented - complex stack manipulation *)
-
-"=== nullary" putln.
-(* nullary: [P] -> R  Executes P with no parameters *)
-(* to be implemented *)
-
-"=== ternary" putln.
-(* ternary: X Y Z [P] -> R  Already tested in combinators2.joy *)
-(* to be implemented - duplicate, remove later *)
-
-"=== unary" putln.
-(* unary: X [P] -> R  Already tested in combinators.joy *)
-(* to be implemented - duplicate, remove later *)
+(* app4: W X Y Z [P] -> W' X' Y' Z'  (== unary4) *)
+1 2 3 4 [2 *] app4 dumpstack.  (* [8 6 4 2] *)
 
 "=== unary2" putln.
-(* unary2: X Y [P] -> X' Y'  Applies P to both items *)
-5 10 [dup *] unary2 dumpstack.  (* [100 25] - squares both *)
+5 10 [dup *] unary2 dumpstack.  (* [100 25] *)
 
 "=== unary3" putln.
-(* unary3: X Y Z [P] -> X' Y' Z'  Applies P to all three *)
-2 3 4 [10 +] unary3 dumpstack.  (* [14 13 12] - adds 10 to each *)
+2 3 4 [10 +] unary3 dumpstack.  (* [14 13 12] *)
 
 "=== unary4" putln.
-(* unary4: W X Y Z [P] -> W' X' Y' Z'  Applies P to all four *)
-1 2 3 4 [2 *] unary4 dumpstack.  (* [8 6 4 2] - doubles each *)
+1 2 3 4 [2 *] unary4 dumpstack.  (* [8 6 4 2] *)
+
+"=== construct" putln.
+(* construct: [P] [[P1] [P2] ..] -> R1 R2 ..
+   Saves the stack under the two quotations, runs [P], then runs each
+   [Pi] from that post-P stack and pushes each top result Ri onto the
+   saved stack. Result order: last Pi on top. *)
+
+(* P = dup *; then id / pred / succ of 25; original 5 remains below *)
+5 [dup *] [[id] [pred] [succ]] construct dumpstack.  (* [26 24 25 5] *)
+
+(* P = + on 1 2; then dup / pred of 3 *)
+1 2 [+] [[dup] [pred]] construct dumpstack.          (* [2 3 2 1] *)
+
+(* single Pi *)
+7 [succ] [[dup *]] construct dumpstack.              (* [64 7] — 8^2, below 7 *)
+
+(* empty Pi list — P runs but its result is discarded; saved stack restored *)
+3 [dup *] [] construct dumpstack.                    (* [3] *)
+
+(* data further below *)
+99 5 [dup *] [[id] [pred]] construct dumpstack.      (* [24 25 5 99] *)
+
+"=== infra" putln.
+(* infra: L1 [P] -> L2
+   Treats list L1 as a stack (first element = top), runs P, returns
+   the resulting stack as list L2. *)
+
+(* first of list is top: [1 2 3] as stack 1|2|3, + yields 3|3 *)
+[1 2 3] [+] infra dumpstack.                         (* [[3 3]] *)
+
+[5 10] [dup *] infra dumpstack.                      (* [[25 10]] *)
+[1 2 3] [swap] infra dumpstack.                      (* [[2 1 3]] *)
+[] [10] infra dumpstack.                             (* [[10]] *)
+[1 2 3] [pop] infra dumpstack.                       (* [[2 3]] *)
+
+(* data below L1 is preserved *)
+99 [1 2] [+] infra dumpstack.                        (* [[3] 99] *)
+
+"=== nullary" putln.
+(* nullary: [P] -> R
+   Runs P and pushes its top result R, but restores the stack under
+   [P] first — P's parameter consumption is discarded. *)
+
+1 2 3 [+] nullary dumpstack.                         (* [5 3 2 1] *)
+5 [dup *] nullary dumpstack.                         (* [25 5] *)
+[10] nullary dumpstack.                              (* [10] *)
+
+(* P can dig deep; original stack still intact under R *)
+1 2 3 4 [+ + +] nullary dumpstack.                   (* [10 4 3 2 1] *)
+
+(* data below *)
+99 1 2 [+] nullary dumpstack.                        (* [3 2 1 99] *)

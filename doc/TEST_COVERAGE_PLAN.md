@@ -32,7 +32,7 @@ strips auto-include banners (`usrlib` / `inilib` / `agglib`) before diffing.
 | **STUB** (section exists, no real exercise) | **~30** |
 | **PARTIAL** (used incidentally, dedicated section still stub) | **2** (`feof`, `system`) |
 | **MISSING** (not in any test body) | **4** (`enconcat`, `gc`, `quit`, `_help`) |
-| `(* to be implemented *)` markers | **47** lines (includes 8 explicit *duplicate* markers in `combinators3.joy`) |
+| `(* to be implemented *)` markers | mostly fileio + strtod/format stubs (recursion/control/combinators3 filled) |
 
 Status legend used below:
 
@@ -54,7 +54,7 @@ Status legend used below:
 | `arith.joy` | (flat) | ✅ | `+ - * / rem div neg pred succ sign abs max min ord chr trunc` |
 | `combinators.joy` | 12 | ✅ | i, dip, app1, unary + comparison / error cases |
 | `combinators2.joy` | 11 | ✅ | binary, ternary, app11/12, app2–4 / unary2–4, cleave |
-| `combinators3.joy` | 17 | 🟡 | **6 real** (app2–4, unary2–4); **3 stubs** (construct, infra, nullary); **8 dups** |
+| `combinators3.joy` | 9 | ✅ | app2–4, unary2–4, **construct, infra, nullary** (dups removed) |
 | `control.joy` | 7 | ✅ | branch, ifte, while, x, cond, **condlinrec, condnestrec** |
 | `dispatch.joy` | 5 | ✅ | opcase, case (+ defaults / comparison) |
 | `fileio.joy` | 21 | 📝 | Entirely stubs. Overlaps with `io.joy` for put*/fopen/fclose/feof |
@@ -98,17 +98,16 @@ deterministic, and already documented with example shapes in comments:
 | `condlinrec` | control.joy | ✅ covered (fact, multi-branch) |
 | `condnestrec` | control.joy | ✅ covered (fact, mcc91, even/abs) |
 
-### B. Advanced combinators still stubbed in `combinators3.joy`
+### B. Advanced combinators in `combinators3.joy` — ✅ done
 
-| Operator | Notes |
-|----------|-------|
-| `construct` | Apply several programs to the same base value |
-| `infra` | Run a quotation with a list as the stack |
-| `nullary` | Run quotation for its result without consuming stack args |
+| Operator | Status |
+|----------|--------|
+| `construct` | ✅ |
+| `infra` | ✅ |
+| `nullary` | ✅ |
 
-(The other `combinators3.joy` “to be implemented - duplicate” markers are
-noise — those ops are already covered in `combinators.joy` /
-`combinators2.joy` and should be deleted when convenient.)
+(Duplicate sections for ops already in combinators.joy / combinators2.joy
+were removed.)
 
 ### C. File I/O (`fileio.joy`) — large but lower priority for pure semantics
 
@@ -159,8 +158,7 @@ host-dependent paths in `.out`).
    “uncomment + pin `.out` via joy1”.
 5. **`fileio.joy` is plumbing**; useful later, but it needs temp-file harness
    design first and won’t stress the evaluator core.
-6. **`strtod` / cleanup of combinators3 dups** are good *small* follow-ups,
-   not the main thrust.
+6. **`strtod`** and remaining housekeeping stubs are good small follow-ups.
 
 ### Suggested fill order (easiest → hardest)
 
@@ -193,8 +191,8 @@ Keep cases tiny and labeled with `"=== name" putln.` so failures localize.
 
 | Priority | Work |
 |----------|------|
-| 2 | `construct`, `nullary`, `infra` in `combinators3.joy` |
-| 3 | `strtod` + delete duplicate stub sections (format in strings, dups in combinators3, stale formatf marker) |
+| 2 | ~~`construct`, `nullary`, `infra`~~ — **done** |
+| 3 | `strtod` + delete stub `format` in strings.joy + stale formatf marker |
 | 4 | Temp-file fixture + fill `fileio.joy` for fput/fgets/fseek/… |
 | 5 | Convention for terminating ops (`abort` / `quit`) if goy-compat needs them |
 
@@ -242,7 +240,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | condlinrec | control.joy | ✅ |
 | condnestrec | control.joy | ✅ |
 | cons | aggs.joy / higher.joy | ✅ |
-| construct | combinators3.joy | 📝 |
+| construct | combinators3.joy | ✅ |
 | conts | stack.joy | ✅ |
 | cos | math2.joy | ✅ |
 | cosh | math2.joy | ✅ |
@@ -303,7 +301,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | ifte | control.joy | ✅ |
 | in | sets.joy | ✅ |
 | include | loading.joy | 🟡 smoke |
-| infra | combinators3.joy | 📝 |
+| infra | combinators3.joy | ✅ |
 | integer | typepreds.joy | ✅ |
 | intern | introspect.joy | ✅ |
 | ldexp | math2.joy | ✅ |
@@ -325,7 +323,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | neg | math1.joy / arith.joy | ✅ |
 | not | logicals.joy | ✅ |
 | null | typepreds.joy | ✅ |
-| nullary | combinators3.joy | 📝 |
+| nullary | combinators3.joy | ✅ |
 | of | aggs.joy / misc.joy | ✅ |
 | opcase | dispatch.joy | ✅ |
 | or | logicals.joy | ✅ |
@@ -409,8 +407,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 
 ## Housekeeping (optional, low effort)
 
-1. Remove the 8 `(* to be implemented - duplicate, remove later *)` blocks in
-   `combinators3.joy` (or the whole duplicate sections).
+1. ~~Remove duplicate sections in `combinators3.joy`~~ — **done**.
 2. Remove the stub `format` section from `strings.joy` (covered in `misc.joy`).
 3. Drop the stale `(* to be implemented *)` above the live `formatf` cases in
    `misc.joy`.
