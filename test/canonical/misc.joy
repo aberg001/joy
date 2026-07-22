@@ -52,9 +52,7 @@ stderr putln.  (* File handle *)
 64 'o 0 0 format putln.
 
 "=== formatf" putln.
-(* formatf: F C I J -> S  Formats float: value, format string, width, precision *)
-(* Complex formatting operator - needs proper test *)
-(* to be implemented *)
+(* formatf: F C I J -> S  Formats float: value, format char, width, precision *)
 onemillionpi 'e 0 0 formatf putln.
 onemillionpi 'e 8 0 formatf putln.
 onemillionpi 'e 0 8 formatf putln.

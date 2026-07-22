@@ -71,7 +71,7 @@ Status legend used below:
 | `recursion.joy` | 8 | ✅ | **All 8 covered**: linrec, binrec, genrec, primrec, tailrec, treestep, treerec, treegenrec |
 | `sets.joy` | 9 | ✅ | set ops + setsize/has/in |
 | `stack.joy` | 16 | ✅ | id/dup/swap/roll*/pop*/choice/conts/stack… |
-| `strings.joy` | 7 | 🟡 | ord/chr/size/cons/equality/strtol ✅; **strtod, format** 📝 (format is covered in `misc.joy`) |
+| `strings.joy` | 6 | ✅ | ord/chr/size/cons/equality/strtol/**strtod** (format lives in `misc.joy`) |
 | `system.joy` | 12 | 🟡 | argc/argv/clock/getenv/gmtime/localtime/mktime/strftime/time ✅; **abort** 📝; **system** 🟡 (used inside time test, section still stub); **gc** commented out |
 | `typepreds.joy` | 5 | ✅ | integer/char/logical/set/string/list/leaf/user/float/file/null/small |
 | `while.joy` | 1 | ✅ | while (also covered in `control.joy`) |
@@ -129,9 +129,9 @@ host-dependent paths in `.out`).
 
 | Operator | Status | Notes |
 |----------|--------|-------|
-| `strtod` | 📝 | Float parse; natural next line after `strtol` in `strings.joy` |
-| `format` (in strings.joy) | 🔁 | Already tested properly in `misc.joy` — delete stub section |
-| `formatf` | ✅ | Real cases in `misc.joy`; remove stale `(* to be implemented *)` |
+| `strtod` | ✅ | Covered in `strings.joy` |
+| `format` | ✅ | Covered in `misc.joy` (duplicate stub removed from `strings.joy`) |
+| `formatf` | ✅ | Covered in `misc.joy` (stale stub marker removed) |
 | `system` | 🟡 | Used as `"sleep 1" system` in the `time` test; dedicated section empty |
 | `abort` | 📝 | Terminates — needs EXPECTED-ERROR / subprocess convention |
 | `gc` | ❌ | Only a comment; intentionally skipped (non-deterministic / no-op-ish) |
@@ -192,7 +192,7 @@ Keep cases tiny and labeled with `"=== name" putln.` so failures localize.
 | Priority | Work |
 |----------|------|
 | 2 | ~~`construct`, `nullary`, `infra`~~ — **done** |
-| 3 | `strtod` + delete stub `format` in strings.joy + stale formatf marker |
+| 3 | ~~`strtod` + strings/misc housekeeping~~ — **done** |
 | 4 | Temp-file fixture + fill `fileio.joy` for fput/fgets/fseek/… |
 | 5 | Convention for terminating ops (`abort` / `quit`) if goy-compat needs them |
 
@@ -367,7 +367,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | step | higher.joy | ✅ |
 | strftime | system.joy | ✅ |
 | string | typepreds.joy | ✅ |
-| strtod | strings.joy | 📝 |
+| strtod | strings.joy | ✅ |
 | strtol | strings.joy | ✅ |
 | succ | math1.joy / arith.joy | ✅ |
 | swap | stack.joy | ✅ |
@@ -408,9 +408,8 @@ notes. Primary file is the best place to look; incidental use may also exist.
 ## Housekeeping (optional, low effort)
 
 1. ~~Remove duplicate sections in `combinators3.joy`~~ — **done**.
-2. Remove the stub `format` section from `strings.joy` (covered in `misc.joy`).
-3. Drop the stale `(* to be implemented *)` above the live `formatf` cases in
-   `misc.joy`.
+2. ~~Remove the stub `format` section from `strings.joy`~~ — **done**.
+3. ~~Drop the stale formatf marker in `misc.joy`~~ — **done**.
 4. Either promote the incidental `"sleep 1" system` use into a real
    `=== system` case, or accept 🟡 and document it.
 

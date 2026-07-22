@@ -35,9 +35,9 @@
 "-7" 10 strtol putln.
 
 "=== strtod" putln.
-(* strtod: S -> F  Parse string as float *)
-(* to be implemented - float parsing *)
-
-"=== format" putln.
-(* format: I S -> S  Format integer according to string *)
-(* to be implemented - complex formatting *)
+(* strtod: S -> F  Parse string as float (via C strtod) *)
+"3.14" strtod putln.       (* 3.14 *)
+"2.5e2" strtod putln.      (* 250  *)
+"-0.5" strtod putln.       (* -0.5 *)
+"0" strtod putln.          (* 0    *)
+"42" strtod putln.         (* 42 — integral float prints without fraction *)
