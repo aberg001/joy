@@ -31,8 +31,8 @@ strips auto-include banners (`usrlib` / `inilib` / `agglib`) before diffing.
 | **COVERED** (exercised by executable Joy in the suite) | **~169** (~82%) |
 | **STUB** (section exists, no real exercise) | **~30** |
 | **PARTIAL** (used incidentally, dedicated section still stub) | **2** (`feof`, `system`) |
-| **MISSING** (not in any test body) | **4** (`enconcat`, `gc`, `quit`, `_help`) |
-| `(* to be implemented *)` markers | mostly fileio + strtod/format stubs (recursion/control/combinators3 filled) |
+| **MISSING** / skipped | **`gc`** (non-deterministic), **`_help`** (internal) |
+| `(* to be implemented *)` markers | none remaining (gc section is a comment-only skip) |
 
 Status legend used below:
 
@@ -72,7 +72,7 @@ Status legend used below:
 | `sets.joy` | 9 | ✅ | set ops + setsize/has/in |
 | `stack.joy` | 16 | ✅ | id/dup/swap/roll*/pop*/choice/conts/stack… |
 | `strings.joy` | 6 | ✅ | ord/chr/size/cons/equality/strtol/**strtod** (format lives in `misc.joy`) |
-| `system.joy` | 12 | 🟡 | argc/argv/clock/getenv/gmtime/localtime/mktime/strftime/time ✅; **abort** 📝; **system** 🟡 (used inside time test, section still stub); **gc** commented out |
+| `system.joy` | 12 | ✅ | abort, argc/argv, clock, getenv, time ops, system, quit (last); gc skipped |
 | `typepreds.joy` | 5 | ✅ | integer/char/logical/set/string/list/leaf/user/float/file/null/small |
 | `while.joy` | 1 | ✅ | while (also covered in `control.joy`) |
 
@@ -130,10 +130,10 @@ Still intentional gaps:
 | `format` | ✅ | Covered in `misc.joy` (duplicate stub removed from `strings.joy`) |
 | `formatf` | ✅ | Covered in `misc.joy` (stale stub marker removed) |
 | `system` | 🟡 | Used as `"sleep 1" system` in the `time` test; dedicated section empty |
-| `abort` | 📝 | Terminates — needs EXPECTED-ERROR / subprocess convention |
+| `abort` | ✅ | longjmp to main cycle; subsequent terms still run |
 | `gc` | ❌ | Only a comment; intentionally skipped (non-deterministic / no-op-ish) |
-| `enconcat` | ❌ | Not present anywhere |
-| `quit` | ❌ | Terminates process; same class as abort |
+| `enconcat` | ✅ | Covered in `higher.joy` |
+| `quit` | ✅ | Last op in `system.joy`; process exits |
 | `_help` | ❌ | Internal helper name in optable; skip |
 
 ---
@@ -191,7 +191,7 @@ Keep cases tiny and labeled with `"=== name" putln.` so failures localize.
 | 2 | ~~`construct`, `nullary`, `infra`~~ — **done** |
 | 3 | ~~`strtod` + strings/misc housekeeping~~ — **done** |
 | 4 | ~~Temp-file fixture + `fileio.joy`~~ — **done** (`get` still skipped) |
-| 5 | Convention for terminating ops (`abort` / `quit`) if goy-compat needs them |
+| 5 | ~~abort / quit / system / enconcat~~ — **done** (`gc` ignored) |
 
 ---
 
@@ -202,7 +202,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 
 | Operator | Primary file | Status |
 |----------|--------------|--------|
-| abort | system.joy | 📝 |
+| abort | system.joy | ✅ |
 | abs | math1.joy | ✅ |
 | acos | math2.joy | ✅ |
 | all | higher.joy | ✅ |
@@ -247,7 +247,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | dup | stack.joy | ✅ |
 | dupd | stack.joy | ✅ |
 | echo | loading.joy | ✅ |
-| enconcat | — | ❌ |
+| enconcat | higher.joy | ✅ |
 | equal | higher.joy | ✅ |
 | exp | math2.joy | ✅ |
 | false | logicals.joy | ✅ |
@@ -333,7 +333,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | put | io.joy | ✅ |
 | putch | io.joy | ✅ |
 | putchars | io.joy | ✅ |
-| quit | — | ❌ |
+| quit | system.joy | ✅ |
 | rand | math2.joy | ✅ |
 | rem | arith.joy | ✅ |
 | rest | aggs.joy / higher.joy | ✅ |
@@ -370,7 +370,7 @@ notes. Primary file is the best place to look; incidental use may also exist.
 | swap | stack.joy | ✅ |
 | swapd | stack.joy | ✅ |
 | swons | aggs.joy / higher.joy | ✅ |
-| system | system.joy | 🟡 (used by time test) |
+| system | system.joy | ✅ |
 | tailrec | recursion.joy | ✅ |
 | take | aggs.joy / higher.joy | ✅ |
 | tan | math2.joy | ✅ |

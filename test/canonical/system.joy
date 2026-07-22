@@ -1,40 +1,46 @@
 (* system.joy — system operators *)
 
 0 setautoput.
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 DEFINE test-time == 1325437200 . (* Noon, 2012-jan-1 *)
 
 "=== abort" putln.
-(* abort: ->  Aborts program execution *)
-(* to be implemented - terminates execution *)
+(* abort: ->
+   Aborts the current Joy term via longjmp back to the main cycle.
+   Subsequent top-level terms in the file still run (with a trailing '.'). *)
+"about to abort" putln.
+abort.
+"still here after abort" putln.
 
 "=== argc" putln.
 (* argc: -> I  Returns argument count *)
-argc putln.  (* Number of command-line arguments *)
+argc putln.
 
 "=== argv" putln.
 (* argv: -> [S]  Returns argument vector as list of strings *)
-argv first putln.  (* First argument (script name) *)
+argv first putln.
 
 "=== clock" putln.
-(* clock: -> I  Returns CPU time in clock ticks *)
-clock ["pass"] ["fail"] ifinteger putln.  (* CPU ticks since start *)
+(* clock: -> I  Returns CPU time in clock ticks.
+   ifinteger leaves the subject under the branch result, so pop it. *)
+clock [pop "pass"] [pop "fail"] ifinteger putln.
 
 "=== gc" putln.
-(* gc: ->  Forces garbage collection *)
-(* gc output varies too much to test reliably - skipped *)
+(* gc: ->  Forces garbage collection.
+   Intentionally not exercised: output/behaviour is non-deterministic. *)
 
 "=== getenv" putln.
 (* getenv: S -> S'  Gets environment variable value *)
-"HOME" getenv putln.  (* Home directory path *)
-"NONEXISTENT_VAR_XYZ" getenv putln.  (* Empty string or error *)
+"HOME" getenv putln.
+"NONEXISTENT_VAR_XYZ" getenv putln.
 
 "=== gmtime" putln.
 (* gmtime: I -> [Y M D h m s wd ydst]  Converts time to UTC struct *)
-test-time gmtime putln.  (* Current time as list *)
+test-time gmtime putln.
 
 "=== localtime" putln.
 (* localtime: I -> [Y M D h m s wd ydst]  Converts time to local struct *)
-test-time localtime putln.  (* Local time as list *)
+test-time localtime putln.
 
 "=== mktime" putln.
 (* mktime: [Y M D h m s wd ydst] -> I  Converts time struct to seconds *)
@@ -42,13 +48,20 @@ test-time localtime putln.  (* Local time as list *)
 
 "=== strftime" putln.
 (* strftime: [time-struct] S -> S'  Formats time according to format string *)
-test-time localtime "%Y-%m-%d" strftime putln.  (* Formatted date *)
+test-time localtime "%Y-%m-%d" strftime putln.
 
 "=== system" putln.
-(* system: S -> I  Executes shell command, returns exit code *)
-(* to be implemented - needs proper handling of return value *)
+(* system: S ->
+   Escapes to the shell with command S. Pops S; does NOT push an exit code. *)
+"true" system dumpstack.                              (* [] *)
+(* side-effect used by the time test below: sleep ~1s *)
 
 "=== time" putln.
-(* time: -> I  Returns current time in seconds since epoch *)
-(* time putln.  Unix timestamp - don't use it directly since it changes *)
-time "sleep 1" system time swap - ["pass"] ["fail"] ifinteger putln.  (* one second *)
+(* time: -> I  Seconds since epoch — value changes, so only type-check delta *)
+time "sleep 1" system time swap - ["pass"] ["fail"] ifinteger putln.
+
+"=== quit" putln.
+(* quit: ->  Exits the Joy process entirely (must be last in this file). *)
+"about to quit" putln.
+quit.
+"should not appear after quit" putln.

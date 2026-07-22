@@ -1,4 +1,6 @@
 "=== abort" 
+"about to abort" 
+"still here after abort" 
 "=== argc" 
 1 
 "=== argv" 
@@ -18,5 +20,8 @@
 "=== strftime" 
 "2012-01-01" 
 "=== system" 
+[] 
 "=== time" 
 "pass" 
+"=== quit" 
+"about to quit" 

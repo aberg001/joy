@@ -90,6 +90,14 @@
 [1 2] [3 4] concat putln.  (* [1 2 3 4] *)
 "ab" "cd" concat putln.    (* "abcd" *)
 
+"=== enconcat" putln.
+(* enconcat: X S T -> U
+   U is S and T concatenated with X inserted between
+   (== swapd cons concat). *)
+1 [2 3] [4 5] enconcat putln.     (* [2 3 1 4 5] *)
+'x "ab" "cd" enconcat putln.      (* "abxcd"     *)
+0 {1 2} {4 8} enconcat putln.     (* {0 1 2 4 8} *)
+
 "=== compare" putln.
 (* compare: X Y -> I  Compare two values (-1, 0, 1) *)
 5 5 compare putln.         (* 0 - equal *)
