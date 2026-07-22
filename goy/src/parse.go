@@ -147,21 +147,18 @@ func readTerm() {
 		if fac, ok := ec.Stk.Val.(*Node); ok && fac != nil {
 			fac.Next = nil
 		}
-		// use dump as build pointer like C
-		ec.Dump = listNewNode(nil, ec.Dump)
-		ec.Dump.Val = ec.Stk.Val // the current last of program list
+		// local tail pointer while building the program list (not EC.Dump)
+		last, _ := ec.Stk.Val.(*Node)
 		getsym()
 		for ec.Sym <= ATOM {
 			readFactor()
 			// append the new factor to the build list
-			last := ec.Dump.Val.(*Node)
 			last.Next = ec.Stk
 			ec.Stk = ec.Stk.Next
 			last.Next.Next = nil
-			ec.Dump.Val = last.Next // advance the lis ptr
+			last = last.Next
 			getsym()
 		}
-		ec.Dump = ec.Dump.Next // pop dump temp
 	}
 }
 

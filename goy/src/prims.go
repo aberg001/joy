@@ -149,50 +149,41 @@ func i_(ec *EC) {
 }
 
 func dip_(ec *EC) {
+	// X [P] -> ... X  — hide X, run P, restore X (Go local, not Dump)
 	twoParams("dip")
 	oneQuote("dip")
 	prog := ec.Stk.Val.(*Node)
-	X := ec.Stk.Next
-	ec.Stk = X.Next // pop prog and X? wait
-	// save X on dump
-	ec.Dump = listNewNode(X, ec.Dump)
+	x := ec.Stk.Next
+	ec.Stk = x.Next
 	exeterm(prog)
-	X = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Stk = newNode(X.Op, X.Val, ec.Stk)
+	ec.Stk = newNode(x.Op, x.Val, ec.Stk)
 }
 
 func dupd_(ec *EC) {
-	twoParams("dupd") // Y Z -> Y Y Z
-	SAVESTACK()
-	p := &ec.Stk
-	POP(p)
+	// Y Z -> Y Y Z  == [dup] dip
+	twoParams("dupd")
+	z := ec.Stk
+	ec.Stk = z.Next
 	dup_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	p = &ec.Dump
-	POP(p)
+	ec.Stk = newNode(z.Op, z.Val, ec.Stk)
 }
 
 func popd_(ec *EC) {
-	twoParams("popd") // Y Z -> Z
-	SAVESTACK()
-	p := &ec.Stk
-	POP(p)
+	// Y Z -> Z  == [pop] dip
+	twoParams("popd")
+	z := ec.Stk
+	ec.Stk = z.Next
 	pop_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	p = &ec.Dump
-	POP(p)
+	ec.Stk = newNode(z.Op, z.Val, ec.Stk)
 }
 
 func swapd_(ec *EC) {
-	threeParams("swapd") // X Y Z -> Y X Z
-	SAVESTACK()
-	p := &ec.Stk
-	POP(p)
+	// X Y Z -> Y X Z  == [swap] dip
+	threeParams("swapd")
+	z := ec.Stk
+	ec.Stk = z.Next
 	swap_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	p = &ec.Dump
-	POP(p)
+	ec.Stk = newNode(z.Op, z.Val, ec.Stk)
 }
 
 func rollup_(ec *EC) {
@@ -2448,33 +2439,30 @@ func app11_(ec *EC) {
 
 
 
-// *d variants == [op] dip  (joy1 DIPPED macro: save top, pop, op, restore top)
+// *d variants == [op] dip
 func rollupd_(ec *EC) {
 	// X Y Z W -> Z X Y W
 	fourParams("rollupd")
-	SAVESTACK()
-	ec.Stk = ec.Stk.Next
+	w := ec.Stk
+	ec.Stk = w.Next
 	rollup_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	ec.Dump = ec.Dump.Next
+	ec.Stk = newNode(w.Op, w.Val, ec.Stk)
 }
 func rolldownd_(ec *EC) {
 	// X Y Z W -> Y Z X W
 	fourParams("rolldownd")
-	SAVESTACK()
-	ec.Stk = ec.Stk.Next
+	w := ec.Stk
+	ec.Stk = w.Next
 	rolldown_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	ec.Dump = ec.Dump.Next
+	ec.Stk = newNode(w.Op, w.Val, ec.Stk)
 }
 func rotated_(ec *EC) {
 	// X Y Z W -> Z Y X W
 	fourParams("rotated")
-	SAVESTACK()
-	ec.Stk = ec.Stk.Next
+	w := ec.Stk
+	ec.Stk = w.Next
 	rotate_(ec)
-	GNULLARY(SAVED1().Op, SAVED1().Val)
-	ec.Dump = ec.Dump.Next
+	ec.Stk = newNode(w.Op, w.Val, ec.Stk)
 }
 
 // stubs for missing ops to make build succeed

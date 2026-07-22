@@ -84,16 +84,14 @@ type EC struct {
 	Display       [DISPLAYMAX]*Entry
 	Location      *Entry
 
-	// stacks
-	Prog  *Node
-	Stk   *Node
+	// stacks — Prog/Stk/Conts are real VM state.
+	// Dump is temporary scratch still used by some combinators (SAVESTACK
+	// heritage from joy1); it is not required for GC under Go and is being
+	// phased out in favor of function locals.
+	Prog *Node
+	Stk  *Node
 	Conts *Node
 	Dump  *Node
-	Dump1 *Node
-	Dump2 *Node
-	Dump3 *Node
-	Dump4 *Node
-	Dump5 *Node
 
 	// for error longjmp equiv, use panic/recover
 }
@@ -283,11 +281,6 @@ func execError(msg, op string) {
 func abortExecution() {
 	ec.Conts = nil
 	ec.Dump = nil
-	ec.Dump1 = nil
-	ec.Dump2 = nil
-	ec.Dump3 = nil
-	ec.Dump4 = nil
-	ec.Dump5 = nil
 	panic("abort")
 }
 
