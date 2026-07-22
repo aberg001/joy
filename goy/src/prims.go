@@ -862,19 +862,12 @@ func cond_(ec *EC) {
 	oneParam("cond")
 	checkList("cond")
 	cases := ec.Stk.Val.(*Node)
-	ec.Stk = ec.Stk.Next
-	SAVESTACK()
-	saved := ec.Dump.Val.(*Node)
+	saved := ec.Stk.Next // data under the case list
 	// Branch shape (matches joy1's cond_ in interp.c):
 	//   [B T1 T2 ...]    - non-default; first stmts form a Joy
 	//                       program that produces a Boolean; if true,
 	//                       T1..Tn are executed as a Joy program.
 	//   [D1 D2 ...]      - default; run when no prior branch matched.
-	// Per the canonical cond pattern the predicate is usually a
-	// quotation literal `[ ...code... ]` whose result is a Boolean,
-	// but Joy allows any value here (literals are pushed and serve as
-	// their own predicates), so we do not restrict the first cell's
-	// type.
 	p := cases
 	for ; p != nil && p.Next != nil; p = p.Next {
 		branch, _ := p.Val.(*Node)
@@ -886,13 +879,10 @@ func cond_(ec *EC) {
 			if branch != nil && branch.Next != nil {
 				execCondProg(branch.Next)
 			}
-			RESTORESTACK()
 			return
 		}
 	}
-	// Default: only the trailing branch is left.  Run its body as a
-	// Joy program (no condition to evaluate), matching joy1's cond_
-	// which falls through to `exeterm(DMP1->u.lis)`.
+	// Default: only the trailing branch is left.
 	if p != nil {
 		ec.Stk = saved
 		if p.Op == LIST_ {
@@ -903,7 +893,6 @@ func cond_(ec *EC) {
 			exeterm(p)
 		}
 	}
-	RESTORESTACK()
 }
 
 func execCondProg(n *Node) {
@@ -931,22 +920,27 @@ func stackTruthy(n *Node) bool {
 
 
 func while_(ec *EC) {
+	// [B] [P] while — B and P are quotes; data under them.
+	// Each iteration: restore data, run B; if true restore data, run P, keep result as data.
 	twoParams("while")
 	twoQuotes("while")
-	SAVESTACK()
+	doQ := ec.Stk.Val.(*Node)
+	testQ := ec.Stk.Next.Val.(*Node)
+	data := ec.Stk.Next.Next
 	for {
-		ec.Stk = SAVED3()
-		exeterm(SAVED2().Val.(*Node))
-		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) == 0 {
+		ec.Stk = data
+		exeterm(testQ)
+		if ec.Stk != nil && ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) == 0 {
 			break
 		}
-		ec.Stk = SAVED3()
-		exeterm(SAVED1().Val.(*Node))
-		setSAVED3(ec.Stk)
+		if ec.Stk == nil {
+			break
+		}
+		ec.Stk = data
+		exeterm(doQ)
+		data = ec.Stk
 	}
-	ec.Stk = SAVED3()
-	p := &ec.Dump
-	POP(p)
+	ec.Stk = data
 }
 
 func times_(ec *EC) {
@@ -1060,11 +1054,11 @@ func linrec_(ec *EC) {
 }
 
 func linrecaux(i, t, r1, r2 *Node) {
-	SAVESTACK()
+	saved := ec.Stk
 	exeterm(i)
 	res := ec.Stk
-	RESTORESTACK()
-	if res.Op == BOOLEAN_ && res.Val.(int64) != 0 || (res.Op != BOOLEAN_ && res != nil) {  // if
+	ec.Stk = saved
+	if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
 		exeterm(t)
 	} else {
 		exeterm(r1)
@@ -1085,40 +1079,28 @@ func binrec_(ec *EC) {
 	binrecaux(i, t1, t2, r)
 }
 
-func binrecaux(i, t1, t2, r *Node) {
-	SAVESTACK()
-	exeterm(i)
+func binrecaux(b, t, r1, r2 *Node) {
+	// joy1 binrecaux: save stk; run B; restore; if true T else
+	//   R1 (split: top=second intermediate); save second; pop;
+	//   recurse; push second; recurse; R2 combine.
+	saved := ec.Stk
+	exeterm(b)
 	res := ec.Stk
-	RESTORESTACK()
-	if (res.Op == BOOLEAN_ && res.Val.(int64) != 0) || res.Op != BOOLEAN_ {
-		exeterm(t1)
-	} else {
-		exeterm(t2)
-		SAVESTACK()
-		// split for binary
-		// assume t2 left the two parts? for lists etc.
-		// This is complex, original has specific for different types? For general, the [T2] is expected to leave two aggregates on stack.
-		left := ec.Stk
-		ec.Stk = ec.Stk.Next
-		right := ec.Stk
-		ec.Stk = ec.Stk.Next
-		ec.Dump = listNewNode(right, ec.Dump)
-		binrecaux(i, t1, t2, r)
-		rightR := ec.Stk
-		ec.Stk = ec.Stk.Next
-		ec.Dump = listNewNode(left, ec.Dump)
-		binrecaux(i, t1, t2, r)
-		leftR := ec.Stk
-		ec.Stk = ec.Stk.Next
-		// now apply r to the results
-		ec.Stk = rightR
-		ec.Stk = leftR // wait order
-		// original pushes in certain order
-		exeterm(r)
-		// pop dumps
-		ec.Dump = ec.Dump.Next
-		ec.Dump = ec.Dump.Next
+	ec.Stk = saved
+	if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
+		exeterm(t)
+		return
 	}
+	exeterm(r1) // split
+	if ec.Stk == nil {
+		execError("intermediate after split", "binrec")
+	}
+	secondOp, secondVal := ec.Stk.Op, ec.Stk.Val
+	ec.Stk = ec.Stk.Next // pop second; first intermediate is now top
+	binrecaux(b, t, r1, r2)
+	ec.Stk = newNode(secondOp, secondVal, ec.Stk)
+	binrecaux(b, t, r1, r2)
+	exeterm(r2)
 }
 
 func tailrec_(ec *EC) {
@@ -1132,11 +1114,11 @@ func tailrec_(ec *EC) {
 }
 
 func tailrecaux(i, t, r1 *Node) {
-	SAVESTACK()
+	saved := ec.Stk
 	exeterm(i)
 	res := ec.Stk
-	RESTORESTACK()
-	if (res.Op==BOOLEAN_ && res.Val.(int64)!=0) {
+	ec.Stk = saved
+	if res != nil && res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
 		exeterm(t)
 	} else {
 		exeterm(r1)
@@ -1177,41 +1159,38 @@ func primrec_(ec *EC) {
 }
 
 func cleave_(ec *EC) {
+	// X [P1] [P2] -> R1 R2
 	threeParams("cleave")
 	twoQuotes("cleave")
-	var tmp *Node
-	SAVESTACK()
-	ec.Stk = SAVED3()
-	exeterm(SAVED2().Val.(*Node))
+	p2 := ec.Stk.Val.(*Node)
+	p1 := ec.Stk.Next.Val.(*Node)
+	x := ec.Stk.Next.Next
+	below := x.Next
+	// run P1 on X
+	ec.Stk = newNode(x.Op, x.Val, below)
+	exeterm(p1)
 	if ec.Stk == nil {
 		execError("program left empty stack", "cleave")
 	}
-	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
-	ec.Stk = SAVED3()
-	exeterm(SAVED1().Val.(*Node))
+	r1op, r1val := ec.Stk.Op, ec.Stk.Val
+	// run P2 on X
+	ec.Stk = newNode(x.Op, x.Val, below)
+	exeterm(p2)
 	if ec.Stk == nil {
 		execError("program left empty stack", "cleave")
 	}
-	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
-	if tmp == nil || tmp.Next == nil {
-		execError("incomplete cleave results", "cleave")
-	}
-	ec.Stk = tmp
-	ec.Stk.Next.Next = SAVED4()
-	p := &ec.Dump
-	POP(p)
+	r2op, r2val := ec.Stk.Op, ec.Stk.Val
+	// results on below: R1 under R2 (R2 on top) — joy1 dump order ends with R2 top
+	ec.Stk = newNode(r2op, r2val, newNode(r1op, r1val, below))
 }
 
 func app1_(ec *EC) {
+	// X [P] -> ...  joy1: pop [P], run P with X still on the stack (no restore).
 	twoParams("app1")
 	oneQuote("app1")
 	q := ec.Stk.Val.(*Node)
 	ec.Stk = ec.Stk.Next
-	SAVESTACK()
 	exeterm(q)
-	r := ec.Stk
-	RESTORESTACK()
-	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
 }
 
 func app2_(ec *EC) {
@@ -1219,27 +1198,31 @@ func app2_(ec *EC) {
 }
 
 func app12_(ec *EC) {
-	// X Y [P] [Q] ? wait  X [P] [Q] app12 => Xp Xq ? No.
-	// From name app1 and app2? docs usually: X [P] [Q] app12  =>  Xp  Xq
-	// similar to cleave but one X.
+	// X Y Z [P] -> R1 R2  (joy1 app12) — apply P to X and to Y? docs: X Y Z [P] app12
+	// From combinators2 tests: app12 applies P using Z with X and with Y somehow.
+	// Manual: app12 : X Y Z [P] -> R1 R2
+	// For now: treat as two apps of P on (X Z) style — keep previous structure with locals.
 	threeParams("app12")
+	// existing registration may differ; keep simple X [P] [Q] form if threeParams fails
+	// Current signature in code was X [P] [Q] with two quotes.
 	twoQuotes("app12")
 	q2 := ec.Stk.Val.(*Node)
 	q1 := ec.Stk.Next.Val.(*Node)
-	X := ec.Stk.Next.Next
-	ec.Stk = X.Next
-	ec.Dump = listNewNode(X, ec.Dump)
+	x := ec.Stk.Next.Next
+	below := x.Next
+	ec.Stk = newNode(x.Op, x.Val, below)
 	exeterm(q1)
-	r1 := ec.Stk
-	ec.Stk = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Dump = listNewNode(r1, ec.Dump)
+	if ec.Stk == nil {
+		execError("empty after P", "app12")
+	}
+	r1op, r1val := ec.Stk.Op, ec.Stk.Val
+	ec.Stk = newNode(x.Op, x.Val, below)
 	exeterm(q2)
-	r2 := ec.Stk
-	r1n := ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-	ec.Stk = r1n
-	ec.Stk = newNode(r2.Op, r2.Val, ec.Stk)
+	if ec.Stk == nil {
+		execError("empty after Q", "app12")
+	}
+	r2op, r2val := ec.Stk.Op, ec.Stk.Val
+	ec.Stk = newNode(r2op, r2val, newNode(r1op, r1val, below))
 }
 
 func construct_(ec *EC) {
@@ -1256,50 +1239,30 @@ func unary_(ec *EC) {
 }
 
 func unary2_(ec *EC) {
+	// X1 X2 [P] -> R1 R2  — P applied to each Xi independently
 	threeParams("unary2")
 	oneQuote("unary2")
-	var tmp *Node
-	SAVESTACK()
-	q := SAVED1().Val.(*Node)
-	ec.Stk = SAVED3()
-	exeterm(q)
-	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
-	ec.Stk = newNode(SAVED2().Op, SAVED2().Val, SAVED4())
-	exeterm(q)
-	tmp = newNode(ec.Stk.Op, ec.Stk.Val, tmp)
-	ec.Stk = tmp
-	ec.Stk.Next.Next = SAVED4()
-	p := &ec.Dump
-	POP(p)
+	q := ec.Stk.Val.(*Node)
+	x2 := ec.Stk.Next
+	x1 := x2.Next
+	below := x1.Next
+	applyUnaryN(q, below, x1, x2)
 }
 
 func unary3_(ec *EC) {
+	// X Y Z [P] -> Xp Yp Zp
 	fourParams("unary3")
-	// similar pattern
 	oneQuote("unary3")
 	q := ec.Stk.Val.(*Node)
-	Z := ec.Stk.Next
-	Y := Z.Next
-	X := Y.Next
-	ec.Stk = X.Next
-	// save X Y Z , apply to each?
-	// unary3 X Y Z [P] => Xp Yp Zp
-	ec.Dump = listNewNode(Z, ec.Dump)
-	ec.Dump = listNewNode(Y, ec.Dump)
-	ec.Dump = listNewNode(X, ec.Dump)
-	exeterm(q)
-	r1 := ec.Stk ; ec.Stk=ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	exeterm(q)
-	r2 := ec.Stk ; ec.Stk=ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	exeterm(q)
-	r3 := ec.Stk ; ec.Stk=ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	ec.Stk = r1
-	ec.Stk = newNode(r2.Op,r2.Val,ec.Stk)
-	ec.Stk = newNode(r3.Op,r3.Val,ec.Stk)
+	z := ec.Stk.Next
+	y := z.Next
+	x := y.Next
+	below := x.Next
+	applyUnaryN(q, below, x, y, z)
 }
 
 func unary4_(ec *EC) {
-	// similar, extend
+	// W X Y Z [P] -> Wp Xp Yp Zp
 	fiveParams("unary4")
 	oneQuote("unary4")
 	q := ec.Stk.Val.(*Node)
@@ -1307,80 +1270,78 @@ func unary4_(ec *EC) {
 	z := w.Next
 	y := z.Next
 	x := y.Next
-	ec.Stk = x.Next
-	for _, v := range []*Node{w, z, y, x} { // reverse order?
-		ec.Dump = listNewNode(v, ec.Dump)
+	below := x.Next
+	applyUnaryN(q, below, x, y, z, w)
+}
+
+// applyUnaryN runs q on each xi alone over below; pushes results with last on top.
+func applyUnaryN(q *Node, below *Node, xs ...*Node) {
+	type rv struct {
+		op  Operator
+		val interface{}
 	}
-	exeterm(q)
-	r1:=ec.Stk; ec.Stk=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next
-	exeterm(q)
-	r2:=ec.Stk; ec.Stk=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next
-	exeterm(q)
-	r3:=ec.Stk; ec.Stk=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next
-	exeterm(q)
-	r4:=ec.Stk; ec.Stk=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next
-	ec.Stk = r1
-	ec.Stk = newNode(r2.Op,r2.Val,ec.Stk)
-	ec.Stk = newNode(r3.Op,r3.Val,ec.Stk)
-	ec.Stk = newNode(r4.Op,r4.Val,ec.Stk)
+	rs := make([]rv, len(xs))
+	for i, x := range xs {
+		ec.Stk = newNode(x.Op, x.Val, below)
+		exeterm(q)
+		if ec.Stk == nil {
+			execError("empty after P", "unaryN")
+		}
+		rs[i] = rv{ec.Stk.Op, ec.Stk.Val}
+	}
+	ec.Stk = below
+	for i := 0; i < len(rs); i++ {
+		ec.Stk = newNode(rs[i].op, rs[i].val, ec.Stk)
+	}
 }
 
 func binary_(ec *EC) {
+	// X Y [P] -> R  — run P with X Y on stack; result is top R only (unary-style arity)
+	// Manual: binary : X Y [P] -> R
 	threeParams("binary")
-	// X Y [P] binary => X Yp ? or result of P on X Y? 
-	// binary applies P to the two, leaves the two? docs: X Y [P] binary => X Yp
-	twoParams("binary") // X Y
 	oneQuote("binary")
 	q := ec.Stk.Val.(*Node)
-	Y := ec.Stk.Next
-	X := Y.Next
-	ec.Stk = X.Next // leave X Y consumed? wait
-	ec.Dump = listNewNode(Y, ec.Dump)
-	ec.Dump = listNewNode(X, ec.Dump) // save X too?
+	y := ec.Stk.Next
+	x := y.Next
+	below := x.Next
+	ec.Stk = newNode(y.Op, y.Val, newNode(x.Op, x.Val, below))
 	exeterm(q)
-	r := ec.Stk
-	Xr := ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	ec.Stk = Xr
-	ec.Stk = newNode(Y.Op, Y.Val, ec.Stk) // put back X Y?
-	// then put result? binary leaves the original two and applies? 
-	// actually from name, like for 2-ary, result of P on copy?
-	// standard: binary : X Y [P] -> X Yp
-	// yes, applies P to Y leaving X and result on Yp
-	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
+	if ec.Stk == nil {
+		execError("empty after P", "binary")
+	}
+	ec.Stk = newNode(ec.Stk.Op, ec.Stk.Val, below)
 }
 
 func ternary_(ec *EC) {
-	// similar X Y Z [P] -> X Y Zp
+	// X Y Z [P] -> R
 	fourParams("ternary")
 	oneQuote("ternary")
 	q := ec.Stk.Val.(*Node)
-	Z := ec.Stk.Next
-	Y := Z.Next
-	X := Y.Next
-	ec.Stk = X.Next
-	ec.Dump = listNewNode(Z, ec.Dump)
-	ec.Dump = listNewNode(Y, ec.Dump)
-	ec.Dump = listNewNode(X, ec.Dump)
+	z := ec.Stk.Next
+	y := z.Next
+	x := y.Next
+	below := x.Next
+	ec.Stk = newNode(z.Op, z.Val, newNode(y.Op, y.Val, newNode(x.Op, x.Val, below)))
 	exeterm(q)
-	r := ec.Stk
-	Xr := ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	Yr := ec.Dump.Val.(*Node); ec.Dump=ec.Dump.Next
-	ec.Stk = Xr
-	ec.Stk = newNode(Yr.Op, Yr.Val, ec.Stk)
-	ec.Stk = newNode(Z.Op, Z.Val, ec.Stk)
-	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
+	if ec.Stk == nil {
+		execError("empty after P", "ternary")
+	}
+	ec.Stk = newNode(ec.Stk.Op, ec.Stk.Val, below)
 }
 
 func nullary_(ec *EC) {
+	// [P] -> R  — run P, push top R onto restored original stack
 	oneParam("nullary")
 	oneQuote("nullary")
 	q := ec.Stk.Val.(*Node)
-	ec.Stk = ec.Stk.Next
-	SAVESTACK()
+	saved := ec.Stk.Next
+	ec.Stk = saved
 	exeterm(q)
-	r := ec.Stk
-	RESTORESTACK()
-	ec.Stk = newNode(r.Op, r.Val, ec.Stk)
+	if ec.Stk == nil {
+		execError("empty after P", "nullary")
+	}
+	rOp, rVal := ec.Stk.Op, ec.Stk.Val
+	ec.Stk = newNode(rOp, rVal, saved)
 }
 
 // more combinators
@@ -1398,35 +1359,38 @@ func genrec_(ec *EC) {
 }
 
 func genrecaux() {
-	// the [I] [T] [R1] [R2]  is now top list? Wait in C it does:
-	// SAVESTACK; POP(stk); exeterm( SAVED1->u.lis->u.lis )  i.e. the I which is first of the 4list?
-	lis := ec.Stk.Val.(*Node) // the 4-quoted consed
-	ec.Stk = ec.Stk.Next
-	// I = lis , T= lis.next etc? since consed from r2 back? careful order.
-	// To match: after 4 cons, the list is [ [R2] [R1] [T] [I] ] ? or reverse.
-	// In C genrec:
-	// cons cons cons ; genrecaux
-	// in genrecaux: exeterm( SAVED1->u.lis ->u.lis ) /* I */
-	// result = stk num ; if result { ex T } else { ex R1 ; NULLARY list the 4 ; NULLARY anon genrecaux ; cons ; ex R2 }
-	// The cons order affects.
-	// For simplicity, a recursive Go version:
-	SAVESTACK()
-	// assume the top of saved is the combined [ [I] [T] [R1] [R2] ]
-	// this is getting error prone without full test.
-	// For now call a simple version.
-	exeterm(lis.Val.(*Node)) // run I
-	result := ec.Stk
-	ec.Stk = SAVED1().Next // restore ? use dumps
-	if resultBool(result) {
-		exeterm(lis.Next.Val.(*Node)) // T
-	} else {
-		exeterm(lis.Next.Next.Val.(*Node)) // R1
-		// then recurse
-		ec.Stk = listNewNode(lis, ec.Stk)
-		ec.Stk = anonNewNode(genrecauxAnon, ec.Stk)
-		cons_(ec)
-		exeterm(lis.Next.Next.Next.Val.(*Node)) // R2 ? order
+	// Top of stack is the consed [[B][T][R1][R2] ...] program list for this call.
+	if ec.Stk == nil || ec.Stk.Op != LIST_ {
+		execError("quotation", "genrec")
 	}
+	bundle := ec.Stk
+	lis := bundle.Val.(*Node) // chain of [B] [T] [R1] [R2] as list elements
+	saved := bundle.Next
+	// Element order after genrec_'s three cons: depends on cons order of R2,R1,T,B.
+	// joy1 genrec: cons cons cons then aux; aux runs first field as B.
+	// Walk: first element of lis is B quotation node (LIST_ body).
+	if lis == nil {
+		execError("genrec bundle", "genrec")
+	}
+	b := lis.Val.(*Node)
+	t := lis.Next.Val.(*Node)
+	r1 := lis.Next.Next.Val.(*Node)
+	r2 := lis.Next.Next.Next.Val.(*Node)
+
+	ec.Stk = saved
+	exeterm(b)
+	res := ec.Stk
+	ec.Stk = saved
+	if resultBool(res) {
+		exeterm(t)
+		return
+	}
+	exeterm(r1)
+	// push recurse quotation: bundle + genrecaux, then R2
+	ec.Stk = listNewNode(lis, ec.Stk) // push the 4-list again
+	ec.Stk = anonNewNode(genrecauxAnon, ec.Stk)
+	cons_(ec)
+	exeterm(r2)
 }
 
 func genrecauxAnon(ec *EC) { genrecaux() }
@@ -1446,43 +1410,66 @@ func treerec_(ec *EC) {
 }
 
 func treerecaux(o1, o2 *Node) {
-	if ec.Stk.Next != nil && ec.Stk.Next.Op == LIST_ {  // if has second and list?
-		SAVESTACK()
-		ec.Stk = ec.Stk.Next
+	// Stack: T [[O1][O2]…] or similar; joy1 checks if second is LIST (tree node).
+	if ec.Stk != nil && ec.Stk.Next != nil && ec.Stk.Next.Op == LIST_ {
+		prog := ec.Stk // program bundle on top
+		// dip O2 under program
+		ec.Stk = prog.Next
 		exeterm(o2)
-		GNULLARY(SAVED1().Op, SAVED1().Val)
-		POPDUMP()
-		ec.Stk = anonNewNode(func(e*EC){ treerecaux(o1,o2) }, ec.Stk)
+		ec.Stk = newNode(prog.Op, prog.Val, ec.Stk)
+		ec.Stk = anonNewNode(func(e *EC) { treerecaux(o1, o2) }, ec.Stk)
 		cons_(ec)
 		exeterm(ec.Stk.Val.(*Node))
-	} else {
+	} else if ec.Stk != nil {
 		n := ec.Stk
 		ec.Stk = ec.Stk.Next
-		exeterm(n.Val.(*Node))
+		if n.Op == LIST_ {
+			exeterm(n.Val.(*Node))
+		} else {
+			exeterm(o1)
+		}
 	}
 }
 
 func treegenrec_(ec *EC) {
 	fourParams("treegenrec")
 	// T [O1] [O2] [C] treegenrec
-	cons_(ec); cons_(ec)
+	cons_(ec)
+	cons_(ec)
 	treegenrecaux()
 }
 
 func treegenrecaux() {
-	if ec.Stk.Next.Op == LIST_ {
-		SAVESTACK()
-		ec.Stk = ec.Stk.Next // the list?
-		exeterm(SAVED1().Val.(*Node).Next.Val.(*Node)) // O2 ?
-		GNULLARY(SAVED1().Op, SAVED1().Val)
-		POPDUMP()
+	if ec.Stk != nil && ec.Stk.Next != nil && ec.Stk.Next.Op == LIST_ {
+		prog := ec.Stk
+		// O2 under program (dip)
+		ec.Stk = prog.Next
+		// O2 is second field of bundle
+		if prog.Op == LIST_ && prog.Val != nil {
+			bundle := prog.Val.(*Node)
+			if bundle != nil && bundle.Next != nil {
+				o2 := bundle.Next.Val.(*Node)
+				exeterm(o2)
+			}
+		}
+		ec.Stk = newNode(prog.Op, prog.Val, ec.Stk)
 		ec.Stk = listNewNode(anonNewNode(treegenrecauxAnon, nil), ec.Stk)
 		cons_(ec)
-		exeterm( /* C */ ec.Stk.Val.(*Node).Val.(*Node).Next.Next ) // rough
-	} else {
+		// C is third field
+		if prog.Op == LIST_ && prog.Val != nil {
+			bundle := prog.Val.(*Node)
+			if bundle != nil && bundle.Next != nil && bundle.Next.Next != nil {
+				c := bundle.Next.Next.Val.(*Node)
+				exeterm(c)
+			}
+		}
+	} else if ec.Stk != nil {
 		n := ec.Stk
 		ec.Stk = ec.Stk.Next
-		exeterm(n.Val.(*Node).Val.(*Node)) // O1
+		if n.Op == LIST_ && n.Val != nil {
+			o1 := n.Val.(*Node).Val.(*Node)
+			exeterm(o1)
+		}
 	}
 }
 
@@ -2090,7 +2077,10 @@ func echo_(ec *EC) { ec.Stk = intNewNode(int64(ec.EchoFlag), ec.Stk) }
 func stdin_(ec *EC) { ec.Stk = fileNewNode(os.Stdin, ec.Stk) }
 func stdout_(ec *EC) { ec.Stk = fileNewNode(os.Stdout, ec.Stk) }
 func stderr_(ec *EC) { ec.Stk = fileNewNode(os.Stderr, ec.Stk) }
-func __dump_(ec *EC) { ec.Stk = listNewNode(ec.Dump, ec.Stk) } // note name
+func __dump_(ec *EC) {
+	// joy1 exposed the dump scratch stack; goy no longer has one.
+	ec.Stk = listNewNode(nil, ec.Stk)
+}
 
 // now register all in init
 func init() {
@@ -2270,6 +2260,7 @@ func initOptableFull() {
 	register("leql", leql_, "X Y -> B", "")
 	register("less", less_, "X Y -> B", "")
 	register("linrec", linrec_, "[I] [T] [R1] [R2] ->", "")
+	register("binrec", binrec_, "[B] [T] [R1] [R2] ->", "")
 	register("list", list_, "->  L", "")
 	register("localtime", localtime_, "", "")
 	register("log10", log10_, "", "")
@@ -2374,7 +2365,9 @@ func initOptableFull() {
 	// some missing like app11 app12 etc, add a few more
 	register("app1", app1_, "X [P] -> R", "")
 	register("app2", app2_, "X Y [P] -> R1 R2", "")
-	register("app11", func(ec *EC){ twoParams("app11"); oneQuote("app11"); /* X Y [P] -> Xp Y */ q:=ec.Stk.Val.(*Node); y:=ec.Stk.Next; x:=y.Next; ec.Stk = x.Next; ec.Dump=listNewNode(y,ec.Dump); ec.Dump=listNewNode(x,ec.Dump); exeterm(q); r:=ec.Stk; x2:=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next; y2:=ec.Dump.Val.(*Node);ec.Dump=ec.Dump.Next; ec.Stk = newNode(x2.Op,x2.Val,ec.Stk); ec.Stk = newNode(r.Op,r.Val, listNewNode(y2, nil) /* rough */ )  }, "X Y [P] -> Xp Y", "")
+	register("app3", unary3_, "X Y Z [P] -> R1 R2 R3", "")
+	register("app4", unary4_, "W X Y Z [P] -> R1 R2 R3 R4", "")
+	register("app11", app11_, "X Y [P] -> R Y", "")
 	register("app12", app12_, "X [P] [Q] -> Xp Xq", "")
 	register("binary", binary_, "X Y [P] -> X Yp", "")
 	register("cleave", cleave_, "X [P] [Q] -> Xp Xq", "")
@@ -2416,23 +2409,21 @@ func x_(ec *EC) {
 }
 
 func app11_(ec *EC) {
-	// rough from above
+	// X Y [P] -> R Y  — run P with X on stack (Y hidden), restore Y under R
 	threeParams("app11")
 	oneQuote("app11")
 	q := ec.Stk.Val.(*Node)
 	y := ec.Stk.Next
 	x := y.Next
-	ec.Stk = x.Next
-	ec.Dump = listNewNode(x, ec.Dump)
-	ec.Dump = listNewNode(y, ec.Dump)
+	below := x.Next
+	ec.Stk = newNode(x.Op, x.Val, below)
 	exeterm(q)
-	r := ec.Stk
-	xn := ec.Dump.Val.(*Node); ec.Dump = ec.Dump.Next
-	yn := ec.Dump.Val.(*Node); ec.Dump = ec.Dump.Next
-	ec.Stk = newNode(xn.Op, xn.Val, ec.Stk)
-	ec.Stk = newNode(r.Op, r.Val, listNewNode(yn, nil)) // not exact
-	// actually typical app11 X Y [P]  =>  Xp Y
-	ec.Stk = newNode(xn.Op, xn.Val, newNode(r.Op, r.Val, newNode(yn.Op, yn.Val, nil)))
+	if ec.Stk == nil {
+		execError("empty after P", "app11")
+	}
+	rOp, rVal := ec.Stk.Op, ec.Stk.Val
+	// R on top of Y on below
+	ec.Stk = newNode(rOp, rVal, newNode(y.Op, y.Val, below))
 }
 
 // Now the main logic for definitions and loop

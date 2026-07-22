@@ -85,13 +85,10 @@ type EC struct {
 	Location      *Entry
 
 	// stacks — Prog/Stk/Conts are real VM state.
-	// Dump is temporary scratch still used by some combinators (SAVESTACK
-	// heritage from joy1); it is not required for GC under Go and is being
-	// phased out in favor of function locals.
-	Prog *Node
-	Stk  *Node
+	// Scratch that joy1 kept on dump* for GC is now Go locals in combinators.
+	Prog  *Node
+	Stk   *Node
 	Conts *Node
-	Dump  *Node
 
 	// for error longjmp equiv, use panic/recover
 }
@@ -280,7 +277,6 @@ func execError(msg, op string) {
 // panic based abort
 func abortExecution() {
 	ec.Conts = nil
-	ec.Dump = nil
 	panic("abort")
 }
 
@@ -437,34 +433,6 @@ func FOURQUOTES(name string) {
 		execError("quotation as fourth parameter", name)
 	}
 }
-
-func SAVESTACK() {
-	ec.Dump = listNewNode(ec.Stk, ec.Dump)
-}
-
-func RESTORESTACK() {
-	ec.Stk = ec.Dump.Val.(*Node)
-	ec.Dump = ec.Dump.Next
-}
-
-func SAVED1() *Node {
-	return ec.Dump.Val.(*Node)
-}
-
-func SAVED2() *Node { return SAVED1().Next }
-
-func SAVED3() *Node { return SAVED2().Next }
-
-func SAVED4() *Node { return SAVED3().Next }
-
-func setSAVED3(stk *Node) {
-	head := ec.Dump.Val.(*Node)
-	if head.Next != nil {
-		head.Next.Next = stk
-	}
-}
-
-func POPDUMP() { ec.Dump = ec.Dump.Next }
 
 func GNULLARY(op Operator, v interface{}) {
 	ec.Stk = newNode(op, v, ec.Stk)
