@@ -1,0 +1,118 @@
+(* modules.joy — DEFINE/LIBRA, HIDE/IN, and MODULE PRIVATE/PUBLIC
+   Scoping and field access for joy1-compatible module mechanism. *)
+
+0 setautoput.
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== DEFINE (LIBRA)" putln.
+(* Top-level DEFINE introduces named programs. LIBRA is a synonym. *)
+DEFINE
+  double == 2 *;
+  triple == 3 *;
+END
+5 double dumpstack.                                   (* [10] *)
+4 triple dumpstack.                                   (* [12] *)
+
+LIBRA
+  twice == dup +;
+END
+7 twice dumpstack.                                    (* [14] *)
+
+"=== HIDE / IN — private names" putln.
+(* Names defined in HIDE … IN … END are visible only inside the block
+   (and to definitions that appear in the IN section). After END they
+   are not in the global environment. *)
+HIDE
+  ten == 10;
+  twenty == 20;
+IN
+  thirty == ten twenty +;
+  fifty == twenty ten + twenty +;
+END
+
+thirty dumpstack.                                     (* [30] *)
+fifty dumpstack.                                      (* [50] *)
+
+(* twenty is private — with undeferror off, joy1 leaves an undefined
+   symbol / empty effect rather than aborting the whole file. *)
+0 setundeferror.
+twenty dumpstack.
+1 setundeferror.
+
+"=== nested HIDE" putln.
+(* Inner HIDE/IN can introduce further private helpers used only by
+   the enclosing IN section. *)
+HIDE
+  un == 1;
+  deux == 2;
+IN
+  two == deux;
+  three == un deux +;
+  HIDE
+    eins == 1;
+    zwei == 2;
+  IN
+    three-de == eins zwei +;
+  END;
+END
+
+two dumpstack.                                        (* [2] *)
+three dumpstack.                                      (* [3] *)
+three-de dumpstack.                                   (* [3] *)
+
+"=== MODULE PRIVATE / PUBLIC" putln.
+(* MODULE name … END creates a module value. PRIVATE fields are not
+   accessible as name.field; PUBLIC fields are. Field syntax is
+   module . field (period is a token, not a decimal). *)
+MODULE m1
+  PRIVATE
+    a == "a";
+    b == "b"
+  PUBLIC
+    ab == a b concat;
+    ba == b a concat;
+    abba == ab ba concat
+  END
+
+m1.ab dumpstack.                                      (* ["ab"] *)
+m1.ba dumpstack.                                      (* ["ba"] *)
+m1.abba dumpstack.                                    (* ["abba"] *)
+
+"=== MODULE nested HIDE in PUBLIC" putln.
+(* PUBLIC may contain nested HIDE/IN to hide helpers while exporting
+   derived fields. *)
+MODULE m2
+  PRIVATE
+    a == "A";
+    b == "B"
+  PUBLIC
+    ab == a b concat;
+    HIDE
+      c == "C";
+      d == "D"
+    IN
+      cd == c d concat;
+      abc == a b concat c concat
+    END;
+    bcd == b cd concat
+  END
+
+m2.ab dumpstack.                                      (* ["AB"] *)
+m2.cd dumpstack.                                      (* ["CD"] *)
+m2.abc dumpstack.                                     (* ["ABC"] *)
+m2.bcd dumpstack.                                     (* ["BCD"] *)
+
+"=== private field rejected" putln.
+(* Accessing a PRIVATE field is a parse-time module error. *)
+MODULE mp
+  PRIVATE
+    hid == 99
+  PUBLIC
+    vis == hid succ
+  END
+
+mp.vis dumpstack.                                     (* [100] *)
+mp.hid dumpstack.                                     (* error: no such field *)
+
+"=== still running after field error" putln.
+42 dumpstack.                                         (* [42] *)

@@ -75,6 +75,7 @@ Status legend used below:
 | `system.joy` | 12 | ✅ | abort, argc/argv, clock, getenv, time ops, system, quit (last); gc skipped |
 | `typepreds.joy` | 5 | ✅ | integer/char/logical/set/string/list/leaf/user/float/file/null/small |
 | `while.joy` | 1 | ✅ | while (also covered in `control.joy`) |
+| `modules.joy` | 7 | ✅ | DEFINE/LIBRA, HIDE/IN, MODULE PRIVATE/PUBLIC, nested HIDE, field errors |
 
 ---
 
