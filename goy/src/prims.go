@@ -195,21 +195,22 @@ func swapd_(ec *EC) {
 	POP(p)
 }
 
-func rollup_(ec *EC) { /* X Y Z -> Z X Y */ 
+func rollup_(ec *EC) {
+	// X Y Z -> Z X Y  (Y on top). joy1: GTERNARY(Z); GNULLARY(X); GNULLARY(Y)
 	threeParams("rollup")
 	Z := ec.Stk
 	Y := Z.Next
 	X := Y.Next
-	rest := Z.Next.Next.Next
-	Z.Next = X
-	X.Next = Y
-	Y.Next = rest
-	ec.Stk = Z
+	rest := X.Next
+	Y.Next = X
+	X.Next = Z
+	Z.Next = rest
+	ec.Stk = Y
 }
 
 func rolldown_(ec *EC) {
+	// X Y Z -> Y Z X  (X on top)
 	threeParams("rolldown")
-	// X Y Z -> Y Z X
 	Z := ec.Stk
 	Y := Z.Next
 	X := Y.Next
@@ -221,8 +222,8 @@ func rolldown_(ec *EC) {
 }
 
 func rotate_(ec *EC) {
+	// X Y Z -> Z Y X  (X on top)
 	threeParams("rotate")
-	// X Y Z -> Z Y X   (top becomes X)
 	Z := ec.Stk
 	Y := Z.Next
 	X := Y.Next
@@ -2082,7 +2083,16 @@ func symtabmax_(ec *EC) { ec.Stk = intNewNode(1000000, ec.Stk) } // dynamic in G
 func symtabindex_(ec *EC) { ec.Stk = intNewNode(int64(ec.SymTabIndex), ec.Stk) }
 func memorymax_(ec *EC) { ec.Stk = intNewNode(MEMORYMAX, ec.Stk) }
 func memoryindex_(ec *EC) { ec.Stk = intNewNode(0, ec.Stk) /* no mem in go */ }
-func conts_(ec *EC) { ec.Stk = listNewNode(ec.Conts, ec.Stk) }
+func conts_(ec *EC) {
+	// joy1: LIST_NEWNODE(LIST_NEWNODE(conts->u.lis->next, conts->next), stk)
+	// At top level that yields [[]], which is non-null. Match that when Conts is unset.
+	if ec.Conts == nil {
+		empty := &Node{Op: LIST_, Val: (*Node)(nil)}
+		ec.Stk = listNewNode(empty, ec.Stk)
+		return
+	}
+	ec.Stk = listNewNode(ec.Conts, ec.Stk)
+}
 func autoput_(ec *EC) { ec.Stk = intNewNode(int64(ec.AutoPut), ec.Stk) }
 func undeferror_(ec *EC) { ec.Stk = intNewNode(int64(ec.UndefError), ec.Stk) }
 func echo_(ec *EC) { ec.Stk = intNewNode(int64(ec.EchoFlag), ec.Stk) }
@@ -2345,6 +2355,7 @@ func initOptableFull() {
 	register("system", system_, "S ->", "")
 	register("tailrec", tailrec_, "[I] [T] [R1] ->", "")
 	register("take", take_, "A I -> A1", "")
+	register("drop", drop_, "A I -> A1", "")
 	register("tan", tan_, "", "")
 	register("tanh", tanh_, "", "")
 	register("ternary", ternary_, "X Y Z [P] -> X Y Zp", "")
@@ -2437,23 +2448,34 @@ func app11_(ec *EC) {
 
 
 
-// stubs for d variants using dip like
+// *d variants == [op] dip  (joy1 DIPPED macro: save top, pop, op, restore top)
 func rollupd_(ec *EC) {
+	// X Y Z W -> Z X Y W
 	fourParams("rollupd")
-	// W X Y Z  ->  Z X Y W   where Z=TOS
-	Z := ec.Stk
-	Y := Z.Next
-	X := Y.Next
-	W := X.Next
-	rest := W.Next
-	Z.Next = X
-	X.Next = Y
-	Y.Next = W
-	W.Next = rest
-	ec.Stk = Z
+	SAVESTACK()
+	ec.Stk = ec.Stk.Next
+	rollup_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	ec.Dump = ec.Dump.Next
 }
-func rolldownd_(ec *EC) { fourParams("rolldownd"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rolldown_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
-func rotated_(ec *EC) { fourParams("rotated"); SAVESTACK(); p:=&ec.Stk; POP(p); p=&ec.Stk; POP(p); p=&ec.Stk; POP(p); rotate_(ec); RESTORESTACK(); p=&ec.Dump; POP(p) }
+func rolldownd_(ec *EC) {
+	// X Y Z W -> Y Z X W
+	fourParams("rolldownd")
+	SAVESTACK()
+	ec.Stk = ec.Stk.Next
+	rolldown_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	ec.Dump = ec.Dump.Next
+}
+func rotated_(ec *EC) {
+	// X Y Z W -> Z Y X W
+	fourParams("rotated")
+	SAVESTACK()
+	ec.Stk = ec.Stk.Next
+	rotate_(ec)
+	GNULLARY(SAVED1().Op, SAVED1().Val)
+	ec.Dump = ec.Dump.Next
+}
 
 // stubs for missing ops to make build succeed
 func filter_(ec *EC) { twoParams("filter"); oneQuote("filter"); ec.Stk = ec.Stk.Next.Next }
