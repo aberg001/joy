@@ -1803,7 +1803,9 @@ func get_(ec *EC) {
 
 func put_(ec *EC) {
 	oneParam("put")
+	// joy1: writefactor(stk, stdout); printf(" ")
 	writefactor(ec.Stk, os.Stdout)
+	fmt.Print(" ")
 	ec.Stk = ec.Stk.Next
 }
 
