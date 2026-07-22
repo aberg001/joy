@@ -419,7 +419,9 @@ func getch() {
 			getch()
 			return
 		}
-		ec.Scanner.LinBuf = line + " " // space to help
+		// joy1 linbuf does not store the EOLN character
+		line = strings.TrimRight(line, "\r\n")
+		ec.Scanner.LinBuf = line + " " // trailing space helps endofbuffer
 		ec.Scanner.LineLength = len(ec.Scanner.LinBuf)
 		ec.Scanner.CurrentCol = 0
 		if ec.EchoFlag > 0 {

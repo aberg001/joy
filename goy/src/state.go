@@ -285,8 +285,29 @@ func fail() {
 }
 
 func error_(msg string) {
-	fmt.Printf("error: %s\n", msg)
-	// in real, use scanner to show position
+	// joy1 scan.c error(): putline(); spaces to column-2; "^\n\t%s\n"
+	line := ec.Scanner.LinBuf
+	fmt.Print(line)
+	if len(line) == 0 || line[len(line)-1] != '\n' {
+		fmt.Print("\n")
+	}
+	col := ec.Scanner.CurrentCol - 2
+	if col < 0 {
+		col = 0
+	}
+	for i := 0; i < col && i < len(line); i++ {
+		ch := line[i]
+		if ch == '\n' {
+			break
+		}
+		if ch <= ' ' {
+			fmt.Printf("%c", ch)
+		} else {
+			fmt.Print(" ")
+		}
+	}
+	fmt.Printf("^\n\t%s\n", msg)
+	ec.Scanner.ErrorCount++
 	abortExecution()
 }
 
@@ -352,10 +373,10 @@ func exeterm(n *Node) {
 			} else if ent.Body != nil {
 				exeterm(ent.Body)
 			} else if ec.UndefError != 0 {
-				execError("defined symbol", ent.Name)
-			} else {
-				ec.Stk = usrNewNode(ent, ec.Stk)
+				// joy1: "definition needed for <name>"
+				execError("definition", ent.Name)
 			}
+			// undeferror==0 and no body: no-op (do not push the symbol)
 		case ANON_FUNCT_:
 			f := n.Val.(func(*EC))
 			f(ec)
@@ -489,6 +510,21 @@ func writefactor(n *Node, w io.Writer) {
 		fmt.Fprint(w, "[")
 		writeterm(n.Val.(*Node), w)
 		fmt.Fprint(w, "]")
+	case SET_:
+		// joy1 prints {0 1 2 …} for members present in the bitset
+		fmt.Fprint(w, "{")
+		first := true
+		bits := n.Val.(int64)
+		for i := 0; i < SETSIZE; i++ {
+			if bits&(1<<uint(i)) != 0 {
+				if !first {
+					fmt.Fprint(w, " ")
+				}
+				fmt.Fprintf(w, "%d", i)
+				first = false
+			}
+		}
+		fmt.Fprint(w, "}")
 	case USR_:
 		e := n.Val.(*Entry)
 		fmt.Fprint(w, e.Name)

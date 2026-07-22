@@ -18,7 +18,7 @@ LIBRA
 END
 7 twice dumpstack.                                    (* [14] *)
 
-"=== HIDE / IN — private names" putln.
+"=== HIDE / IN - private names" putln.
 (* Names defined in HIDE … IN … END are visible only inside the block
    (and to definitions that appear in the IN section). After END they
    are not in the global environment. *)
