@@ -1147,25 +1147,23 @@ func binrecaux(b, t, r1, r2 *Node) {
 }
 
 func tailrec_(ec *EC) {
+	// [P] [T] [R1] tailrec — if P then T else R1 and repeat (joy1 uses goto, not recursion)
 	threeParams("tailrec")
 	THREEQUOTES("tailrec")
 	r1 := ec.Stk.Val.(*Node)
 	t := ec.Stk.Next.Val.(*Node)
 	i := ec.Stk.Next.Next.Val.(*Node)
 	ec.Stk = ec.Stk.Next.Next.Next
-	tailrecaux(i, t, r1)
-}
-
-func tailrecaux(i, t, r1 *Node) {
-	saved := ec.Stk
-	exeterm(i)
-	res := ec.Stk
-	ec.Stk = saved
-	if res != nil && res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
-		exeterm(t)
-	} else {
-		exeterm(r1)
-		tailrecaux(i, t, r1)
+	for {
+		saved := ec.Stk
+		exeterm(i) // P (non-destructive of data stack)
+		res := ec.Stk
+		ec.Stk = saved
+		if res != nil && res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
+			exeterm(t) // T
+			return
+		}
+		exeterm(r1) // R1, then loop
 	}
 }
 
