@@ -1086,6 +1086,9 @@ func fold_(ec *EC) {
 }
 
 func linrec_(ec *EC) {
+	// [P] [T] [R1] [R2] linrec
+	// Linear recursion: if P then T else R1; linrec; R2
+	// Equivalent to: (R1 × n); T; (R2 × n) where n is how many times P was false.
 	fourParams("linrec")
 	FOURQUOTES("linrec")
 	r2 := ec.Stk.Val.(*Node)
@@ -1093,20 +1096,21 @@ func linrec_(ec *EC) {
 	t := ec.Stk.Next.Next.Val.(*Node)
 	i := ec.Stk.Next.Next.Next.Val.(*Node)
 	ec.Stk = ec.Stk.Next.Next.Next.Next
-	linrecaux(i, t, r1, r2)
-}
-
-func linrecaux(i, t, r1, r2 *Node) {
-	saved := ec.Stk
-	exeterm(i)
-	res := ec.Stk
-	ec.Stk = saved
-	if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
-		exeterm(t)
-	} else {
-		exeterm(r1)
-		linrecaux(i, t, r1, r2)
-		exeterm(r2)
+	n := 0
+	for {
+		saved := ec.Stk
+		exeterm(i) // P (non-destructive)
+		res := ec.Stk
+		ec.Stk = saved
+		if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
+			exeterm(t) // T
+			break
+		}
+		exeterm(r1) // R1
+		n++
+	}
+	for ; n > 0; n-- {
+		exeterm(r2) // R2 once per R1, innermost first
 	}
 }
 
