@@ -189,7 +189,25 @@ func setNewNode(u int64, r *Node) *Node      { return newNode(SET_, u, r) }
 func strNewNode(u string, r *Node) *Node     { return newNode(STRING_, u, r) }
 func listNewNode(u *Node, r *Node) *Node     { return newNode(LIST_, u, r) }
 func floatNewNode(u float64, r *Node) *Node  { return newNode(FLOAT_, u, r) }
-func fileNewNode(u interface{}, r *Node) *Node { return newNode(FILE_, u, r) } // use *os.File or something
+// JoyFile wraps *os.File with C-like sticky eof/error flags for feof/ferror.
+type JoyFile struct {
+	F    *os.File
+	Name string // "stdin", "stdout", "stderr", path, or ""
+	EOF  bool
+	Err  bool
+}
+
+func fileNewNode(u *JoyFile, r *Node) *Node { return newNode(FILE_, u, r) }
+
+func asJoyFile(n *Node) *JoyFile {
+	if n == nil || n.Op != FILE_ {
+		return nil
+	}
+	if jf, ok := n.Val.(*JoyFile); ok {
+		return jf
+	}
+	return nil
+}
 
 // Macros translated to funcs
 func oneParam(ec *EC, name string) {
@@ -314,7 +332,15 @@ func endOfBuffer(ec *EC) bool {
 }
 
 func putLine(ec *EC) {
-	fmt.Printf("%s", ec.Scanner.LinBuf)
+	// joy1 putline: optional line number / tab, then linbuf + newline.
+	// Scanner keeps a trailing space in LinBuf (joy1 does too) — print as-is.
+	if ec.EchoFlag > 2 {
+		fmt.Printf("%4d", ec.Scanner.LineNumber)
+	}
+	if ec.EchoFlag > 1 {
+		fmt.Print("\t")
+	}
+	fmt.Printf("%s\n", ec.Scanner.LinBuf)
 }
 
 func reverseList(n *Node) *Node {
@@ -507,7 +533,11 @@ func b2i(b bool) int64 { if b {return 1}; return 0 }
 func writefactor(n *Node, w io.Writer) {
 	switch n.Op {
 	case BOOLEAN_:
-		if n.Val.(int64) != 0 { fmt.Fprint(w, "true") } else { fmt.Fprint(w, "false") }
+		if n.Val.(int64) != 0 {
+			fmt.Fprint(w, "true")
+		} else {
+			fmt.Fprint(w, "false")
+		}
 	case INTEGER_:
 		fmt.Fprintf(w, "%d", n.Val.(int64))
 	case CHAR_:
@@ -518,9 +548,11 @@ func writefactor(n *Node, w io.Writer) {
 			fmt.Fprintf(w, "'%c", c)
 		}
 	case STRING_:
-		fmt.Fprintf(w, "%q", n.Val.(string))
+		// joy1: "\"%s\"" — raw contents, including embedded newlines
+		fmt.Fprintf(w, "\"%s\"", n.Val.(string))
 	case FLOAT_:
-		fmt.Fprintf(w, "%g", n.Val.(float64))
+		// Match joy1's short %g-style printing (≈6 significant digits).
+		fmt.Fprintf(w, "%.6g", n.Val.(float64))
 	case LIST_:
 		fmt.Fprint(w, "[")
 		writeterm(n.Val.(*Node), w)
@@ -541,8 +573,18 @@ func writefactor(n *Node, w io.Writer) {
 		}
 		fmt.Fprint(w, "}")
 	case USR_:
-		e := n.Val.(*Entry)
-		fmt.Fprint(w, e.Name)
+		fmt.Fprint(w, n.Val.(*Entry).Name)
+	case ANON_FUNCT_:
+		fmt.Fprint(w, nameOfProc(n.Val.(func(*EC))))
+	case FILE_:
+		jf := asJoyFile(n)
+		if jf == nil || jf.F == nil {
+			fmt.Fprint(w, "file:NULL")
+		} else if jf.Name != "" {
+			fmt.Fprintf(w, "file:%s", jf.Name)
+		} else {
+			fmt.Fprintf(w, "file:%s", jf.F.Name())
+		}
 	default:
 		fmt.Fprintf(w, "<%v>", n.Op)
 	}
@@ -561,33 +603,42 @@ func quit() {
 	os.Exit(0)
 }
 
+// opername returns the optable name for a type/operator index.
+// Type tags BOOLEAN_..FILE_ line up with the first optable entries
+// (" truth value type", " character type", ...).
 func opername(o int) string {
+	if o >= 0 && o < len(optable) && optable[o].name != "" {
+		return optable[o].name
+	}
+	return "?"
+}
+
+// procNames maps fmt.Sprintf("%p", proc) -> primitive name (filled after optable init).
+// First registration wins so aliases like mul for * do not overwrite the primary name.
+var procNames map[string]string
+
+func initProcNames() {
+	procNames = make(map[string]string, len(optable))
 	for _, e := range optable {
-		if e.proc != nil && /* rough */ strings.HasPrefix(e.name, " ") == false {
-			// not good match
+		if e.proc == nil {
+			continue
+		}
+		k := fmt.Sprintf("%p", e.proc)
+		if _, exists := procNames[k]; !exists {
+			procNames[k] = e.name
 		}
 	}
-	// better: keep a map from proc to name? or since index based?
-	// original uses index in optable as the op value? Wait no, for primitives the Op is the index?
-	// Important: in original, for builtin the node op = the index in optable !
-	// See: the BOOLEAN_ =4 , but the false is at position say 13 in table.
-	// The type tags are small, the actual "false" 's proc is stored, but when pushing false_ it is BOOLEAN_ type with val 0.
-	// But for operators like dup the node for code has op = index of "dup" in optable array.
-	// Look back.
-	// In getsym for ATOM, it looks up, if < firstlibra then it's builtin, GUNARY( LOC2INT(location) , bucket)
-	// So the Operator for builtin is the index in symtab which is the index in optable.
-	// That's why "THESE MUST BE DEFINED IN THE ORDER OF THEIR VALUES"
-	// So Operator for 'dup' is its position in optable, say 30 or whatever.
-	// The low numbers 0-11 are special for data types.
-	// In our Go, we used const iota for data, but for builtins we will assign Operator = the index in optable.
-	// So we need to adjust: when creating anon or usr we use the table index as Op for builtins?
-	// To simplify, for execution we use the Val for proc always for builtins.
-	// Since we have the proc in Val for ANON_FUNCT, and for USR we lookup.
-	// For code lists, when reading ATOM that is builtin, we can store ANON_FUNCT with the proc in Val.
-	// That works, and avoids needing exact indices.
-	// Good, our earlier readFactor does: if location has Proc, use anonNewNode( proc )
-	// Yes, in my earlier sketch: ec.Stk = anonNewNode(ec.Location.Proc , ...)
-	// Perfect, no need for op numbers for exec.
+}
+
+func nameOfProc(f func(*EC)) string {
+	if f == nil {
+		return "?"
+	}
+	if procNames != nil {
+		if nm, ok := procNames[fmt.Sprintf("%p", f)]; ok {
+			return nm
+		}
+	}
 	return "?"
 }
 

@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -29,7 +30,15 @@ func main() {
 		args = args[1:]
 	}
 	ec.Argc = len(args)
-	ec.Argv = args
+	// Store absolute paths when possible so argv matches joy1 / recorded goldens.
+	ec.Argv = make([]string, len(args))
+	for i, a := range args {
+		if abs, err := filepath.Abs(a); err == nil {
+			ec.Argv[i] = abs
+		} else {
+			ec.Argv[i] = a
+		}
+	}
 	if len(args) > 0 {
 		f, err := os.Open(args[0])
 		if err != nil {

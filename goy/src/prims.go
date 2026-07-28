@@ -1,13 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"fmt"
+	"io"
 	"math"
 	"os"
+	"os/exec"
 	"strconv"
 	"strings"
-	"bufio"
-	"math/rand"
 	"time"
 )
 
@@ -520,13 +521,24 @@ func clock_(ec *EC) {
 	ec.Stk = intNewNode(time.Now().UnixNano()/1e7, ec.Stk) // hundredths ?
 }
 
+// Park–Miller MINSTD (joy1 / classic C: seed = seed*16807 % 2147483647)
+var joyRandSeed int64 = 1
+
 func rand_(ec *EC) {
-	ec.Stk = intNewNode(int64(rand.Int31()), ec.Stk)
+	joyRandSeed = (joyRandSeed * 16807) % 2147483647
+	if joyRandSeed <= 0 {
+		joyRandSeed += 2147483647
+	}
+	ec.Stk = intNewNode(joyRandSeed, ec.Stk)
 }
 
 func srand_(ec *EC) {
-	oneParam(ec, "srand"); checkInteger(ec, "srand")
-	rand.Seed(ec.Stk.Val.(int64))
+	oneParam(ec, "srand")
+	checkInteger(ec, "srand")
+	joyRandSeed = ec.Stk.Val.(int64)
+	if joyRandSeed <= 0 {
+		joyRandSeed = 1
+	}
 	ec.Stk = ec.Stk.Next
 }
 
@@ -814,27 +826,43 @@ func of_(ec *EC) {
 func index_(ec *EC) { /* alias? */ at_(ec) } // sometimes
 
 func opcase_(ec *EC) {
-	// complicated, for type dispatch
+	// X [[T1 B1] [T2 B2] ... [D]] opcase -> X [Bi or D]
+	// Matches on TYPE of X against the type of each branch's first factor.
+	// Non-default: push rest of branch as a list. Default (last): push whole body as list.
+	// Does not execute the body (unlike case).
 	twoParams(ec, "opcase")
 	oneQuote(ec, "opcase")
-	// [ [B] [I] [S] [etc] ]  X  opcase   applies the matching
-	// for simplicity implement basic
-	lis := ec.Stk.Val.(*Node) // the cases list
+	lis := ec.Stk.Val.(*Node)
 	X := ec.Stk.Next
-	ec.Stk = X.Next
-	// find matching type
-	typ := X.Op
-	for p := lis; p != nil; p = p.Next {
-		if p.Op != LIST_ { continue }
-		caseL := p.Val.(*Node)
-		if caseL == nil { continue }
-		if caseL.Op == typ || (caseL.Op == INTEGER_ && (typ == CHAR_ || typ == BOOLEAN_)) { // loose
-			// exec the rest of case
-			exeterm(ec, caseL.Next)
-			return
-		}
+	if lis == nil {
+		execError(ec, "non-empty list", "opcase")
 	}
-	// default? or error
+	n := lis
+	for n.Next != nil {
+		if n.Op == LIST_ && n.Val != nil {
+			first := n.Val.(*Node)
+			if first != nil && first.Op == X.Op {
+				break
+			}
+		}
+		n = n.Next
+	}
+	if n.Op != LIST_ {
+		execError(ec, "list", "opcase")
+	}
+	body := n.Val.(*Node)
+	var selected *Node
+	if n.Next != nil {
+		// match: rest of branch after the type sample
+		if body != nil {
+			selected = body.Next
+		}
+	} else {
+		// default: whole body
+		selected = body
+	}
+	// replace the cases list; leave X underneath
+	ec.Stk = listNewNode(selected, X)
 }
 
 func ifte_(ec *EC) {
@@ -887,12 +915,13 @@ func ifset_(ec *EC) { iftype(SET_, ec) }
 func iffile_(ec *EC) { iftype(FILE_, ec) }
 
 func iftype(typ Operator, ec *EC) {
+	// joy1: X [T] [E] — leave X on the stack, then execute T or E
 	twoParams(ec, "iftype")
 	twoQuotes(ec, "iftype")
 	F := ec.Stk.Val.(*Node)
 	T := ec.Stk.Next.Val.(*Node)
 	X := ec.Stk.Next.Next
-	ec.Stk = X.Next
+	ec.Stk = X // keep X; drop the two quotes only
 	if X.Op == typ {
 		exeterm(ec, T)
 	} else {
@@ -1260,17 +1289,15 @@ func app2_(ec *EC) {
 }
 
 func app12_(ec *EC) {
-	// X Y Z [P] -> R1 R2  — like unary2 on Y Z, discard X
-	// combinators2: 5 3 4 [succ] app12 => [5 4] (succ 3 and succ 4; 5 discarded)
-	fourParams(ec, "app12")
+	// X Y1 Y2 [P] app12 -> R1 R2
+	// joy1: unary2 then delete X under the two results.
+	threeParams(ec, "app12")
 	oneQuote(ec, "app12")
-	q := ec.Stk.Val.(*Node)
-	z := ec.Stk.Next
-	y := z.Next
-	x := y.Next
-	below := x.Next
-	_ = x
-	applyUnaryN(ec, q, below, y, z)
+	unary2_(ec)
+	// stack: R2 R1 X ...  — drop X
+	if ec.Stk != nil && ec.Stk.Next != nil && ec.Stk.Next.Next != nil {
+		ec.Stk.Next.Next = ec.Stk.Next.Next.Next
+	}
 }
 
 func construct_(ec *EC) {
@@ -1320,14 +1347,31 @@ func unary_(ec *EC) {
 }
 
 func unary2_(ec *EC) {
-	// X1 X2 [P] -> R1 R2  — P applied to each Xi independently
+	// Y Z [P] -> Y' Z'   (and works under an extra X for app12)
+	// joy1: run P with Y on top of whatever is under Y; save top;
+	// run P with Z over (under Y); save top; results over (under Y).
 	threeParams(ec, "unary2")
 	oneQuote(ec, "unary2")
 	q := ec.Stk.Val.(*Node)
-	x2 := ec.Stk.Next
-	x1 := x2.Next
-	below := x1.Next
-	applyUnaryN(ec, q, below, x1, x2)
+	z := ec.Stk.Next
+	y := z.Next
+	underY := y.Next
+	// P(Y) with full stack under Y
+	ec.Stk = newNode(y.Op, y.Val, underY)
+	exeterm(ec, q)
+	if ec.Stk == nil {
+		execError(ec, "value to push", "unary2")
+	}
+	r1op, r1val := ec.Stk.Op, ec.Stk.Val
+	// P(Z) over underY (same under-stack Y had)
+	ec.Stk = newNode(z.Op, z.Val, underY)
+	exeterm(ec, q)
+	if ec.Stk == nil {
+		execError(ec, "value to push", "unary2")
+	}
+	r2op, r2val := ec.Stk.Op, ec.Stk.Val
+	// Z' on top, Y' under, then underY
+	ec.Stk = newNode(r2op, r2val, newNode(r1op, r1val, underY))
 }
 
 func unary3_(ec *EC) {
@@ -1763,26 +1807,39 @@ func condnestrecaux(ec *EC, cases *Node) {
 }
 
 func case_(ec *EC) {
+	// X [[V body...] ... [default...]] case -> ...
+	// Match on VALUE of X against first factor of each non-default branch.
+	// Match: consume X, execute rest of branch.
+	// Default (last branch): leave X, execute whole default as a program.
 	twoParams(ec, "case")
 	oneQuote(ec, "case")
-	// [ [V1] [P1] [V2] [P2] ... [D] ]  X case
-	// simplistic impl
 	cases := ec.Stk.Val.(*Node)
 	x := ec.Stk.Next
-	ec.Stk = x.Next
-	for p := cases; p != nil; p = p.Next {
-		if p.Op != LIST_ { continue }
-		c := p.Val.(*Node)
-		if c == nil { continue }
-		if c.Next == nil {
-			// default
-			exeterm(ec, c)
-			return
+	if cases == nil {
+		execError(ec, "non-empty list", "case")
+	}
+	n := cases
+	for n.Next != nil {
+		if n.Op == LIST_ && n.Val != nil {
+			first := n.Val.(*Node)
+			if first != nil && equalNodes(first, x) {
+				break
+			}
 		}
-		// compare val
-		if equalNodes(c, x) {  // if first of case == x
-			exeterm(ec, c.Next)
-			return
+		n = n.Next
+	}
+	if n.Next != nil {
+		// match: drop X and cases; run body after the value
+		ec.Stk = x.Next
+		body := n.Val.(*Node)
+		if body != nil {
+			exeterm(ec, body.Next)
+		}
+	} else {
+		// default: drop only cases; leave X; run whole default body
+		ec.Stk = x
+		if n.Op == LIST_ {
+			exeterm(ec, n.Val.(*Node))
 		}
 	}
 }
@@ -2115,33 +2172,345 @@ func abortexecution_(ec *EC) {
 }
 
 
-// more file ops stubbed for completeness
-func fopen_(ec *EC) { twoParams(ec, "fopen"); execError(ec, "file not fully","fopen") }
-func fclose_(ec *EC){ oneParam(ec, "fclose"); execError(ec, "file not fully","fclose") }
-func fremove_(ec *EC){ execError(ec, "file not fully","fremove") }
-func frename_(ec *EC){ execError(ec, "file not fully","frename") }
-func fput_(ec *EC){ execError(ec, "file not fully","fput") }
-func fputch_(ec *EC){ execError(ec, "file not fully","fputch") }
-func fputchars_(ec *EC){ execError(ec, "file not fully","fputchars") }
-func fwrite_(ec *EC){ execError(ec, "file not fully","fwrite") }
-func fread_(ec *EC){ execError(ec, "file not fully","fread") }
-func fseek_(ec *EC){ execError(ec, "file not fully","fseek") }
-func ftell_(ec *EC){ execError(ec, "file not fully","ftell") }
-func fgets_(ec *EC){ execError(ec, "file not fully","fgets") }
-func fgetch_(ec *EC){ getch_(ec) /* reuse? */ }
-func feof_(ec *EC){ oneParam(ec, "feof"); ec.Stk = boolNewNode(0, ec.Stk.Next) /* stub */ }
-func ferror_(ec *EC){ oneParam(ec, "ferror"); ec.Stk = boolNewNode(0, ec.Stk.Next) }
-func fflush_(ec *EC){ /*noop*/ ec.Stk=ec.Stk.Next }
+// --- file I/O (joy1-compatible) ---
+
+func requireFile(ec *EC, name string) *JoyFile {
+	oneParam(ec, name)
+	jf := asJoyFile(ec.Stk)
+	if jf == nil || jf.F == nil {
+		execError(ec, "file", name)
+	}
+	return jf
+}
+
+func fopen_(ec *EC) {
+	// path mode fopen -> FILE
+	twoParams(ec, "fopen")
+	if ec.Stk.Op != STRING_ {
+		execError(ec, "string", "fopen")
+	}
+	if ec.Stk.Next.Op != STRING_ {
+		execError(ec, "string", "fopen")
+	}
+	mode := ec.Stk.Val.(string)
+	path := ec.Stk.Next.Val.(string)
+	var flag int
+	switch mode {
+	case "r":
+		flag = os.O_RDONLY
+	case "w":
+		flag = os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	case "a":
+		flag = os.O_WRONLY | os.O_CREATE | os.O_APPEND
+	case "r+":
+		flag = os.O_RDWR
+	case "w+":
+		flag = os.O_RDWR | os.O_CREATE | os.O_TRUNC
+	case "a+":
+		flag = os.O_RDWR | os.O_CREATE | os.O_APPEND
+	default:
+		// allow raw modes loosely
+		flag = os.O_RDWR | os.O_CREATE
+	}
+	f, err := os.OpenFile(path, flag, 0644)
+	var jf *JoyFile
+	if err != nil {
+		jf = &JoyFile{F: nil, Name: "", Err: true}
+	} else {
+		jf = &JoyFile{F: f, Name: path}
+	}
+	ec.Stk = fileNewNode(jf, ec.Stk.Next.Next)
+}
+
+func fclose_(ec *EC) {
+	oneParam(ec, "fclose")
+	jf := asJoyFile(ec.Stk)
+	if jf == nil {
+		execError(ec, "file", "fclose")
+	}
+	if jf.F != nil {
+		_ = jf.F.Close()
+		jf.F = nil
+	}
+	ec.Stk = ec.Stk.Next
+}
+
+func fremove_(ec *EC) {
+	oneParam(ec, "fremove")
+	checkString(ec, "fremove")
+	path := ec.Stk.Val.(string)
+	err := os.Remove(path)
+	ec.Stk = boolNewNode(b2i(err == nil), ec.Stk.Next)
+}
+
+func frename_(ec *EC) {
+	// old new frename -> bool
+	twoParams(ec, "frename")
+	if ec.Stk.Op != STRING_ || ec.Stk.Next.Op != STRING_ {
+		execError(ec, "two strings", "frename")
+	}
+	newp := ec.Stk.Val.(string)
+	oldp := ec.Stk.Next.Val.(string)
+	err := os.Rename(oldp, newp)
+	ec.Stk = boolNewNode(b2i(err == nil), ec.Stk.Next.Next)
+}
+
+func fput_(ec *EC) {
+	// FILE X fput -> FILE   (write factor + space)
+	twoParams(ec, "fput")
+	jf := asJoyFile(ec.Stk.Next)
+	if jf == nil || jf.F == nil {
+		execError(ec, "file", "fput")
+	}
+	writefactor(ec.Stk, jf.F)
+	fmt.Fprint(jf.F, " ")
+	ec.Stk = ec.Stk.Next // pop X, leave FILE
+}
+
+func fputch_(ec *EC) {
+	// FILE N fputch -> FILE
+	twoParams(ec, "fputch")
+	if ec.Stk.Op != INTEGER_ && ec.Stk.Op != CHAR_ && ec.Stk.Op != BOOLEAN_ {
+		execError(ec, "integer", "fputch")
+	}
+	ch := byte(getNumeric(ec.Stk))
+	ec.Stk = ec.Stk.Next
+	jf := requireFile(ec, "fputch")
+	_, err := jf.F.Write([]byte{ch})
+	if err != nil {
+		jf.Err = true
+	}
+}
+
+func fputchars_(ec *EC) {
+	// FILE "s" fputchars -> FILE
+	twoParams(ec, "fputchars")
+	if ec.Stk.Op != STRING_ {
+		execError(ec, "string", "fputchars")
+	}
+	s := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	jf := asJoyFile(ec.Stk)
+	if jf == nil || jf.F == nil {
+		execError(ec, "file", "fputchars")
+	}
+	_, err := jf.F.WriteString(s)
+	if err != nil {
+		jf.Err = true
+	}
+}
+
+func fputstring_(ec *EC) { fputchars_(ec) } // alias
+
+func fwrite_(ec *EC) {
+	// FILE [bytes] fwrite -> FILE
+	twoParams(ec, "fwrite")
+	if ec.Stk.Op != LIST_ {
+		execError(ec, "list", "fwrite")
+	}
+	var buf []byte
+	for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
+		if p.Op != INTEGER_ && p.Op != CHAR_ {
+			execError(ec, "numeric list", "fwrite")
+		}
+		buf = append(buf, byte(getNumeric(p)))
+	}
+	ec.Stk = ec.Stk.Next
+	jf := requireFile(ec, "fwrite")
+	_, err := jf.F.Write(buf)
+	if err != nil {
+		jf.Err = true
+	}
+}
+
+func fread_(ec *EC) {
+	// FILE n fread -> [bytes]   (replaces FILE)
+	twoParams(ec, "fread")
+	checkInteger(ec, "fread")
+	count := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	jf := requireFile(ec, "fread")
+	buf := make([]byte, count)
+	n, err := jf.F.Read(buf)
+	if err == io.EOF {
+		jf.EOF = true
+	} else if err != nil {
+		jf.Err = true
+	}
+	// build list in order [b0 b1 ...]; joy1 builds reverse then list
+	var lis *Node
+	for i := n - 1; i >= 0; i-- {
+		lis = intNewNode(int64(buf[i]), lis)
+	}
+	ec.Stk = listNewNode(lis, ec.Stk.Next)
+}
+
+func fseek_(ec *EC) {
+	// FILE pos whence fseek -> FILE bool
+	// joy1 pushes !!fseek so success (C 0) yields false.
+	threeParams(ec, "fseek")
+	checkInteger(ec, "fseek")
+	whence := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	INTEGER2(ec, "fseek")
+	pos := ec.Stk.Val.(int64)
+	ec.Stk = ec.Stk.Next
+	jf := requireFile(ec, "fseek")
+	var w int
+	switch whence {
+	case 0:
+		w = io.SeekStart
+	case 1:
+		w = io.SeekCurrent
+	case 2:
+		w = io.SeekEnd
+	default:
+		w = io.SeekStart
+	}
+	_, err := jf.F.Seek(pos, w)
+	if err == nil {
+		jf.EOF = false
+	}
+	// true if failed (matches !!fseek)
+	ec.Stk = boolNewNode(b2i(err != nil), ec.Stk)
+}
+
+func ftell_(ec *EC) {
+	// FILE ftell -> FILE I
+	jf := requireFile(ec, "ftell")
+	off, err := jf.F.Seek(0, io.SeekCurrent)
+	if err != nil {
+		jf.Err = true
+		off = -1
+	}
+	ec.Stk = intNewNode(off, ec.Stk)
+}
+
+func fgets_(ec *EC) {
+	// FILE fgets -> FILE "line"   (NULLARY — file stays under string)
+	jf := requireFile(ec, "fgets")
+	var b strings.Builder
+	buf := make([]byte, 1)
+	got := false
+	for {
+		n, err := jf.F.Read(buf)
+		if n > 0 {
+			got = true
+			b.WriteByte(buf[0])
+			if buf[0] == '\n' {
+				break
+			}
+		}
+		if err == io.EOF {
+			jf.EOF = true
+			break
+		}
+		if err != nil {
+			jf.Err = true
+			break
+		}
+	}
+	s := b.String()
+	if !got && jf.EOF {
+		s = ""
+	}
+	ec.Stk = strNewNode(s, ec.Stk)
+}
+
+func fgetch_(ec *EC) {
+	// FILE fgetch -> FILE C
+	jf := requireFile(ec, "fgetch")
+	var buf [1]byte
+	n, err := jf.F.Read(buf[:])
+	var ch int64
+	if n > 0 {
+		ch = int64(buf[0])
+	}
+	if err == io.EOF {
+		jf.EOF = true
+	} else if err != nil {
+		jf.Err = true
+	}
+	ec.Stk = charNewNode(ch, ec.Stk)
+}
+
+func feof_(ec *EC) {
+	// FILE feof -> FILE bool  (NULLARY)
+	jf := requireFile(ec, "feof")
+	ec.Stk = boolNewNode(b2i(jf.EOF), ec.Stk)
+}
+
+func ferror_(ec *EC) {
+	// FILE ferror -> FILE bool
+	jf := requireFile(ec, "ferror")
+	ec.Stk = boolNewNode(b2i(jf.Err), ec.Stk)
+}
+
+func fflush_(ec *EC) {
+	// FILE fflush -> FILE
+	jf := requireFile(ec, "fflush")
+	_ = jf.F.Sync()
+}
 
 func format_(ec *EC) {
-	// I [fmt] format or something
-	twoParams(ec, "format")
-	execError(ec, "format not impl", "format")
+	// N C width prec format -> S   (C one of d i o x X)
+	fourParams(ec, "format")
+	checkInteger(ec, "format")
+	prec := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	INTEGER2(ec, "format")
+	width := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != CHAR_ {
+		execError(ec, "character", "format")
+	}
+	spec := rune(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	NUMERICTYPE(ec, "format")
+	num := getNumeric(ec.Stk)
+	var verb string
+	switch spec {
+	case 'd', 'i':
+		verb = "d"
+	case 'o':
+		verb = "o"
+	case 'x':
+		verb = "x"
+	case 'X':
+		verb = "X"
+	default:
+		execError(ec, "one of: d i o x X", "format")
+	}
+	// C: sprintf("%*.*ld" with last letter = spec) — Go's width/prec match.
+	s := fmt.Sprintf("%*.*"+verb, width, prec, num)
+	ec.Stk = strNewNode(s, ec.Stk.Next)
 }
 
 func formatf_(ec *EC) {
-	twoParams(ec, "formatf")
-	execError(ec, "formatf not impl", "formatf")
+	// F C width prec formatf -> S   (C one of e E f g G)
+	fourParams(ec, "formatf")
+	checkInteger(ec, "formatf")
+	prec := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	INTEGER2(ec, "formatf")
+	width := int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	if ec.Stk.Op != CHAR_ {
+		execError(ec, "character", "formatf")
+	}
+	spec := rune(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+	FLOAT(ec, "formatf")
+	f := toFloat(ec.Stk)
+	var verb string
+	switch spec {
+	case 'e', 'E', 'f', 'g', 'G':
+		verb = string(spec)
+	default:
+		execError(ec, "one of: e E f g G", "formatf")
+	}
+	s := fmt.Sprintf("%*.*"+verb, width, prec, f)
+	ec.Stk = strNewNode(s, ec.Stk.Next)
 }
 
 func strtol_(ec *EC) {
@@ -2170,10 +2539,127 @@ func strtod_(ec *EC) {
 	ec.Stk = floatNewNode(f, ec.Stk.Next)
 }
 
-func strftime_(ec *EC) { execError(ec, "time format not impl","strftime") }
-func localtime_(ec *EC){ execError(ec, "time not impl","localtime") }
-func gmtime_(ec *EC){ execError(ec, "time not impl","gmtime") }
-func mktime_(ec *EC){ execError(ec, "time not impl","mktime") }
+// unmktimeList builds joy time-struct list from a time.Time:
+// [year mon mday hour min sec isdst yday wday]  (wday: Sun=7, Mon=1..Sat=6; yday 0-based)
+func unmktimeList(t time.Time, isdst bool) *Node {
+	wday := int64(t.Weekday()) // Sunday=0
+	if wday == 0 {
+		wday = 7
+	}
+	yday := int64(t.YearDay() - 1) // C tm_yday is 0-based
+	// build list front-to-back by consing in reverse order
+	var lis *Node
+	lis = intNewNode(wday, lis)
+	lis = intNewNode(yday, lis)
+	lis = boolNewNode(b2i(isdst), lis)
+	lis = intNewNode(int64(t.Second()), lis)
+	lis = intNewNode(int64(t.Minute()), lis)
+	lis = intNewNode(int64(t.Hour()), lis)
+	lis = intNewNode(int64(t.Day()), lis)
+	lis = intNewNode(int64(t.Month()), lis)
+	lis = intNewNode(int64(t.Year()), lis)
+	return lis
+}
+
+func decodeTimeList(lis *Node) time.Time {
+	// defaults zero; fill from list fields in joy order
+	year, mon, mday := 1900, 1, 1
+	hour, min, sec := 0, 0, 0
+	p := lis
+	if p != nil && p.Op == INTEGER_ {
+		year = int(p.Val.(int64))
+		p = p.Next
+	}
+	if p != nil && p.Op == INTEGER_ {
+		mon = int(p.Val.(int64))
+		p = p.Next
+	}
+	if p != nil && p.Op == INTEGER_ {
+		mday = int(p.Val.(int64))
+		p = p.Next
+	}
+	if p != nil && p.Op == INTEGER_ {
+		hour = int(p.Val.(int64))
+		p = p.Next
+	}
+	if p != nil && p.Op == INTEGER_ {
+		min = int(p.Val.(int64))
+		p = p.Next
+	}
+	if p != nil && p.Op == INTEGER_ {
+		sec = int(p.Val.(int64))
+		p = p.Next
+	}
+	// isdst, yday, wday ignored by mktime-equivalent Date
+	return time.Date(year, time.Month(mon), mday, hour, min, sec, 0, time.Local)
+}
+
+func localIsDST(t time.Time) bool {
+	// Go has no Time.IsDST; compare offset to the standard (non-DST) offset for the year.
+	jan := time.Date(t.Year(), 1, 1, 12, 0, 0, 0, t.Location())
+	jul := time.Date(t.Year(), 7, 1, 12, 0, 0, 0, t.Location())
+	_, janOff := jan.Zone()
+	_, julOff := jul.Zone()
+	_, off := t.Zone()
+	std := janOff
+	if julOff < janOff {
+		std = julOff // southern hemisphere: standard is the smaller offset
+	}
+	// northern: standard is winter (jan) offset
+	if janOff <= julOff {
+		std = janOff
+	}
+	return off != std
+}
+
+func localtime_(ec *EC) {
+	oneParam(ec, "localtime")
+	checkInteger(ec, "localtime")
+	sec := ec.Stk.Val.(int64)
+	t := time.Unix(sec, 0).Local()
+	ec.Stk = listNewNode(unmktimeList(t, localIsDST(t)), ec.Stk.Next)
+}
+
+func gmtime_(ec *EC) {
+	oneParam(ec, "gmtime")
+	checkInteger(ec, "gmtime")
+	sec := ec.Stk.Val.(int64)
+	t := time.Unix(sec, 0).UTC()
+	ec.Stk = listNewNode(unmktimeList(t, false), ec.Stk.Next)
+}
+
+func mktime_(ec *EC) {
+	oneParam(ec, "mktime")
+	checkList(ec, "mktime")
+	lis := ec.Stk.Val.(*Node)
+	t := decodeTimeList(lis)
+	ec.Stk = intNewNode(t.Unix(), ec.Stk.Next)
+}
+
+func strftime_(ec *EC) {
+	// [time-struct] S strftime -> S'
+	twoParams(ec, "strftime")
+	checkString(ec, "strftime")
+	fmtStr := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	checkList(ec, "strftime")
+	t := decodeTimeList(ec.Stk.Val.(*Node))
+	// Map a few POSIX conversion specs used in tests / common code
+	repl := []struct{ from, layout string }{
+		{"%Y", "2006"},
+		{"%m", "01"},
+		{"%d", "02"},
+		{"%H", "15"},
+		{"%M", "04"},
+		{"%S", "05"},
+		{"%y", "06"},
+	}
+	out := fmtStr
+	for _, r := range repl {
+		out = strings.ReplaceAll(out, r.from, t.Format(r.layout))
+	}
+	ec.Stk = strNewNode(out, ec.Stk.Next)
+}
 
 // float more
 func exp_(ec *EC){ oneParam(ec, "exp"); FLOAT(ec, "exp"); ec.Stk = floatNewNode(math.Exp(toFloat(ec.Stk)), ec.Stk.Next) }
@@ -2194,7 +2680,16 @@ func trunc_(ec *EC) {
 	FLOAT(ec, "trunc")
 	ec.Stk = intNewNode(int64(math.Trunc(toFloat(ec.Stk))), ec.Stk.Next)
 }
-func modf_(ec *EC){ oneParam(ec, "modf"); FLOAT(ec, "modf"); f:=toFloat(ec.Stk); _, frac := math.Modf(f); ec.Stk = floatNewNode(frac, ec.Stk.Next) }
+func modf_(ec *EC) {
+	// F -> G H  (G fractional, H integer-as-float on top)
+	oneParam(ec, "modf")
+	FLOAT(ec, "modf")
+	f := toFloat(ec.Stk)
+	integ, frac := math.Modf(f)
+	// joy1: UNARY frac, then NULLARY integer part
+	ec.Stk = floatNewNode(frac, ec.Stk.Next)
+	ec.Stk = floatNewNode(integ, ec.Stk)
+}
 func frexp_(ec *EC){ oneParam(ec, "frexp"); FLOAT(ec, "frexp"); f:=toFloat(ec.Stk); frac, exp := math.Frexp(f); ec.Stk = intNewNode(int64(exp), floatNewNode(frac, ec.Stk.Next)) }
 func ldexp_(ec *EC){ twoParams(ec, "ldexp"); FLOAT(ec, "ldexp"); INTEGER2(ec, "ldexp"); frac:=toFloat(ec.Stk.Next); exp:=int(ec.Stk.Val.(int64)); ec.Stk = floatNewNode(math.Ldexp(frac, exp), ec.Stk.Next.Next) }
 
@@ -2225,15 +2720,18 @@ func min_(ec *EC) {
 
 // symbol table etc
 func name_(ec *EC) {
+	// name: sym -> "sym"  (USR name, ANON/builtin name, or type label for literals)
 	oneParam(ec, "name")
-	if ec.Stk.Op == USR_ {
-		e := ec.Stk.Val.(*Entry)
-		ec.Stk = strNewNode(e.Name, ec.Stk.Next)
-	} else {
-		// find in optable
-		nm := opername(int(ec.Stk.Op))
-		ec.Stk = strNewNode(nm, ec.Stk.Next)
+	var nm string
+	switch ec.Stk.Op {
+	case USR_:
+		nm = ec.Stk.Val.(*Entry).Name
+	case ANON_FUNCT_:
+		nm = nameOfProc(ec.Stk.Val.(func(*EC)))
+	default:
+		nm = opername(int(ec.Stk.Op))
 	}
+	ec.Stk = strNewNode(nm, ec.Stk.Next)
 }
 
 func intern_(ec *EC) {
@@ -2251,7 +2749,7 @@ func intern_(ec *EC) {
 func body_(ec *EC) {
 	oneParam(ec, "body")
 	if ec.Stk.Op != USR_ {
-		execError(ec, "user defined","body")
+		execError(ec, "user defined", "body")
 	}
 	e := ec.Stk.Val.(*Entry)
 	ec.Stk = listNewNode(e.Body, ec.Stk.Next)
@@ -2277,13 +2775,48 @@ func setecho_(ec *EC) {
 }
 
 func help_(ec *EC) {
-	// simplistic
-	fmt.Println("Use 'help' or 'manual' etc. See lib for more.")
-	// original has h_help1_ etc
+	// joy1 help1_: list all symbol names whose first char != '_'
+	helpList(ec, false)
 }
 
-func help1_(ec *EC) { /* */ }
-func h_help1_(ec *EC) { help1_(ec) }
+func help1_(ec *EC) { helpList(ec, false) }
+func h_help1_(ec *EC) { helpList(ec, true) } // names that start with '_'
+
+func helpList(ec *EC, underscoreOnly bool) {
+	// joy1: walk symtab from end to start, print names with name[0] REL '_'.
+	// We also skip re-registrations of the same name so the first definition
+	// (closest to joy1's single optable entry) is the one that appears,
+	// and print in reverse of that first-seen order.
+	seen := make(map[string]bool)
+	var names []string
+	for i := 1; i < len(ec.SymTab); i++ {
+		e := ec.SymTab[i]
+		if e == nil || e.Name == "" {
+			continue
+		}
+		isUnder := e.Name[0] == '_'
+		if underscoreOnly != isUnder {
+			continue
+		}
+		if seen[e.Name] {
+			continue
+		}
+		seen[e.Name] = true
+		names = append(names, e.Name)
+	}
+	column := 0
+	for i := len(names) - 1; i >= 0; i-- {
+		nm := names[i]
+		nameLen := len(nm) + 1
+		if column+nameLen > 72 {
+			fmt.Println()
+			column = 0
+		}
+		fmt.Printf("%s ", nm)
+		column += nameLen
+	}
+	fmt.Println()
+}
 
 func manual_list_(ec *EC) {
 	// build list of manuals
@@ -2313,20 +2846,47 @@ func html_manual_(ec *EC) { plain_manual_(ec) /* stub */ }
 func latex_manual_(ec *EC) { plain_manual_(ec) }
 
 func helpdetail_(ec *EC) {
+	// [S1 S2 ..] helpdetail  — print brief help for each symbol
+	// joy1: USR_ prints body; otherwise optable[op] (type tag index!),
+	// so a string factor shows the " string type" entry, not a name lookup.
 	oneParam(ec, "HELP")
 	checkList(ec, "HELP")
+	fmt.Println()
 	for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
 		if p.Op == USR_ {
 			e := p.Val.(*Entry)
 			fmt.Printf("%s  ==\n    ", e.Name)
 			writeterm(e.Body, os.Stdout)
 			fmt.Println()
+		} else if p.Op == ANON_FUNCT_ {
+			// goy stores builtins as ANON_FUNCT_; resolve by proc name
+			printHelpdetailName(nameOfProc(p.Val.(func(*EC))))
 		} else {
-			// find by ? since we don't store index, skip detailed
-			fmt.Printf("%v\n", p.Op)
+			// joy1: optable[(int)n->op]
+			printHelpdetailOp(int(p.Op))
 		}
+		fmt.Println()
 	}
 	ec.Stk = ec.Stk.Next
+}
+
+func printHelpdetailName(nm string) {
+	for _, o := range optable {
+		if o.name == nm {
+			fmt.Printf("%s        :   %s.\n%s\n", o.name, o.messg1, o.messg2)
+			return
+		}
+	}
+	fmt.Printf("%s\n", nm)
+}
+
+func printHelpdetailOp(op int) {
+	if op >= 0 && op < len(optable) {
+		o := optable[op]
+		fmt.Printf("%s        :   %s.\n%s\n", o.name, o.messg1, o.messg2)
+		return
+	}
+	fmt.Printf("?\n")
 }
 
 func symtabmax_(ec *EC) { ec.Stk = intNewNode(1000000, ec.Stk) } // dynamic in Go (no fixed SYMTABMAX)
@@ -2346,9 +2906,15 @@ func conts_(ec *EC) {
 func autoput_(ec *EC) { ec.Stk = intNewNode(int64(ec.AutoPut), ec.Stk) }
 func undeferror_(ec *EC) { ec.Stk = intNewNode(int64(ec.UndefError), ec.Stk) }
 func echo_(ec *EC) { ec.Stk = intNewNode(int64(ec.EchoFlag), ec.Stk) }
-func stdin_(ec *EC) { ec.Stk = fileNewNode(os.Stdin, ec.Stk) }
-func stdout_(ec *EC) { ec.Stk = fileNewNode(os.Stdout, ec.Stk) }
-func stderr_(ec *EC) { ec.Stk = fileNewNode(os.Stderr, ec.Stk) }
+func stdin_(ec *EC) {
+	ec.Stk = fileNewNode(&JoyFile{F: os.Stdin, Name: "stdin"}, ec.Stk)
+}
+func stdout_(ec *EC) {
+	ec.Stk = fileNewNode(&JoyFile{F: os.Stdout, Name: "stdout"}, ec.Stk)
+}
+func stderr_(ec *EC) {
+	ec.Stk = fileNewNode(&JoyFile{F: os.Stderr, Name: "stderr"}, ec.Stk)
+}
 func __dump_(ec *EC) {
 	// joy1 exposed the dump scratch stack; goy no longer has one.
 	ec.Stk = listNewNode(nil, ec.Stk)
@@ -2357,7 +2923,7 @@ func __dump_(ec *EC) {
 // now register all in init
 func init() {
 	initOptableFull()
-	rand.Seed(time.Now().UnixNano())
+	initProcNames()
 }
 
 func initOptableFull() {
@@ -2370,14 +2936,22 @@ func initOptableFull() {
 	register("__COPIED", dummy, "->", "gc")
 	register("__USR", dummy, "usg", "user")
 	register("__ANON_FUNCT", dummy, "->", "anon")
-	register(" truth value type", dummy, "->  B", "logical type")
-	register(" character type", dummy, "->  C", "char type")
-	register(" integer type", dummy, "->  I", "int type")
-	register(" set type", dummy, "->  {...}", "set type")
-	register(" string type", dummy, "->  \"...\" ", "string type")
-	register(" list type", dummy, "->  [...]", "list type")
-	register(" float type", dummy, "->  F", "float type")
-	register(" file type", dummy, "->  FILE:", "file type")
+	register(" truth value type", dummy, "->  B",
+		"The type of truth values false and true.")
+	register(" character type", dummy, "->  C",
+		"The type of characters.")
+	register(" integer type", dummy, "->  I",
+		"The type of negative, zero or positive integers.")
+	register(" set type", dummy, "->  {...}",
+		"The type of sets of small non-negative integers.")
+	register(" string type", dummy, "->  \"...\" ",
+		"The type of strings of characters. Literals are written inside double quotes.\nExamples: \"\"  \"A\"  \"hello world\" \"123\".\nUnix style escapes are accepted.")
+	register(" list type", dummy, "->  [...]",
+		"The type of lists of values of any type (including lists),\nor of expressions consisting of operators that eventually reduce to values.")
+	register(" float type", dummy, "->  F",
+		"The type of floating-point numbers.")
+	register(" file type", dummy, "->  FILE:",
+		"The type of references to open I/O streams.")
 
 	register("false", false_, "->  false", "Pushes false")
 	register("true", true_, "->  true", "Pushes true")
@@ -2483,7 +3057,8 @@ func initOptableFull() {
 	register("formatf", formatf_, "", "")
 	register("fput", fput_, "S X -> S", "")
 	register("fputch", fputch_, "S C -> S", "")
-	register("fputchars", fputchars_, "S X -> S", "")
+	register("fputchars", fputchars_, "S \"abc..\" -> S", "The string abc.. is written to the current position of stream S.")
+	register("fputstring", fputchars_, "S \"abc..\" -> S", "alias of fputchars")
 	register("fread", fread_, "S I -> S S", "")
 	register("fremove", fremove_, "S -> S B", "")
 	register("frename", frename_, "S1 S2 -> S B", "")
@@ -2511,7 +3086,7 @@ func initOptableFull() {
 	register("has", has_, "A X -> B", "")
 	register("compare", compare_, "X Y -> I", "")
 	register("help", help_, "->", "")
-	register("helpdetail", helpdetail_, "[ S1 .. ] ->", "")
+	register("helpdetail", helpdetail_, "[ S1  S2  .. ]", "Gives brief help on each symbol S in the list.")
 	register("i", i_, " [P] -> ...", "")
 	register("id", id_, "", "")
 	register("ifchar", ifchar_, "X [T] [E] ->", "")
@@ -2683,19 +3258,13 @@ func x_(ec *EC) {
 }
 
 func app11_(ec *EC) {
-	// X Y [P] -> R  — run P with Y only; discard X (and keep only top of P)
+	// X Y [P] -> R  — joy1: app1 then drop one item under the top result
 	threeParams(ec, "app11")
 	oneQuote(ec, "app11")
-	q := ec.Stk.Val.(*Node)
-	y := ec.Stk.Next
-	x := y.Next
-	below := x.Next
-	ec.Stk = newNode(y.Op, y.Val, below)
-	exeterm(ec, q)
-	if ec.Stk == nil {
-		execError(ec, "empty after P", "app11")
+	app1_(ec)
+	if ec.Stk != nil && ec.Stk.Next != nil {
+		ec.Stk.Next = ec.Stk.Next.Next
 	}
-	ec.Stk = newNode(ec.Stk.Op, ec.Stk.Val, below)
 }
 
 // Now the main logic for definitions and loop
@@ -2764,7 +3333,11 @@ func filter_(ec *EC) {
 func getenv_(ec *EC) {
 	oneParam(ec, "getenv")
 	checkString(ec, "getenv")
-	val := os.Getenv(ec.Stk.Val.(string))
+	val, ok := os.LookupEnv(ec.Stk.Val.(string))
+	if !ok {
+		// joy1 pushes getenv's NULL as the string "(null)" when printed / stored
+		val = "(null)"
+	}
 	ec.Stk = strNewNode(val, ec.Stk.Next)
 }
 func setautoput_(ec *EC) { oneParam(ec, "setautoput"); checkInteger(ec, "setautoput"); ec.AutoPut = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
@@ -2841,5 +3414,16 @@ func step_(ec *EC) {
 		execError(ec, "aggregate needed", "step")
 	}
 }
-func system_(ec *EC) { oneParam(ec, "system"); checkString(ec, "system"); fmt.Println("system:", ec.Stk.Val); ec.Stk = ec.Stk.Next }
+func system_(ec *EC) {
+	// "command" system ->  (runs shell command; no result pushed)
+	oneParam(ec, "system")
+	checkString(ec, "system")
+	cmd := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	c := exec.Command("sh", "-c", cmd)
+	c.Stdin = os.Stdin
+	c.Stdout = os.Stdout
+	c.Stderr = os.Stderr
+	_ = c.Run()
+}
 
