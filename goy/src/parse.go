@@ -12,7 +12,7 @@ import (
 // lookup and symbol table.
 // Globals use native map (simpler, no manual tiny hashtable).
 // Display linked lists retained for correct shadowing in HIDE/MODULE/PRIVATE.
-func enterglobal() {
+func enterglobal(ec *EC) {
 	e := &Entry{Name: ec.ID}
 	ec.SymTab = append(ec.SymTab, e)
 	ec.Globals[ec.ID] = e
@@ -20,7 +20,7 @@ func enterglobal() {
 	ec.SymTabIndex = len(ec.SymTab)
 }
 
-func lookup() {
+func lookup(ec *EC) {
 	for i := ec.DisplayLookup; i > 0; i-- {
 		ec.Location = ec.Display[i]
 		for ec.Location != nil && ec.Location.Name != ec.ID {
@@ -34,10 +34,10 @@ func lookup() {
 		ec.Location = e
 		return
 	}
-	enterglobal()
+	enterglobal(ec)
 }
 
-func enteratom() {
+func enteratom(ec *EC) {
 	if ec.DisplayEnter > 0 {
 		e := &Entry{Name: ec.ID}
 		ec.SymTab = append(ec.SymTab, e)
@@ -46,19 +46,19 @@ func enteratom() {
 		ec.Display[ec.DisplayEnter] = e
 		ec.Location = e
 	} else {
-		lookup()
+		lookup(ec)
 	}
 }
 
 // readterm and readfactor for parsing Joy code into list of nodes
-func readFactor() {
+func readFactor(ec *EC) {
 	switch ec.Sym {
 	case LBRACK_:
 		{
-			getsym()
-			readTerm()
+			getsym(ec)
+			readTerm(ec)
 			if ec.Sym != RBRACK {
-				error_("']' expected")
+				error_(ec, "']' expected")
 			}
 			// after readTerm, stk is a LIST_ node , sym still RBRACK (no consume)
 			// the readTerm's caller will handle
@@ -66,18 +66,18 @@ func readFactor() {
 		}
 	case LBRACE_:
 		// set
-		getsym()
+		getsym(ec)
 		var s int64 = 0
 		for ec.Sym != RBRACE {
 			if ec.Sym != INTEGER_ && ec.Sym != CHAR_ && ec.Sym != BOOLEAN_ {
-				error_("member must be small numeric")
+				error_(ec, "member must be small numeric")
 			}
 			bit := ec.Num
 			if bit < 0 || bit >= SETSIZE {
-				error_("small numeric expected in set")
+				error_(ec, "small numeric expected in set")
 			}
 			s |= (1 << bit)
-			getsym()
+			getsym(ec)
 		}
 		ec.Stk = setNewNode(s, ec.Stk)
 		// do not consume RBRACE here, like C; caller of readTerm will see it
@@ -90,7 +90,7 @@ func readFactor() {
 		ec.Stk = floatNewNode(ec.Dbl, ec.Stk)
 		return
 	case STRING_:
-		ec.Stk = strNewNode(stringFromSym(), ec.Stk)
+		ec.Stk = strNewNode(stringFromSym(ec), ec.Stk)
 		return
 	case CHAR_:
 		ec.Stk = charNewNode(ec.Num, ec.Stk)
@@ -99,23 +99,23 @@ func readFactor() {
 		ec.Stk = boolNewNode(ec.Num, ec.Stk)
 		return
 	case ATOM:
-		lookup()
+		lookup(ec)
 		for ec.Location.IsModule {
 			modFields := ec.Location.ModuleFields
-			getsym()
+			getsym(ec)
 			if ec.Sym != PERIOD {
-				error_("period '.' expected after module name")
+				error_(ec, "period '.' expected after module name")
 			}
-			getsym()
+			getsym(ec)
 			if ec.Sym != ATOM {
-				error_("atom expected as module field")
+				error_(ec, "atom expected as module field")
 			}
 			p := modFields
 			for p != nil && p.Name != ec.ID {
 				p = p.Next
 			}
 			if p == nil {
-				error_("no such field in module")
+				error_(ec, "no such field in module")
 			}
 			ec.Location = p
 		}
@@ -126,19 +126,19 @@ func readFactor() {
 		}
 		return
 	default:
-		error_("factor expected")
+		error_(ec, "factor expected")
 	}
 }
 
-func stringFromSym() string {
+func stringFromSym(ec *EC) string {
 	// in getsym for string, we set ? for simplicity in Go scanner we'll set ec.ID or something
 	return ec.ID // we'll adjust scanner to set proper
 }
 
-func readTerm() {
+func readTerm(ec *EC) {
 	ec.Stk = listNewNode(nil, ec.Stk) // dummy list node , lis will point to program list
 	if ec.Sym <= ATOM {
-		readFactor()
+		readFactor(ec)
 		// the just pushed factor is now top, set the dummy's lis to it
 		dummy := ec.Stk.Next
 		dummy.Val = ec.Stk // lis = the factor node
@@ -149,40 +149,40 @@ func readTerm() {
 		}
 		// local tail pointer while building the program list (not EC.Dump)
 		last, _ := ec.Stk.Val.(*Node)
-		getsym()
+		getsym(ec)
 		for ec.Sym <= ATOM {
-			readFactor()
+			readFactor(ec)
 			// append the new factor to the build list
 			last.Next = ec.Stk
 			ec.Stk = ec.Stk.Next
 			last.Next.Next = nil
 			last = last.Next
-			getsym()
+			getsym(ec)
 		}
 	}
 }
 
 // getsym - the lexer, complex, ported
-func getsym() {
+func getsym(ec *EC) {
 	for {
 		for ec.Ch <= ' ' {
-			getch()
+			getch(ec)
 		}
 		switch ec.Ch {
 		case '(':
-			getch()
+			getch(ec)
 			if ec.Ch == '*' {
-				getch()
+				getch(ec)
 				for {
 					for ec.Ch != '*' {
-						getch()
+						getch(ec)
 					}
-					getch()
+					getch(ec)
 					if ec.Ch == ')' {
 						break
 					}
 				}
-				getch()
+				getch(ec)
 				continue // Start again
 			}
 			ec.Sym = LPAREN_
@@ -190,72 +190,72 @@ func getsym() {
 		case '#':
 			// comment to end of line
 			for ec.Ch != '\n' && ec.Ch != 0 {
-				getch()
+				getch(ec)
 			}
 			continue
 		case ')':
 			ec.Sym = RPAREN
-			getch()
+			getch(ec)
 			return
 		case '[':
 			ec.Sym = LBRACK_
-			getch()
+			getch(ec)
 			return
 		case ']':
 			ec.Sym = RBRACK
-			getch()
+			getch(ec)
 			return
 		case '{':
 			ec.Sym = LBRACE_
-			getch()
+			getch(ec)
 			return
 		case '}':
 			ec.Sym = RBRACE
-			getch()
+			getch(ec)
 			return
 		case '.':
 			ec.Sym = PERIOD
-			getch()
+			getch(ec)
 			return
 		case ';':
 			ec.Sym = SEMICOL
-			getch()
+			getch(ec)
 			return
 		case '\'':
-			getch()
+			getch(ec)
 			if ec.Ch == '\\' {
-				ec.Ch = specialChar()
+				ec.Ch = specialChar(ec)
 			}
 			ec.Num = int64(ec.Ch)
 			ec.Sym = CHAR_
-			getch()
+			getch(ec)
 			return
 		case '"':
 			var b strings.Builder
-			getch()
-			for ec.Ch != '"' && !endOfBuffer() {
+			getch(ec)
+			for ec.Ch != '"' && !endOfBuffer(ec) {
 				if ec.Ch == '\\' {
-					ec.Ch = specialChar()
+					ec.Ch = specialChar(ec)
 				}
 				b.WriteRune(ec.Ch)
-				getch()
+				getch(ec)
 			}
-			getch()
+			getch(ec)
 			ec.ID = b.String()
 			ec.Sym = STRING_
 			return
 		case '-', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9':
 			// number or -
-			if ec.Ch == '-' && !isDigitPeek() {
-				parseAtom()
+			if ec.Ch == '-' && !isDigitPeek(ec) {
+				parseAtom(ec)
 				return
 			}
 			var numstr strings.Builder
 			numstr.WriteRune(ec.Ch)
-			getch()
+			getch(ec)
 			for isNumCont(ec.Ch) {
 				numstr.WriteRune(ec.Ch)
-				getch()
+				getch(ec)
 			}
 			s := numstr.String()
 			if strings.ContainsAny(s, ".eE") {
@@ -269,19 +269,19 @@ func getsym() {
 			}
 			return
 		default:
-			parseAtom()
+			parseAtom(ec)
 			return
 		}
 	}
 }
 
-func parseAtom() {
+func parseAtom(ec *EC) {
 	var id strings.Builder
 	for {
 		if id.Len() < ALEN-1 {
 			id.WriteRune(ec.Ch)
 		}
-		getch()
+		getch(ec)
 		if !(isAlphaNum(ec.Ch) || ec.Ch == '=' || ec.Ch == '_' || ec.Ch == '-') {
 			break
 		}
@@ -340,7 +340,7 @@ func isAlphaNum(r rune) bool {
 	return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9')
 }
 
-func isDigitPeek() bool {
+func isDigitPeek(ec *EC) bool {
 	if ec.Scanner.CurrentCol < ec.Scanner.LineLength {
 		c := ec.Scanner.LinBuf[ec.Scanner.CurrentCol]
 		return c >= '0' && c <= '9'
@@ -352,8 +352,8 @@ func isNumCont(r rune) bool {
 	return (r >= '0' && r <= '9') || r == '+' || r == '-' || r == 'e' || r == 'E' || r == '.'
 }
 
-func specialChar() rune {
-	getch()
+func specialChar(ec *EC) rune {
+	getch(ec)
 	switch ec.Ch {
 	case 'n':
 		return '\n'
@@ -372,10 +372,10 @@ func specialChar() rune {
 	default:
 		if ec.Ch >= '0' && ec.Ch <= '9' {
 			n := int(ec.Ch - '0')
-			getch()
+			getch(ec)
 			if ec.Ch >= '0' && ec.Ch <= '9' {
 				n = n*10 + int(ec.Ch-'0')
-				getch()
+				getch(ec)
 			}
 			if ec.Ch >= '0' && ec.Ch <= '9' {
 				n = n*10 + int(ec.Ch-'0')
@@ -386,7 +386,7 @@ func specialChar() rune {
 	}
 }
 
-func getch() {
+func getch(ec *EC) {
 	if ec.Scanner.CurrentCol >= ec.Scanner.LineLength {
 		// read new line
 		ec.Scanner.LineNumber++
@@ -416,7 +416,7 @@ func getch() {
 			ec.Scanner.CurrentCol = ec.Scanner.InCol[ec.Scanner.ILevel]
 			ec.Scanner.LineLength = ec.Scanner.InLen[ec.Scanner.ILevel]
 			ec.Scanner.LineNumber = ec.Scanner.InLine[ec.Scanner.ILevel]
-			getch()
+			getch(ec)
 			return
 		}
 		// joy1 linbuf does not store the EOLN character
@@ -425,14 +425,14 @@ func getch() {
 		ec.Scanner.LineLength = len(ec.Scanner.LinBuf)
 		ec.Scanner.CurrentCol = 0
 		if ec.EchoFlag > 0 {
-			putLine()
+			putLine(ec)
 		}
 		if len(ec.Scanner.LinBuf) > 0 && ec.Scanner.LinBuf[0] == SHELLESCAPE {
 			// shell
 			cmd := strings.TrimSpace(ec.Scanner.LinBuf[1:])
 			// simplistic, ignore or os/exec but skip for now
 			fmt.Println("shell:", cmd)
-			getch()
+			getch(ec)
 			return
 		}
 	}
@@ -444,14 +444,14 @@ func getch() {
 	}
 }
 
-func doInclude(filnam string) {
+func doInclude(ec *EC, filnam string) {
 	f, err := openIncludeFile(filnam)
 	if err != nil {
-		execError("valid file name", "include")
+		execError(ec, "valid file name", "include")
 		return
 	}
 	if ec.Scanner.ILevel+1 >= INPSTACKMAX {
-		execError("fewer include files", "include")
+		execError(ec, "fewer include files", "include")
 	}
 	// save current scanner buffer state before switching to new file
 	ec.Scanner.InBuf[ec.Scanner.ILevel] = ec.Scanner.LinBuf
@@ -467,7 +467,7 @@ func doInclude(filnam string) {
 	ec.Scanner.LineLength = 0
 }
 
-func inilinebuffer() {
+func inilinebuffer(ec *EC) {
 	ec.Scanner.ILevel = 0
 	ec.Scanner.InFile[0] = bufio.NewReader(ec.Scanner.SrcFile)
 	ec.Scanner.LineReader = ec.Scanner.InFile[0]
@@ -475,7 +475,7 @@ func inilinebuffer() {
 	ec.Scanner.LineLength = 0
 }
 
-func initSymbolTable() {
+func initSymbolTable(ec *EC) {
 	ec.SymTab = []*Entry{{Name: "__sentinel0"}}
 	ec.SymTabIndex = 1
 	// Globals already made in newEC; clear any prior for safety on re-init
@@ -496,13 +496,13 @@ func initSymbolTable() {
 	ec.SymTabIndex = len(ec.SymTab)
 }
 
-func definition() {
+func definition(ec *EC) {
 	if ec.Sym == LIBRA || ec.Sym == JPRIVATE || ec.Sym == HIDE || ec.Sym == MODULE {
-		compoundDef()
+		compoundDef(ec)
 		if ec.Sym == END || ec.Sym == PERIOD {
-			getsym()
+			getsym(ec)
 		} else {
-			error_("END or . expected in compound def")
+			error_(ec, "END or . expected in compound def")
 		}
 		return
 	}
@@ -510,15 +510,15 @@ func definition() {
 		return
 	}
 	name := ec.ID
-	enteratom()
+	enteratom(ec)
 	here := ec.Location
-	getsym()
+	getsym(ec)
 	if ec.Sym == EQDEF {
-		getsym()
+		getsym(ec)
 	} else {
-		error_("== expected")
+		error_(ec, "== expected")
 	}
-	readTerm()
+	readTerm(ec)
 	if here != nil {
 		here.Body = ec.Stk.Val.(*Node)
 		here.IsModule = false
@@ -527,43 +527,43 @@ func definition() {
 	ec.Stk = ec.Stk.Next
 }
 
-func compoundDef() {
+func compoundDef(ec *EC) {
 	switch ec.Sym {
 	case MODULE:
-		getsym()
+		getsym(ec)
 		if ec.Sym != ATOM {
-			error_("atom for module name")
+			error_(ec, "atom for module name")
 		}
-		enteratom()
+		enteratom(ec)
 		here := ec.Location
-		getsym()
+		getsym(ec)
 		ec.DisplayEnter++
 		ec.DisplayLookup++
 		ec.Display[ec.DisplayEnter] = nil
-		compoundDef()
+		compoundDef(ec)
 		here.IsModule = true
 		here.ModuleFields = ec.Display[ec.DisplayEnter]
 		ec.DisplayEnter--
 		ec.DisplayLookup--
 	case JPRIVATE, HIDE:
 		wasHide := ec.Sym == HIDE
-		getsym()
+		getsym(ec)
 		if ec.DisplayLookup > ec.DisplayEnter {
 			old := ec.Display[ec.DisplayLookup]
 			ec.DisplayEnter++
-			defSequence()
+			defSequence(ec)
 			ec.DisplayEnter--
-			compoundDef()
+			compoundDef(ec)
 			ec.Display[ec.DisplayLookup] = old
 		} else {
 			ec.DisplayEnter++
 			ec.DisplayLookup++
 			ec.Display[ec.DisplayEnter] = nil
-			defSequence()
+			defSequence(ec)
 			hideDefs := ec.Display[ec.DisplayEnter]
 			hasInnerIn := ec.Sym == IN
 			ec.DisplayEnter--
-			compoundDef()
+			compoundDef(ec)
 			if wasHide && !hasInnerIn {
 				for e := hideDefs; e != nil; e = e.Next {
 					e.Next = ec.Display[ec.DisplayEnter]
@@ -573,21 +573,21 @@ func compoundDef() {
 			ec.DisplayLookup--
 		}
 	case JPUBLIC, LIBRA, IN:
-		getsym()
-		defSequence()
+		getsym(ec)
+		defSequence(ec)
 	default:
 		fmt.Println("warning: empty compound def")
 	}
 }
 
-func defSequence() {
-	definition()
+func defSequence(ec *EC) {
+	definition(ec)
 	for ec.Sym == SEMICOL {
-		getsym()
-		definition()
+		getsym(ec)
+		definition(ec)
 	}
 }
 
-func readterm() {
-	readTerm()
+func readterm(ec *EC) {
+	readTerm(ec)
 }

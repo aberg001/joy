@@ -7,7 +7,7 @@ import (
 )
 
 func main() {
-	ec = newEC()
+	ec := newEC()
 	args := os.Args[1:]
 	var libFlags []string
 	for len(args) > 0 && args[0][0] == '-' {
@@ -43,12 +43,12 @@ func main() {
 			fmt.Printf("JOY  -  Go port of joy2\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
 		}
 	}
-	initSymbolTable()
-	inilinebuffer()
+	initSymbolTable(ec)
+	inilinebuffer(ec)
 
 	// load usrlib if present (search cwd and lib/)
 	if _, err := findIncludeFile("usrlib.joy"); err == nil {
-		doInclude("usrlib.joy")
+		doInclude(ec, "usrlib.joy")
 	}
 
 	// load -L libraries
@@ -61,7 +61,7 @@ func main() {
 			fmt.Fprintf(os.Stderr, "cannot find library '%s'\n", libname)
 			os.Exit(1)
 		}
-		doInclude(libname)
+		doInclude(ec, libname)
 	}
 
 	for {
@@ -76,19 +76,19 @@ func main() {
 					}
 				}
 			}()
-			getsym()
+			getsym(ec)
 			for ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
-				compoundDef()
+				compoundDef(ec)
 			}
 			if ec.Sym == SEMICOL {
-				getsym()
+				getsym(ec)
 			}
 			if ec.Sym != END && ec.Sym != PERIOD {
-				readterm()
+				readterm(ec)
 				if ec.Stk != nil && ec.Stk.Op == LIST_ {
 					prog := ec.Stk.Val.(*Node)
 					ec.Stk = ec.Stk.Next
-					exeterm(prog)
+					exeterm(ec, prog)
 				}
 				if ec.AutoPut == 2 && ec.Stk != nil {
 					writeterm(ec.Stk, os.Stdout)

@@ -156,9 +156,7 @@ type optEntry struct {
 
 var optable []optEntry
 
-var (
-	ec *EC // the one global context, for simplicity like C
-)
+// Package-level EC removed: pass *EC explicitly for future multi-goroutine use.
 
 func newEC() *EC {
 	e := &EC{
@@ -194,88 +192,88 @@ func floatNewNode(u float64, r *Node) *Node  { return newNode(FLOAT_, u, r) }
 func fileNewNode(u interface{}, r *Node) *Node { return newNode(FILE_, u, r) } // use *os.File or something
 
 // Macros translated to funcs
-func oneParam(name string) {
+func oneParam(ec *EC, name string) {
 	if ec.Stk == nil {
-		execError("one parameter", name)
+		execError(ec, "one parameter", name)
 	}
 }
-func twoParams(name string) {
+func twoParams(ec *EC, name string) {
 	if ec.Stk == nil || ec.Stk.Next == nil {
-		execError("two parameters", name)
+		execError(ec, "two parameters", name)
 	}
 }
-func threeParams(name string) {
+func threeParams(ec *EC, name string) {
 	if ec.Stk == nil || ec.Stk.Next == nil || ec.Stk.Next.Next == nil {
-		execError("three parameters", name)
+		execError(ec, "three parameters", name)
 	}
 }
-func fourParams(name string) {
+func fourParams(ec *EC, name string) {
 	if ec.Stk == nil || ec.Stk.Next == nil || ec.Stk.Next.Next == nil || ec.Stk.Next.Next.Next == nil {
-		execError("four parameters", name)
+		execError(ec, "four parameters", name)
 	}
 }
 
-func fiveParams(name string) {
+func fiveParams(ec *EC, name string) {
 	if ec.Stk == nil || ec.Stk.Next == nil || ec.Stk.Next.Next == nil || ec.Stk.Next.Next.Next == nil || ec.Stk.Next.Next.Next.Next == nil {
-		execError("five parameters", name)
+		execError(ec, "five parameters", name)
 	}
 }
 
-func oneQuote(name string) {
+func oneQuote(ec *EC, name string) {
 	if ec.Stk.Op != LIST_ {
-		execError("quotation as top parameter", name)
+		execError(ec, "quotation as top parameter", name)
 	}
 }
-func twoQuotes(name string) {
-	oneQuote(name)
+func twoQuotes(ec *EC, name string) {
+	oneQuote(ec, name)
 	if ec.Stk.Next.Op != LIST_ {
-		execError("quotation as second parameter", name)
+		execError(ec, "quotation as second parameter", name)
 	}
 }
 
-func same2Types(name string) {
+func same2Types(ec *EC, name string) {
 	if ec.Stk.Op != ec.Stk.Next.Op {
-		execError("two parameters of the same type", name)
+		execError(ec, "two parameters of the same type", name)
 	}
 }
 
-func checkInteger(name string) {
+func checkInteger(ec *EC, name string) {
 	if ec.Stk.Op != INTEGER_ {
-		execError("integer", name)
+		execError(ec, "integer", name)
 	}
 }
-func checkString(name string) { // string is keyword
+func checkString(ec *EC, name string) { // string is keyword
 	if ec.Stk.Op != STRING_ {
-		execError("string", name)
+		execError(ec, "string", name)
 	}
 }
-func checkList(name string) {
+func checkList(ec *EC, name string) {
 	if ec.Stk.Op != LIST_ {
-		execError("list", name)
+		execError(ec, "list", name)
 	}
 }
-func floatable() bool {
+func floatable(ec *EC) bool {
 	return ec.Stk.Op == INTEGER_ || ec.Stk.Op == FLOAT_
 }
-func floatable2() bool {
+func floatable2(ec *EC) bool {
 	a, b := ec.Stk, ec.Stk.Next
 	return (a.Op == FLOAT_ && b.Op == FLOAT_) || (a.Op == FLOAT_ && b.Op == INTEGER_) || (a.Op == INTEGER_ && b.Op == FLOAT_)
 }
 
-func FLOAT2(name string) {
-	if !(floatable2() || (ec.Stk.Op == INTEGER_ && ec.Stk.Next.Op == INTEGER_)) {
-		execError("two floats or integers", name)
+func FLOAT2(ec *EC, name string) {
+	if !(floatable2(ec) || (ec.Stk.Op == INTEGER_ && ec.Stk.Next.Op == INTEGER_)) {
+		execError(ec, "two floats or integers", name)
 	}
 }
 
 // execError aborts like original
-func execError(msg, op string) {
+func execError(ec *EC, msg, op string) {
 	fmt.Printf("run time error: %s needed for %s\n", msg, op)
-	abortExecution()
+	abortExecution(ec)
 }
 
 // panic based abort
-func abortExecution() {
+func abortExecution(ec *EC) {
 	ec.Conts = nil
 	panic("abort")
 }
@@ -284,7 +282,7 @@ func fail() {
 	panic("fail")
 }
 
-func error_(msg string) {
+func error_(ec *EC, msg string) {
 	// joy1 scan.c error(): putline(); spaces to column-2; "^\n\t%s\n"
 	line := ec.Scanner.LinBuf
 	fmt.Print(line)
@@ -308,14 +306,14 @@ func error_(msg string) {
 	}
 	fmt.Printf("^\n\t%s\n", msg)
 	ec.Scanner.ErrorCount++
-	abortExecution()
+	abortExecution(ec)
 }
 
-func endOfBuffer() bool {
+func endOfBuffer(ec *EC) bool {
 	return ec.Scanner.CurrentCol >= ec.Scanner.LineLength
 }
 
-func putLine() {
+func putLine(ec *EC) {
 	fmt.Printf("%s", ec.Scanner.LinBuf)
 }
 
@@ -359,7 +357,7 @@ func openIncludeFile(filnam string) (*os.File, error) {
 	return os.Open(p)
 }
 
-func exeterm(n *Node) {
+func exeterm(ec *EC, n *Node) {
 	for n != nil {
 		switch n.Op {
 		case INTEGER_, BOOLEAN_, CHAR_, STRING_, FLOAT_, SET_:
@@ -371,17 +369,17 @@ func exeterm(n *Node) {
 			if ent.Proc != nil {
 				ent.Proc(ec)
 			} else if ent.Body != nil {
-				exeterm(ent.Body)
+				exeterm(ec, ent.Body)
 			} else if ec.UndefError != 0 {
 				// joy1: "definition needed for <name>"
-				execError("definition", ent.Name)
+				execError(ec, "definition", ent.Name)
 			}
 			// undeferror==0 and no body: no-op (do not push the symbol)
 		case ANON_FUNCT_:
 			f := n.Val.(func(*EC))
 			f(ec)
 		default:
-			execError("valid node", "exeterm")
+			execError(ec, "valid node", "exeterm")
 		}
 		n = n.Next
 	}
@@ -394,9 +392,9 @@ func numToFloat(n *Node) float64 {
 	return float64(n.Val.(int64))
 }
 
-func INTEGERS2(name string) {
+func INTEGERS2(ec *EC, name string) {
 	if ec.Stk.Op != INTEGER_ || ec.Stk.Next.Op != INTEGER_ {
-		execError("two integers", name)
+		execError(ec, "two integers", name)
 	}
 }
 
@@ -411,10 +409,10 @@ func getNumeric(n *Node) int64 {
 	return 0
 }
 
-func NUMERICTYPE(name string) {
+func NUMERICTYPE(ec *EC, name string) {
 	o := ec.Stk.Op
 	if o != INTEGER_ && o != CHAR_ && o != BOOLEAN_ && o != FLOAT_ {
-		execError("numeric", name)
+		execError(ec, "numeric", name)
 	}
 }
 
@@ -423,39 +421,39 @@ func toFloat(n *Node) float64 {
 	return float64(n.Val.(int64))
 }
 
-func INTEGER2(name string) {
+func INTEGER2(ec *EC, name string) {
 	if ec.Stk.Op != INTEGER_ {
-		execError("integer as second", name)
+		execError(ec, "integer as second", name)
 	}
 }
 
-func FLOAT(name string) {
-	if !floatable() {
-		execError("float or integer", name)
+func FLOAT(ec *EC, name string) {
+	if !floatable(ec) {
+		execError(ec, "float or integer", name)
 	}
 }
 
-func listOrString(name string, n *Node) {
+func listOrString(ec *EC, name string, n *Node) {
 	if n.Op != LIST_ && n.Op != STRING_ {
-		execError("list or string", name)
+		execError(ec, "list or string", name)
 	}
 }
 
-func THREEQUOTES(name string) {
-	twoQuotes(name)
+func THREEQUOTES(ec *EC, name string) {
+	twoQuotes(ec, name)
 	if ec.Stk.Next.Next.Op != LIST_ {
-		execError("quotation as third parameter", name)
+		execError(ec, "quotation as third parameter", name)
 	}
 }
 
-func FOURQUOTES(name string) {
-	THREEQUOTES(name)
+func FOURQUOTES(ec *EC, name string) {
+	THREEQUOTES(ec, name)
 	if ec.Stk.Next.Next.Next.Op != LIST_ {
-		execError("quotation as fourth parameter", name)
+		execError(ec, "quotation as fourth parameter", name)
 	}
 }
 
-func GNULLARY(op Operator, v interface{}) {
+func GNULLARY(ec *EC, op Operator, v interface{}) {
 	ec.Stk = newNode(op, v, ec.Stk)
 }
 
