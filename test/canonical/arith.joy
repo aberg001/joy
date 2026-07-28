@@ -25,6 +25,27 @@ DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 5 pred dumpstack.                                     (* [4] *)
 5 succ dumpstack.                                     (* [6] *)
 
+"=== pred succ char" putln.
+(* joy1 PREDSUCC: CHAR stays CHAR; integer (and boolean) stay integer.
+   This is required by laztst From-to over character ranges ('0..'9). *)
+'0 succ dumpstack.                                    (* ['1] *)
+'9 pred dumpstack.                                    (* ['8] *)
+'A succ dumpstack.                                    (* ['B] *)
+'0 succ succ succ dumpstack.                          (* ['3] *)
+(* boolean succ/pred become integers (not boolean) *)
+true succ dumpstack.                                  (* [2] *)
+false pred dumpstack.                                 (* [-1] *)
+
+"=== + - char" putln.
+(* joy1 PLUSMINUS: second (under top) may be CHAR; top must be INTEGER;
+   result type follows the second operand. So '0 1 + => '1, not 49. *)
+'0 1 + dumpstack.                                     (* ['1] *)
+'A 1 + dumpstack.                                     (* ['B] *)
+'9 1 - dumpstack.                                     (* ['8] *)
+'0 9 + dumpstack.                                     (* ['9] *)
+(* integer + integer unchanged *)
+10 5 + dumpstack.                                     (* [15] *)
+
 "=== sign" putln.
 5 sign dumpstack.                                     (* [1]  *)
 0 sign dumpstack.                                     (* [0]  *)
@@ -37,6 +58,9 @@ DEFINE dumpstack == stack [stack size [pop] times] dip putln.
 "=== max min" putln.
 3 9 max dumpstack.                                    (* [9] *)
 3 9 min dumpstack.                                    (* [3] *)
+(* same-type chars preserve CHAR_ *)
+'A 'Z max dumpstack.                                  (* ['Z] *)
+'A 'Z min dumpstack.                                  (* ['A] *)
 
 "=== ord chr" putln.
 'A ord dumpstack.                                     (* [65] *)

@@ -320,6 +320,8 @@ func not_(ec *EC) {
 }
 
 func plus_(ec *EC) {
+	// M I + -> N   top I must be integer; M may be integer or char.
+	// joy1: if M is CHAR, result is CHAR (e.g. '0 1 + => '1).
 	twoParams(ec, "+")
 	if floatable2(ec) {
 		a := numToFloat(ec.Stk.Next)
@@ -327,15 +329,24 @@ func plus_(ec *EC) {
 		ec.Stk = floatNewNode(a+b, ec.Stk.Next.Next)
 		return
 	}
-	INTEGERS2(ec, "+")
+	if ec.Stk.Op != INTEGER_ {
+		execError(ec, "integer", "+")
+	}
+	if ec.Stk.Next.Op != INTEGER_ && ec.Stk.Next.Op != CHAR_ {
+		execError(ec, "numeric second parameter", "+")
+	}
 	a := ec.Stk.Next.Val.(int64)
 	b := ec.Stk.Val.(int64)
-	ec.Stk = intNewNode(a+b, ec.Stk.Next.Next)
+	rest := ec.Stk.Next.Next
+	if ec.Stk.Next.Op == CHAR_ {
+		ec.Stk = charNewNode(a+b, rest)
+	} else {
+		ec.Stk = intNewNode(a+b, rest)
+	}
 }
 
-
-
 func minus_(ec *EC) {
+	// M I - -> N   same type rule as +
 	twoParams(ec, "-")
 	if floatable2(ec) {
 		a := numToFloat(ec.Stk.Next)
@@ -343,10 +354,20 @@ func minus_(ec *EC) {
 		ec.Stk = floatNewNode(a-b, ec.Stk.Next.Next)
 		return
 	}
-	INTEGERS2(ec, "-")
+	if ec.Stk.Op != INTEGER_ {
+		execError(ec, "integer", "-")
+	}
+	if ec.Stk.Next.Op != INTEGER_ && ec.Stk.Next.Op != CHAR_ {
+		execError(ec, "numeric second parameter", "-")
+	}
 	a := ec.Stk.Next.Val.(int64)
 	b := ec.Stk.Val.(int64)
-	ec.Stk = intNewNode(a-b, ec.Stk.Next.Next)
+	rest := ec.Stk.Next.Next
+	if ec.Stk.Next.Op == CHAR_ {
+		ec.Stk = charNewNode(a-b, rest)
+	} else {
+		ec.Stk = intNewNode(a-b, rest)
+	}
 }
 
 func mul_(ec *EC) {
@@ -460,10 +481,14 @@ func chr_(ec *EC) {
 }
 
 func succ_(ec *EC) {
+	// joy1 PREDSUCC: CHAR_ result stays CHAR; otherwise INTEGER
+	// (boolean succ yields integer 2, not boolean).
 	oneParam(ec, "succ")
 	NUMERICTYPE(ec, "succ")
 	switch ec.Stk.Op {
-	case INTEGER_, CHAR_, BOOLEAN_:
+	case CHAR_:
+		ec.Stk = charNewNode(ec.Stk.Val.(int64)+1, ec.Stk.Next)
+	case INTEGER_, BOOLEAN_:
 		ec.Stk = intNewNode(ec.Stk.Val.(int64)+1, ec.Stk.Next)
 	case FLOAT_:
 		ec.Stk = floatNewNode(ec.Stk.Val.(float64)+1, ec.Stk.Next)
@@ -471,10 +496,13 @@ func succ_(ec *EC) {
 }
 
 func pred_(ec *EC) {
+	// joy1 PREDSUCC: CHAR_ result stays CHAR; otherwise INTEGER
 	oneParam(ec, "pred")
 	NUMERICTYPE(ec, "pred")
 	switch ec.Stk.Op {
-	case INTEGER_, CHAR_, BOOLEAN_:
+	case CHAR_:
+		ec.Stk = charNewNode(ec.Stk.Val.(int64)-1, ec.Stk.Next)
+	case INTEGER_, BOOLEAN_:
 		ec.Stk = intNewNode(ec.Stk.Val.(int64)-1, ec.Stk.Next)
 	case FLOAT_:
 		ec.Stk = floatNewNode(ec.Stk.Val.(float64)-1, ec.Stk.Next)
@@ -2695,27 +2723,64 @@ func ldexp_(ec *EC){ twoParams(ec, "ldexp"); FLOAT(ec, "ldexp"); INTEGER2(ec, "l
 
 // set ops more? max min for nums
 func max_(ec *EC) {
+	// joy1: floats as float; same types; CHAR pair stays CHAR
 	twoParams(ec, "max")
 	if floatable2(ec) {
-		a:=toFloat(ec.Stk.Next); b:=toFloat(ec.Stk)
-		if a > b { ec.Stk = floatNewNode(a, ec.Stk.Next.Next) } else { ec.Stk = floatNewNode(b, ec.Stk.Next.Next) }
+		a := toFloat(ec.Stk.Next)
+		b := toFloat(ec.Stk)
+		if a > b {
+			ec.Stk = floatNewNode(a, ec.Stk.Next.Next)
+		} else {
+			ec.Stk = floatNewNode(b, ec.Stk.Next.Next)
+		}
 		return
 	}
-	INTEGERS2(ec, "max")
-	a:=ec.Stk.Next.Val.(int64); b:=ec.Stk.Val.(int64)
-	if a>b { ec.Stk = intNewNode(a, ec.Stk.Next.Next)} else {ec.Stk = intNewNode(b,ec.Stk.Next.Next)}
+	same2Types(ec, "max")
+	NUMERICTYPE(ec, "max")
+	a := ec.Stk.Next.Val.(int64)
+	b := ec.Stk.Val.(int64)
+	rest := ec.Stk.Next.Next
+	var v int64
+	if a > b {
+		v = a
+	} else {
+		v = b
+	}
+	if ec.Stk.Op == CHAR_ {
+		ec.Stk = charNewNode(v, rest)
+	} else {
+		ec.Stk = intNewNode(v, rest)
+	}
 }
 
 func min_(ec *EC) {
 	twoParams(ec, "min")
 	if floatable2(ec) {
-		a:=toFloat(ec.Stk.Next); b:=toFloat(ec.Stk)
-		if a < b { ec.Stk = floatNewNode(a, ec.Stk.Next.Next) } else { ec.Stk = floatNewNode(b, ec.Stk.Next.Next) }
+		a := toFloat(ec.Stk.Next)
+		b := toFloat(ec.Stk)
+		if a < b {
+			ec.Stk = floatNewNode(a, ec.Stk.Next.Next)
+		} else {
+			ec.Stk = floatNewNode(b, ec.Stk.Next.Next)
+		}
 		return
 	}
-	INTEGERS2(ec, "min")
-	a:=ec.Stk.Next.Val.(int64); b:=ec.Stk.Val.(int64)
-	if a < b { ec.Stk = intNewNode(a, ec.Stk.Next.Next)} else {ec.Stk = intNewNode(b,ec.Stk.Next.Next)}
+	same2Types(ec, "min")
+	NUMERICTYPE(ec, "min")
+	a := ec.Stk.Next.Val.(int64)
+	b := ec.Stk.Val.(int64)
+	rest := ec.Stk.Next.Next
+	var v int64
+	if a < b {
+		v = a
+	} else {
+		v = b
+	}
+	if ec.Stk.Op == CHAR_ {
+		ec.Stk = charNewNode(v, rest)
+	} else {
+		ec.Stk = intNewNode(v, rest)
+	}
 }
 
 // symbol table etc
