@@ -116,3 +116,74 @@ mp.hid dumpstack.                                     (* error: no such field *)
 
 "=== still running after field error" putln.
 42 dumpstack.                                         (* [42] *)
+
+"=== # comments (do not swallow file)" putln.
+(* joy1 scan.c: '#' skips only the rest of the current line.
+   goy previously scanned for '\\n', but line buffers strip newlines,
+   so '#' ate the remainder of the file — the classic modtst failure mode. *)
+DEFINE
+# this is a full-line comment inside DEFINE
+  zed == 0;
+# another comment between definitions
+  one-more == zed 1 +;
+END
+# comment between terms
+zed dumpstack.                                        (* [0] *)
+one-more dumpstack.                                   (* [1] *)
+"still-here" dumpstack.                               (* ["still-here"] *)
+
+"=== nested HIDE private dies with undeferror" putln.
+(* modtst: seven uses private drei after the HIDE block ends →
+   "definition needed for drei" when undeferror is on. *)
+1 setundeferror.
+DEFINE
+  zero == 0 0 pop;
+  one == zero 1 +;
+  HIDE
+    un == one;
+    deux == zero one un + +
+  IN
+    two == deux;
+    three == zero un + deux +;
+  END;
+  four == two three + one -;
+  HIDE
+    trois == two succ;
+    HIDE
+      eins == one;
+      zwei == one dup +;
+      drei == eins zwei +;
+    IN
+      quatre == drei eins +;
+    END;
+    cinq == two trois +
+  IN
+    five == cinq;
+    six == trois three +;
+    seven == trois drei + succ;
+  END;
+END
+
+zero dumpstack.                                       (* [0] *)
+one dumpstack.                                        (* [1] *)
+two dumpstack.                                        (* [2] *)
+three dumpstack.                                      (* [3] *)
+four dumpstack.                                       (* [4] *)
+five dumpstack.                                       (* [5] *)
+six dumpstack.                                        (* [6] *)
+(* seven references private drei — must error, then recover.
+   Stack may retain intermediate 3 from `trois` (joy1 leaves it). *)
+[] unstack.
+seven dumpstack.
+(* private name hidden after END; use distinct names so we do not
+   collide with public `thirty` from the earlier HIDE example. *)
+HIDE
+  twen == 20; thir == 30;
+IN
+  fift == twen thir +;
+END
+[] unstack.
+fift dumpstack.                                       (* [50] *)
+thir dumpstack.                                       (* definition needed for thir *)
+(* recovery after definition-needed aborts *)
+99 dumpstack.                                         (* [99] *)

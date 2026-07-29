@@ -188,10 +188,12 @@ func getsym(ec *EC) {
 			ec.Sym = LPAREN_
 			return
 		case '#':
-			// comment to end of line
-			for ec.Ch != '\n' && ec.Ch != 0 {
-				getch(ec)
-			}
+			// joy1: currentcolumn = linelength; getch(); goto Start
+			// LinBuf has no '\n' (stripped when the line was read), so we must
+			// jump to end-of-line rather than scanning for a newline — otherwise
+			// getch keeps reading subsequent lines and swallows the rest of the file.
+			ec.Scanner.CurrentCol = ec.Scanner.LineLength
+			getch(ec)
 			continue
 		case ')':
 			ec.Sym = RPAREN

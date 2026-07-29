@@ -27,3 +27,19 @@ mp.hid dumpstack.                                     (* error: no such field *)
 [[]] 
 "=== still running after field error" 
 [42] 
+"=== # comments (do not swallow file)" 
+[0] 
+[1] 
+["still-here"] 
+"=== nested HIDE private dies with undeferror" 
+[0] 
+[1] 
+[2] 
+[3] 
+[4] 
+[5] 
+[6] 
+run time error: definition needed for drei
+[50] 
+run time error: definition needed for thir
+[99] 

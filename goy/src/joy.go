@@ -86,13 +86,14 @@ func main() {
 				}
 			}()
 			getsym(ec)
-			for ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
+			// joy1 main.c: compound defs vs ordinary terms.
+			// Ordinary path always readterm/exeterm/autoput — even when the
+			// first token is PERIOD (empty term). That matters after a parse
+			// abort (e.g. bad module field): joy1 leaves an empty list on the
+			// stack and the following empty term autoputs "[]".
+			if ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
 				compoundDef(ec)
-			}
-			if ec.Sym == SEMICOL {
-				getsym(ec)
-			}
-			if ec.Sym != END && ec.Sym != PERIOD {
+			} else {
 				readterm(ec)
 				if ec.Stk != nil && ec.Stk.Op == LIST_ {
 					prog := ec.Stk.Val.(*Node)
@@ -107,6 +108,9 @@ func main() {
 					fmt.Println()
 					ec.Stk = ec.Stk.Next
 				}
+			}
+			if ec.Sym != END && ec.Sym != PERIOD {
+				error_(ec, "END or period '.' expected")
 			}
 		}()
 		if aborted {

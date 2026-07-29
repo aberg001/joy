@@ -301,16 +301,16 @@ func fail() {
 }
 
 func error_(ec *EC, msg string) {
-	// joy1 scan.c error(): putline(); spaces to column-2; "^\n\t%s\n"
-	line := ec.Scanner.LinBuf
-	fmt.Print(line)
-	if len(line) == 0 || line[len(line)-1] != '\n' {
-		fmt.Print("\n")
+	// joy1 scan.c error(): putline(); if (echoflag > 1) tab; spaces to column-2; "^\n\t%s\n"
+	putLine(ec)
+	if ec.EchoFlag > 1 {
+		fmt.Print("\t")
 	}
 	col := ec.Scanner.CurrentCol - 2
 	if col < 0 {
 		col = 0
 	}
+	line := ec.Scanner.LinBuf
 	for i := 0; i < col && i < len(line); i++ {
 		ch := line[i]
 		if ch == '\n' {
