@@ -108,9 +108,11 @@ func main() {
 					fmt.Println()
 					ec.Stk = ec.Stk.Next
 				}
-			}
-			if ec.Sym != END && ec.Sym != PERIOD {
-				error_(ec, "END or period '.' expected")
+				// joy1: soft error only (no abort). get-based REPLs leave
+				// the last factor as the current symbol rather than PERIOD.
+				if ec.Sym != END && ec.Sym != PERIOD {
+					softError(ec, "END or period '.' expected")
+				}
 			}
 		}()
 		if aborted {

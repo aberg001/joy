@@ -1,0 +1,28 @@
+"=== get reads next factor after term" 
+[42] 
+42 
+ ^
+	END or period '.' expected
+["hello"] 
+"hello" 
+      ^
+	END or period '.' expected
+[[1 2 3]] 
+[1 2 3] 
+      ^
+	END or period '.' expected
+['Z] 
+'Z 
+ ^
+	END or period '.' expected
+"=== get in a loop until stop" 
+10 
+20 
+30 
+"stop" 
+     ^
+	END or period '.' expected
+["done"] 
+"=== = compares USR name to string (COMPREL)" 
+[true] 
+[false] 

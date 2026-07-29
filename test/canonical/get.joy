@@ -1,0 +1,45 @@
+(* get.joy — get primitive (read factor from input stream)
+   Used by lsplib Lisp REPL and ask. *)
+
+0 setautoput.
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== get reads next factor after term" putln.
+(* After the terminating '.', get consumes the next factor that appears
+   in the file. That factor is NOT part of the Joy term itself. *)
+get dumpstack.
+42
+
+get dumpstack.
+"hello"
+
+get dumpstack.
+[1 2 3]
+
+get dumpstack.
+'Z
+
+"=== get in a loop until stop" putln.
+(* Mini REPL-style reader (as used by lsplib). *)
+DEFINE
+  read-until-stop ==
+    get
+    [ "stop" = not ]
+    [ putln get ]
+    while
+    pop;
+END
+read-until-stop.
+10
+20
+30
+"stop"
+"done" dumpstack.
+
+"=== = compares USR name to string (COMPREL)" putln.
+(* joy1 "=" uses GETSTRING for non-numerics, so "EXIT" equals the
+   atom EXIT — required by the lsplib REPL exit test. *)
+0 setundeferror.
+"EXIT" [EXIT] first = dumpstack.                      (* [true] *)
+"foo" [bar] first = dumpstack.                        (* [false] *)
+1 setundeferror.

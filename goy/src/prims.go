@@ -35,12 +35,11 @@ func pop_(ec *EC) {
 }
 
 func swap_(ec *EC) {
+	// Rebuild — never mutate Next in place (tailrec/ifte snapshot safety).
 	twoParams(ec, "swap")
 	a := ec.Stk
 	b := a.Next
-	a.Next = b.Next
-	b.Next = a
-	ec.Stk = b
+	ec.Stk = newNode(b.Op, b.Val, newNode(a.Op, a.Val, b.Next))
 }
 
 func cons_(ec *EC) {
@@ -188,16 +187,16 @@ func swapd_(ec *EC) {
 }
 
 func rollup_(ec *EC) {
-	// X Y Z -> Z X Y  (Y on top). joy1: GTERNARY(Z); GNULLARY(ec, X); GNULLARY(ec, Y)
+	// X Y Z -> Z X Y  (Y on top)
+	// Rebuild with new nodes — do not mutate Next in place. Mutating breaks
+	// tailrec/linrec/ifte stack snapshots that hold pointers into the chain
+	// (lsplib lookup uses rolldown under tailrec).
 	threeParams(ec, "rollup")
 	Z := ec.Stk
 	Y := Z.Next
 	X := Y.Next
 	rest := X.Next
-	Y.Next = X
-	X.Next = Z
-	Z.Next = rest
-	ec.Stk = Y
+	ec.Stk = newNode(Y.Op, Y.Val, newNode(X.Op, X.Val, newNode(Z.Op, Z.Val, rest)))
 }
 
 func rolldown_(ec *EC) {
@@ -207,10 +206,7 @@ func rolldown_(ec *EC) {
 	Y := Z.Next
 	X := Y.Next
 	rest := X.Next
-	X.Next = Z
-	Z.Next = Y
-	Y.Next = rest
-	ec.Stk = X
+	ec.Stk = newNode(X.Op, X.Val, newNode(Z.Op, Z.Val, newNode(Y.Op, Y.Val, rest)))
 }
 
 func rotate_(ec *EC) {
@@ -220,10 +216,7 @@ func rotate_(ec *EC) {
 	Y := Z.Next
 	X := Y.Next
 	rest := X.Next
-	X.Next = Y
-	Y.Next = Z
-	Z.Next = rest
-	ec.Stk = X
+	ec.Stk = newNode(X.Op, X.Val, newNode(Y.Op, Y.Val, newNode(Z.Op, Z.Val, rest)))
 }
 
 func choice_(ec *EC) {
@@ -1911,18 +1904,91 @@ func compare_(ec *EC) {
 	ec.Stk = intNewNode(res, ec.Stk)
 }
 
-func equal_(ec *EC) {
+// getString is joy1 GETSTRING: string value, USR name, or type/operator name.
+func getString(n *Node) string {
+	if n == nil {
+		return ""
+	}
+	switch n.Op {
+	case STRING_:
+		return n.Val.(string)
+	case USR_:
+		return n.Val.(*Entry).Name
+	case ANON_FUNCT_:
+		return nameOfProc(n.Val.(func(*EC)))
+	default:
+		return opername(int(n.Op))
+	}
+}
+
+// eql_ implements joy1 "=" (COMPREL): numeric compare for numbers/chars/bools;
+// strcmp of GETSTRING for other non-list types; lists are invalid for "=".
+func eql_(ec *EC) {
 	twoParams(ec, "=")
+	y := ec.Stk      // top
+	x := ec.Stk.Next // second
+	rest := x.Next
+	var eq bool
+	switch y.Op {
+	case BOOLEAN_, CHAR_, INTEGER_:
+		if x.Op == FLOAT_ || y.Op == FLOAT_ {
+			eq = numToFloat(x) == numToFloat(y)
+		} else if x.Op == BOOLEAN_ || x.Op == CHAR_ || x.Op == INTEGER_ {
+			eq = x.Val.(int64) == y.Val.(int64)
+		} else {
+			eq = false
+		}
+	case FLOAT_:
+		if x.Op == FLOAT_ || x.Op == INTEGER_ || x.Op == CHAR_ || x.Op == BOOLEAN_ {
+			eq = numToFloat(x) == numToFloat(y)
+		} else {
+			eq = false
+		}
+	case SET_:
+		if x.Op == SET_ {
+			eq = x.Val.(int64) == y.Val.(int64)
+		} else {
+			eq = false
+		}
+	case LIST_:
+		// joy1 BADDATA for list with "="; treat as not equal rather than abort
+		// so library code that soft-compares via "=" is more resilient.
+		eq = false
+	default:
+		if x.Op == LIST_ {
+			eq = false
+		} else {
+			eq = getString(x) == getString(y)
+		}
+	}
+	ec.Stk = boolNewNode(b2i(eq), rest)
+}
+
+// equal_ is structural equality (joy1 equal / equal_aux).
+func equal_(ec *EC) {
+	twoParams(ec, "equal")
 	a := ec.Stk.Next
 	b := ec.Stk
 	ec.Stk = a.Next
 	eq := equalNodes(a, b)
+	// joy1 equal_aux default: strcmp(GETSTRING) for non-matching-type-handled ops
+	if !eq && a != nil && b != nil && a.Op != LIST_ && b.Op != LIST_ {
+		// For USR/string etc. when ops differ, try string form (joy1 default case)
+		if a.Op != b.Op || a.Op == USR_ || a.Op == STRING_ || a.Op == ANON_FUNCT_ {
+			if a.Op == BOOLEAN_ || a.Op == CHAR_ || a.Op == INTEGER_ || a.Op == SET_ || a.Op == FLOAT_ {
+				// already handled by equalNodes for same types
+			} else {
+				eq = getString(a) == getString(b)
+			}
+		}
+	}
 	ec.Stk = boolNewNode(b2i(eq), ec.Stk)
 }
 
-
 func neql_(ec *EC) {
-	equal_(ec)
+	// joy1 "!=" is COMPREL like "="
+	twoParams(ec, "!=")
+	eql_(ec)
 	not_(ec)
 }
 
@@ -2113,9 +2179,14 @@ func leaf_(ec *EC) {
 }
 
 func get_(ec *EC) {
-	// for files or ?
-	twoParams(ec, "get")
-	execError(ec, "file get not fully impl in port", "get")
+	// get: -> F
+	// joy1: getsym(); readfactor();
+	// Read one factor from the current input stream and push it.
+	// Used by the lsplib Lisp REPL (and similar read loops): after the
+	// current term's '.' has been scanned, get consumes the next factor
+	// that appears in the file (Lisp forms are not separate Joy terms).
+	getsym(ec)
+	readFactor(ec)
 }
 
 func put_(ec *EC) {
@@ -3133,8 +3204,8 @@ func initOptableFull() {
 	register("fwrite", fwrite_, "S X I -> S", "")
 	register("gc", gc_, "->", "")
 	register("genrec", genrec_, "[B] [T] [R1] [R2] -> ...", "")
-	register("=", equal_, "X Y -> B", "")
-	register("equal", equal_, "X Y -> B", "")
+	register("=", eql_, "X Y -> B", "Numeric or string-form equality (joy1 COMPREL).")
+	register("equal", equal_, "X Y -> B", "Structural equality.")
 	register("!=", neql_, "X Y -> B", "")
 	register(">", greater_, "X Y -> B", "")
 	register(">=", geql_, "X Y -> B", "")

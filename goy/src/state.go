@@ -300,8 +300,8 @@ func fail() {
 	panic("fail")
 }
 
-func error_(ec *EC, msg string) {
-	// joy1 scan.c error(): putline(); if (echoflag > 1) tab; spaces to column-2; "^\n\t%s\n"
+func reportScanError(ec *EC, msg string) {
+	// joy1 scan.c error() body without abort
 	putLine(ec)
 	if ec.EchoFlag > 1 {
 		fmt.Print("\t")
@@ -324,6 +324,16 @@ func error_(ec *EC, msg string) {
 	}
 	fmt.Printf("^\n\t%s\n", msg)
 	ec.Scanner.ErrorCount++
+}
+
+// softError reports a scan/parse error without aborting (joy1 error() alone).
+func softError(ec *EC, msg string) {
+	reportScanError(ec, msg)
+}
+
+func error_(ec *EC, msg string) {
+	// joy1: error() then often abortexecution_(); module fields etc. abort.
+	reportScanError(ec, msg)
 	abortExecution(ec)
 }
 
