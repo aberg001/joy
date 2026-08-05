@@ -2912,6 +2912,32 @@ func setecho_(ec *EC) {
 	ec.Stk = ec.Stk.Next
 }
 
+// setdebug: I ->  enable (non-zero) or disable debug hook in exeterm
+func setdebug_(ec *EC) {
+	oneParam(ec, "setdebug")
+	checkInteger(ec, "setdebug")
+	ec.Debug = int(ec.Stk.Val.(int64))
+	ec.Stk = ec.Stk.Next
+}
+
+// setdebughook: [P] ->  install quotation body as per-factor debug hook
+func setdebughook_(ec *EC) {
+	oneParam(ec, "setdebughook")
+	oneQuote(ec, "setdebughook")
+	ec.DebugHook = ec.Stk.Val.(*Node)
+	ec.Stk = ec.Stk.Next
+}
+
+// debugframe: -> [ file line col name ]
+// Describes the factor about to run (only meaningful inside the debug hook).
+func debugframe_(ec *EC) {
+	frame := buildDebugFrame(ec)
+	if frame != nil {
+		frame.Next = ec.Stk
+		ec.Stk = frame
+	}
+}
+
 func help_(ec *EC) {
 	// joy1 help1_: list all symbol names whose first char != '_'
 	helpList(ec, false)
@@ -3294,6 +3320,9 @@ func initOptableFull() {
 	register("rotated", rotated_, "", "")
 	register("set", set_, "->  {...}", "")
 	register("setautoput", setautoput_, "I ->", "")
+	register("setdebug", setdebug_, "I ->", "Enable (I≠0) or disable the per-factor debug hook.")
+	register("setdebughook", setdebughook_, "[P] ->", "Install quotation P as the debug hook (see debugframe).")
+	register("debugframe", debugframe_, "-> [file line col name]", "Current factor location/name inside the debug hook.")
 	register("setecho", setecho_, "I ->", "")
 	register("setsize", setsize_, "", "")
 	register("settracegc", settracegc_, "I ->", "")

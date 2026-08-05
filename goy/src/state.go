@@ -130,6 +130,12 @@ type EC struct {
 	// fileIntern deduplicates path strings for SrcPos.
 	fileIntern map[string]string
 
+	// Debug mode (Perl-style hook before each program factor).
+	Debug       int   // 0 = off, non-zero = on
+	DebugDepth  int   // reentrancy guard
+	DebugHook   *Node // quotation body to run (nil = none)
+	DebugFactor *Node // factor about to run (for debugframe)
+
 	// for error longjmp equiv, use panic/recover
 }
 
@@ -494,6 +500,7 @@ func openIncludeFile(filnam string) (*os.File, error) {
 
 func exeterm(ec *EC, n *Node) {
 	for n != nil {
+		runDebugHook(ec, n)
 		switch n.Op {
 		case INTEGER_, BOOLEAN_, CHAR_, STRING_, FLOAT_, SET_:
 			// Push a runtime value; do not copy Loc (site is the factor, not the value).
@@ -518,8 +525,78 @@ func exeterm(ec *EC, n *Node) {
 	}
 }
 
+// runDebugHook invokes the Joy debug quotation before a factor when debugging
+// is enabled. Re-entrancy is suppressed so the hook does not debug itself.
+func runDebugHook(ec *EC, factor *Node) {
+	if ec.Debug == 0 || ec.DebugHook == nil || ec.DebugDepth > 0 || factor == nil {
+		return
+	}
+	ec.DebugDepth++
+	ec.DebugFactor = factor
+	exeterm(ec, ec.DebugHook)
+	ec.DebugFactor = nil
+	ec.DebugDepth--
+}
+
+// factorDebugName returns a short name for a program factor (for debugframe).
+func factorDebugName(n *Node) string {
+	if n == nil {
+		return "?"
+	}
+	switch n.Op {
+	case USR_:
+		if e, ok := n.Val.(*Entry); ok && e != nil {
+			return e.Name
+		}
+		return "usr"
+	case ANON_FUNCT_:
+		if f, ok := n.Val.(func(*EC)); ok {
+			return nameOfProc(f)
+		}
+		return "prim"
+	case INTEGER_:
+		return "integer"
+	case BOOLEAN_:
+		return "boolean"
+	case CHAR_:
+		return "char"
+	case STRING_:
+		return "string"
+	case FLOAT_:
+		return "float"
+	case SET_:
+		return "set"
+	case LIST_:
+		return "list"
+	default:
+		return opername(int(n.Op))
+	}
+}
+
+// buildDebugFrame builds [ file line col name ] for the current DebugFactor.
+func buildDebugFrame(ec *EC) *Node {
+	file := ""
+	var line, col int64
+	name := "?"
+	if ec.DebugFactor != nil {
+		name = factorDebugName(ec.DebugFactor)
+		if loc := ec.DebugFactor.Loc; loc != nil {
+			file = loc.File
+			line = int64(loc.Line)
+			col = int64(loc.Col)
+		}
+	}
+	// list spine: first element is file, then line, col, name
+	var body *Node
+	body = strNewNode(name, nil)
+	body = intNewNode(col, body)
+	body = intNewNode(line, body)
+	body = strNewNode(file, body)
+	return listNewNode(body, nil)
+}
+
 // invokeUser runs a user word or primitive Entry. callSite is the program factor (may be nil).
-// Later phases add guards and the debug hook here.
+// Later phases add type guards here (debug hook runs per factor in exeterm).
 func invokeUser(ec *EC, ent *Entry, callSite *Node) {
 	if ent == nil {
 		return
