@@ -42,8 +42,10 @@ HIDE
 IN
 
     generate ==	(* length-limit  accumulator  continuation  expression	*)
-        [ pop pop size > ]
-      [ pop pop pop pop ] (* got enough *)
+      (* B: after pop cont+expr, stack is acc limit (top=acc). size then >
+	 leaves true when limit > size(acc) i.e. room left to grow.
+	 ifte [B] [T] [E]: true→T. So T=work, E=stop (was inverted). *)
+      [ pop pop size > ]
       [
 	"generate B" gen-trace
 	unswons
@@ -57,7 +59,7 @@ IN
 	    dip
 	    [i] dip generate ]
 	  [ [[ _ ] in ]
-	    pop uncons first swap
+	    pop uncons first
 	    [ [generate] cons swons ]
 	    dip generate ]
 						# unary operators
@@ -100,6 +102,7 @@ IN
 	cond
 	"generate E" gen-trace
 	]
+      [ pop pop pop pop ] (* got enough: size >= limit *)
       ifte;
 
     gen-trace-default == putchars " : " putchars stack putln;

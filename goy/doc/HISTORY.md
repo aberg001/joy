@@ -1,5 +1,22 @@
 # Session History
 
+## goy 0.1 (2026-08-05)
+
+Milestone release of the Go Joy interpreter aligned with joy1 on the bulk of
+the canonical suite and the historic library tests (including `grmtst`
+generation after fixing `grmlib` `generate` / `ifte` arm order).
+
+Highlights since early goy work:
+
+- EC threaded through execution/parse; Dump → Go locals for combinators
+- Control truthiness (`joyTruthy`) and `opcase` primitive identity matching
+- Canonical tests including `truthiness` and `opcase`
+- `grmlib` generate: true branch is work when `limit > size(acc)`
+- Errata: truthiness vs `null`, generate/`ifte` notes
+
+Known gaps: `loading` help-order, optional full `lsptst` suite, minor fileio
+env flakiness.
+
 ## Session 1 — Fix module field access, step_, infra_, cond_, equalNodes
 
 ### Fixes Applied

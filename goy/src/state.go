@@ -551,15 +551,36 @@ func writefactor(n *Node, w io.Writer) {
 	case INTEGER_:
 		fmt.Fprintf(w, "%d", n.Val.(int64))
 	case CHAR_:
-		c := rune(n.Val.(int64))
+		c := n.Val.(int64)
 		if c < 32 || c > 126 {
-			fmt.Fprintf(w, "'\\x%02x", c)
+			fmt.Fprintf(w, "'\\x%02x", c&0xff)
 		} else {
-			fmt.Fprintf(w, "'%c", c)
+			fmt.Fprintf(w, "'%c", rune(c))
 		}
 	case STRING_:
-		// joy1: "\"%s\"" — raw contents, including embedded newlines
-		fmt.Fprintf(w, "\"%s\"", n.Val.(string))
+		// Escape controls so multi-line strings do not break one-line logs / diffs.
+		fmt.Fprint(w, "\"")
+		for _, r := range n.Val.(string) {
+			switch r {
+			case '\n':
+				fmt.Fprint(w, "\\n")
+			case '\r':
+				fmt.Fprint(w, "\\r")
+			case '\t':
+				fmt.Fprint(w, "\\t")
+			case '"':
+				fmt.Fprint(w, "\\\"")
+			case '\\':
+				fmt.Fprint(w, "\\\\")
+			default:
+				if r < 32 || r > 126 {
+					fmt.Fprintf(w, "\\x%02x", r&0xff)
+				} else {
+					fmt.Fprintf(w, "%c", r)
+				}
+			}
+		}
+		fmt.Fprint(w, "\"")
 	case FLOAT_:
 		// Match joy1's short %g-style printing (≈6 significant digits).
 		fmt.Fprintf(w, "%.6g", n.Val.(float64))
@@ -652,8 +673,34 @@ func nameOfProc(f func(*EC)) string {
 	return "?"
 }
 
+// joyTruthy mirrors joy1's (n->u.num != 0) used by branch/ifte/while and
+// other control combinators. Empty LIST and empty SET are falsy; any STRING
+// (including "") is truthy because joy1 stores a non-null pointer.
+func joyTruthy(n *Node) bool {
+	if n == nil {
+		return false
+	}
+	switch n.Op {
+	case BOOLEAN_, INTEGER_, CHAR_:
+		return n.Val.(int64) != 0
+	case FLOAT_:
+		return n.Val.(float64) != 0.0
+	case LIST_:
+		return n.Val.(*Node) != nil
+	case SET_:
+		return n.Val.(int64) != 0
+	case STRING_:
+		return true // even ""
+	case FILE_:
+		f, _ := n.Val.(*os.File)
+		return f != nil
+	default:
+		// USR / ANON_FUNCT / etc. — pointer-ish, truthy when present
+		return true
+	}
+}
+
+// resultBool is the historical name used by genrec etc.; same as joyTruthy.
 func resultBool(n *Node) bool {
-	if n == nil { return false }
-	if n.Op == BOOLEAN_ { return n.Val.(int64) != 0 }
-	return true
+	return joyTruthy(n)
 }

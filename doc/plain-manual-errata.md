@@ -127,6 +127,113 @@ implementation (`p != nil && p.Next != nil`).  When we land on the
 last item the loop exits and the `else` arm runs the contents of
 that last item as `D`.
 
+## CRITICAL PATTERN: control-flow truthiness vs `null`
+
+Manual (`plain-manual.html`): describes `branch`, `ifte`, `while`, and related
+combinators in terms of a boolean condition (`B`), without spelling out what
+counts as true for non-boolean stack values.  `null` is documented as a
+separate emptiness / zero-ness predicate.
+
+joy1 (`interp.c`): control combinators do **not** call `null`. They test the
+condition node as **`u.num != 0`** (C union field shared by integers, booleans,
+list/set pointers, etc.):
+
+| Site | joy1 test |
+|------|-----------|
+| `branch` | `SAVED3->u.num ? T : F` |
+| `ifte` | after running `[B]`, `result = stk->u.num` then `result ? T : F` |
+| `while` | after test quote, `if (! stk->u.num) break` |
+| `cond` / `condlinrec` / `genrec` / `some` / `all` / … | same `u.num` rule |
+
+Practical matrix (also exercised by `test/canonical/truthiness.joy`):
+
+| Value | `null` | `branch` / `ifte` (truth) |
+|-------|--------|---------------------------|
+| `0` | true | **falsy** |
+| `1` | false | truthy |
+| `false` | true | falsy |
+| `true` | false | truthy |
+| `[]` | true | **falsy** (nil list pointer) |
+| `[1]` | false | truthy |
+| `{}` | true | **falsy** (empty bitset) |
+| `{1}` | false | truthy |
+| `""` | **true** | **truthy** |
+| `"a"` | false | truthy |
+
+**Famous quirk — empty string:** `"" null` is true (empty C string), but
+`"" ["T"] ["F"] branch` takes the true branch because joy1 stores a non-null
+`char *` and reads it via `u.num`.  So emptiness and control-flow truth are
+**not** the same predicate.
+
+Related: `not` is also not a simple logical inverse of `null`:
+
+- `BOOLEAN_` / `CHAR_` / `INTEGER_` / `LIST_`: `! u.num` (so `0 not` and `[] not` → true)
+- `STRING_`: **non-empty?** — `"" not` → false, `"a" not` → true
+- `SET_`: bitwise complement (not a boolean)
+
+goy: matches joy1 via a shared `joyTruthy` helper used by `branch`, `ifte`,
+`while`, `tailrec`, `cond*`, `genrec`, `some`, `all`, etc.  `null` and `not`
+keep their type-specific joy1 rules.
+
+Decision: joy1-faithful.  Canonical coverage: `test/canonical/truthiness.joy`
+(and control paths in `control.joy` / `while.joy` that use real booleans).
+
+Do **not** “fix” empty-string branch-truthiness to match `null`; that would
+break joy1 compatibility.  If the published manual is updated, it should state
+explicitly that control combinators use numeric/pointer non-zero-ness, not
+`null`.
+
+## `grmlib` `generate` and `ifte` branch order
+
+Manual: `ifte` is `[B] [T] [E] ifte` — run `B`; if true execute `T`, else `E`.
+joy1 (`interp.c` `ifte_`): after `B`, `result ? T : E` (top of stack is `E`,
+next is `T`, then `B`).  goy matches that.
+
+**Library bug (not an interpreter bug):** historical `lib/grmlib.joy` defined
+`generate` roughly as:
+
+```joy
+generate ==
+  [ pop pop size > ]       (* B: room left when limit > size(acc) *)
+  [ pop pop pop pop ]      (* was T — "got enough" / stop *)
+  [ …work… ]               (* was E — expand grammar *)
+  ifte;
+```
+
+Stack at entry is bottom→top: `limit  acc  cont  expr`.  Condition
+`pop pop size >` leaves **true** when the accumulator still has room
+(`limit > size(acc)`), which is the **normal start** (`acc = []`).
+
+Because `ifte` takes **T when true**, the old T/E order meant every call with
+an empty accumulator hit the stop arm immediately: **no strings generated**.
+Both modern joy1 and goy agreed (optrace-identical); the historic
+`joy1/src/grmtst.out` (2002) shows generate working, so either an older
+`grmlib` had the arms correct or the golden was produced under a different
+library layout.
+
+**Fix (in-tree `lib/grmlib.joy`, mirrored to `goy/lib` and `joy1/lib`):** put
+the work quotation in **T** and the stop quotation in **E**:
+
+```joy
+generate ==
+  [ pop pop size > ]       (* true ⇒ room left *)
+  [ …work… ]               (* T *)
+  [ pop pop pop pop ]      (* E: size ≥ limit *)
+  ifte;
+```
+
+After this change, `grmtst` generation matches the golden again
+(`["The" "cat" …]`, arith strings, etc.) on both interpreters.
+
+**Lesson for optrace debugging:** when joy1 and goy traces match but a
+library feature is dead, suspect Joy source (`ifte` arm order, `cond` layout)
+before the C/Go runtime.  Confirm `ifte` with a tiny probe
+(`[true] ["T"] ["E"] ifte` → `"T"`).
+
+Decision: keep joy1-faithful `ifte`; correct `grmlib` so B’s true arm is the
+work path.  Regression: `goy/test/grmtst.joy` / historic gen lines in
+`joy1/src/grmtst.out`.
+
 ## Canonical test suite — status
 
 The `test/canonical/` directory holds small self-contained Joy tests

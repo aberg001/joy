@@ -1,0 +1,17 @@
+"=== opcase-primitive-id" 
+"list" 
+"pop" 
+"cons" 
+"i" 
+"step" 
+"other" 
+"other" 
+"other" 
+"other" 
+"=== opcase-keeps-subject" 
+[["other"] +] 
+[["pop"] pop] 
+"=== mini-joy0" 
+[5] 
+[1] 
+[[5]] 

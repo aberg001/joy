@@ -1,0 +1,61 @@
+(* opcase.joy — type / primitive identity dispatch
+   joy1 stores each builtin with a distinct op (LOC2INT(entry)).
+   opcase compares those ops, so [pop …] and [cons …] arms do not
+   collapse into one ANON_FUNCT_ bucket.  Default arm handles other
+   builtins (e.g. +) and ordinary data.
+   See also: test/canonical/dispatch.joy (broader case/opcase). *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+DEFINE clearstack == stack size [pop] times.
+
+"=== opcase-primitive-id" putln.
+(* Sample factors pop/cons/i/step must match only that primitive.
+   + and swap are not listed → default "other".
+   LIST / INTEGER / STRING also fall through by type. *)
+DEFINE classify == [
+    [ [] "list" ]
+    [ pop "pop" ]
+    [ cons "cons" ]
+    [ i "i" ]
+    [ step "step" ]
+    [ "other" ]
+] opcase first.
+
+[] classify putln.
+[pop] first classify putln.
+[cons] first classify putln.
+[i] first classify putln.
+[step] first classify putln.
+[+] first classify putln.
+[swap] first classify putln.
+42 classify putln.
+"hi" classify putln.
+clearstack.
+
+"=== opcase-keeps-subject" putln.
+(* opcase never consumes X; result is X [branch]. *)
+[+] first [ [ pop "pop" ] [ "other" ] ] opcase dumpstack.
+clearstack.
+[pop] first [ [ pop "pop" ] [ "other" ] ] opcase dumpstack.
+clearstack.
+
+"=== mini-joy0" putln.
+(* Skeleton of jp-joyjoy's joy0: step each factor through opcase then i.
+   Integers and + hit default [] cons i; pop/cons/i have dedicated arms.
+   Expected: [2 3 +] → 5. *)
+DEFINE mini-joy0 ==
+    [ [ [ pop pop pop ]
+        [ cons pop cons ]
+        [ i pop mini-joy0 ]
+        [ [] cons i ] ]
+      opcase
+      i ]
+    step.
+
+[2 3 +] mini-joy0 dumpstack.
+clearstack.
+[1 2 pop] mini-joy0 dumpstack.
+clearstack.
+[5 [] cons] mini-joy0 dumpstack.

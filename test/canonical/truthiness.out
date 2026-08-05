@@ -1,0 +1,54 @@
+"=== null" 
+true 
+false 
+true 
+false 
+true 
+false 
+true 
+false 
+true 
+false 
+"=== branch" 
+"F" 
+"T" 
+"F" 
+"T" 
+"T" 
+"T" 
+"F" 
+"T" 
+"F" 
+"T" 
+"=== ifte" 
+"F" 
+"T" 
+"F" 
+"T" 
+"T" 
+"T" 
+"F" 
+"T" 
+"F" 
+"T" 
+"=== while" 
+[0] 
+[0] 
+[[]] 
+[[]] 
+"=== equal" 
+true 
+false 
+true 
+false 
+true 
+false 
+true 
+true 
+false 
+true 
+"=== not-empties" 
+true 
+true 
+false 
+true 

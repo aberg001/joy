@@ -293,20 +293,20 @@ func xor_(ec *EC) {
 }
 
 func not_(ec *EC) {
+	// joy1: SET → complement; STRING → non-empty?; BOOL/CHAR/INT/LIST → !u.num
 	oneParam(ec, "not")
 	switch ec.Stk.Op {
 	case SET_:
-		// ~ but within setsize? original uses !? for sets not is complement?
-		// in C: for sets not uses ~ but masked? see later
 		s := ec.Stk.Val.(int64)
-		ec.Stk = setNewNode(^s & ((1<<SETSIZE)-1), ec.Stk.Next)
+		ec.Stk = setNewNode(^s&((1<<SETSIZE)-1), ec.Stk.Next)
+	case STRING_:
+		// joy1: *(str) != '\0' — true iff non-empty (not logical null-negation)
+		ec.Stk = boolNewNode(b2i(len(ec.Stk.Val.(string)) != 0), ec.Stk.Next)
 	case BOOLEAN_, CHAR_, INTEGER_:
-		v := ec.Stk.Val.(int64)
-		if v == 0 {
-			ec.Stk = boolNewNode(1, ec.Stk.Next)
-		} else {
-			ec.Stk = boolNewNode(0, ec.Stk.Next)
-		}
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64) == 0), ec.Stk.Next)
+	case LIST_:
+		// empty list (nil) is falsy → not yields true
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*Node) == nil), ec.Stk.Next)
 	default:
 		execError(ec, "bool or set", "not")
 	}
@@ -846,6 +846,25 @@ func of_(ec *EC) {
 
 func index_(ec *EC) { /* alias? */ at_(ec) } // sometimes
 
+// opcaseTypeMatch mirrors joy1's n->u.lis->op == X->op.
+// joy1 gives each builtin a distinct op (LOC2INT(entry)); goy stores all
+// builtins as ANON_FUNCT_, so we further require equal proc identity for
+// ANON samples — otherwise every primitive collapses to the first ANON arm.
+func opcaseTypeMatch(sample, x *Node) bool {
+	if sample == nil || x == nil || sample.Op != x.Op {
+		return false
+	}
+	if sample.Op == ANON_FUNCT_ {
+		sf, sok := sample.Val.(func(*EC))
+		xf, xok := x.Val.(func(*EC))
+		if !sok || !xok {
+			return false
+		}
+		return fmt.Sprintf("%p", sf) == fmt.Sprintf("%p", xf)
+	}
+	return true
+}
+
 func opcase_(ec *EC) {
 	// X [[T1 B1] [T2 B2] ... [D]] opcase -> X [Bi or D]
 	// Matches on TYPE of X against the type of each branch's first factor.
@@ -862,7 +881,7 @@ func opcase_(ec *EC) {
 	for n.Next != nil {
 		if n.Op == LIST_ && n.Val != nil {
 			first := n.Val.(*Node)
-			if first != nil && first.Op == X.Op {
+			if opcaseTypeMatch(first, X) {
 				break
 			}
 		}
@@ -897,13 +916,7 @@ func ifte_(ec *EC) {
 	exeterm(ec, ifB)
 	which := ec.Stk
 	ec.Stk = savedStk
-	t := false
-	if which.Op == BOOLEAN_ {
-		t = which.Val.(int64) != 0
-	} else {
-		t = which != nil
-	}
-	if t {
+	if joyTruthy(which) {
 		exeterm(ec, thenB)
 	} else {
 		exeterm(ec, elseB)
@@ -919,7 +932,7 @@ func branch_(ec *EC) {
 	T := ec.Stk.Next.Val.(*Node)
 	B := ec.Stk.Next.Next
 	ec.Stk = B.Next
-	if (B.Op == BOOLEAN_ && B.Val.(int64) != 0) || B.Op != BOOLEAN_ {
+	if joyTruthy(B) {
 		exeterm(ec, T)
 	} else {
 		exeterm(ec, F)
@@ -995,17 +1008,9 @@ func cond_(ec *EC) {
 	}
 }
 
-// stackTruthy matches the Joy convention used by ifte_/branch_: a
-// top-of-stack boolean value of 0 (false) is falsy; everything else
-// (including non-boolean items left on the stack) is truthy.
+// stackTruthy is joy1 u.num!=0 truthiness (same as joyTruthy).
 func stackTruthy(n *Node) bool {
-	if n == nil {
-		return false
-	}
-	if n.Op == BOOLEAN_ {
-		return n.Val.(int64) != 0
-	}
-	return true
+	return joyTruthy(n)
 }
 
 
@@ -1020,10 +1025,7 @@ func while_(ec *EC) {
 	for {
 		ec.Stk = data
 		exeterm(ec, testQ)
-		if ec.Stk != nil && ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) == 0 {
-			break
-		}
-		if ec.Stk == nil {
+		if !joyTruthy(ec.Stk) {
 			break
 		}
 		ec.Stk = data
@@ -1213,7 +1215,7 @@ func tailrec_(ec *EC) {
 		exeterm(ec, i) // P (non-destructive of data stack)
 		res := ec.Stk
 		ec.Stk = saved
-		if res != nil && res.Op == BOOLEAN_ && res.Val.(int64) != 0 {
+		if joyTruthy(res) {
 			exeterm(ec, t) // T
 			return
 		}
@@ -2065,7 +2067,7 @@ func some_(ec *EC) {
 	for p := lis.Val.(*Node); p != nil; p = p.Next {
 		ec.Stk = newNode(p.Op, p.Val, ec.Stk)
 		exeterm(ec, prog)
-		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) != 0 {
+		if joyTruthy(ec.Stk) {
 			ec.Stk = boolNewNode(1, ec.Stk.Next)
 			return
 		}
@@ -2083,7 +2085,7 @@ func all_(ec *EC) {
 	for p := lis.Val.(*Node); p != nil; p = p.Next {
 		ec.Stk = newNode(p.Op, p.Val, ec.Stk)
 		exeterm(ec, prog)
-		if ec.Stk.Op == BOOLEAN_ && ec.Stk.Val.(int64) == 0 {
+		if !joyTruthy(ec.Stk) {
 			ec.Stk = boolNewNode(0, ec.Stk.Next)
 			return
 		}

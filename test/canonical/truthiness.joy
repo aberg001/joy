@@ -1,0 +1,76 @@
+(* truthiness.joy — joy1 control-flow truth vs null / equal
+   joy1 branch/ifte/while treat truth as (u.num != 0):
+     falsy: 0, false, [], {}
+     truthy: non-zero nums, true, non-empty list/set, and ANY string
+             (including "" — empty string is null but branch-truthy)
+   null is a separate predicate with aggregate emptiness rules. *)
+
+0 setautoput.
+
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== null" putln.
+(* null: X -> B  emptiness / zero-ness by type *)
+0 null putln.
+1 null putln.
+[] null putln.
+[1] null putln.
+"" null putln.
+"a" null putln.
+{} null putln.
+{1} null putln.
+false null putln.
+true null putln.
+
+"=== branch" putln.
+(* branch: B [T] [F] -> ...  uses u.num!=0, not null *)
+0 ["T"] ["F"] branch putln.
+1 ["T"] ["F"] branch putln.
+[] ["T"] ["F"] branch putln.
+[1] ["T"] ["F"] branch putln.
+"" ["T"] ["F"] branch putln.
+"a" ["T"] ["F"] branch putln.
+{} ["T"] ["F"] branch putln.
+{1} ["T"] ["F"] branch putln.
+false ["T"] ["F"] branch putln.
+true ["T"] ["F"] branch putln.
+
+"=== ifte" putln.
+(* ifte: [B] [T] [F] -> ...  same truth rule on B's result *)
+[0] ["T"] ["F"] ifte putln.
+[1] ["T"] ["F"] ifte putln.
+[[]] ["T"] ["F"] ifte putln.
+[[1]] ["T"] ["F"] ifte putln.
+[""] ["T"] ["F"] ifte putln.
+["a"] ["T"] ["F"] ifte putln.
+[{}] ["T"] ["F"] ifte putln.
+[{1}] ["T"] ["F"] ifte putln.
+[false] ["T"] ["F"] ifte putln.
+[true] ["T"] ["F"] ifte putln.
+
+"=== while" putln.
+(* while stops when test leaves a falsy value (u.num==0) *)
+3 [0 >] [pred] while dumpstack.
+0 [0 >] [pred] while dumpstack.
+[] [null not] [rest] while dumpstack.
+[1 2] [null not] [rest] while dumpstack.
+
+"=== equal" putln.
+(* deep equality — not control truth, but related to "sameness" of empties *)
+0 0 equal putln.
+0 1 equal putln.
+[] [] equal putln.
+[] [1] equal putln.
+"" "" equal putln.
+"" "a" equal putln.
+{} {} equal putln.
+false false equal putln.
+true false equal putln.
+true true equal putln.
+
+"=== not-empties" putln.
+(* not on numbers/lists is logical; on strings is "non-empty?"; on sets complement *)
+0 not putln.
+[] not putln.
+"" not putln.
+false not putln.
