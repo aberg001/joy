@@ -1,17 +1,25 @@
-(* debug_hook.joy — exercise setdebug / setdebughook / debugframe *)
+(* debug_hook.joy — setdebug / setdebughook / debugframe / DebugState protocol *)
 0 setautoput.
 
 "=== frames for 1 2 + ===" putln.
-(* Print one frame per factor; putln consumes the frame. *)
+(* Stack under hook: … data  state. debugframe puts frame on top; putln
+   consumes frame and leaves state for the engine to save. *)
 [ debugframe putln ] setdebughook.
 1 setdebug.
 1 2 +
 0 setdebug.
-(* data stack should still hold 3 *)
+putln.
+
+"=== state accumulates one mark per factor ===" putln.
+(* Each step: cons true onto state list; print new size. *)
+[ true swons dup size putln ] setdebughook.
+1 setdebug.
+1 2 +
+0 setdebug.
+(* program result still 3 *)
 putln.
 
 "=== reentrancy: hook may use stack ops without infinite loop ===" putln.
-(* Hook pushes a marker then pops it — must not re-enter the hook. *)
 [ 0 pop ] setdebughook.
 1 setdebug.
 5
@@ -19,5 +27,4 @@ putln.
 putln.
 
 "=== hook disabled ===" putln.
-(* With debug off, only the result prints (no frames). *)
 42 putln.

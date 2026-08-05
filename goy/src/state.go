@@ -135,6 +135,9 @@ type EC struct {
 	DebugDepth  int   // reentrancy guard
 	DebugHook   *Node // quotation body to run (nil = none)
 	DebugFactor *Node // factor about to run (for debugframe)
+	// DebugState is a Joy list (LIST_ node) pushed for the hook and updated
+	// from the stack top after the hook. Default empty. No public accessor yet.
+	DebugState *Node
 
 	// for error longjmp equiv, use panic/recover
 }
@@ -527,13 +530,35 @@ func exeterm(ec *EC, n *Node) {
 
 // runDebugHook invokes the Joy debug quotation before a factor when debugging
 // is enabled. Re-entrancy is suppressed so the hook does not debug itself.
+//
+// Protocol: push DebugState (empty list if unset) on top of the data stack,
+// run the hook, then if the top is a list, pop it as the new DebugState.
+// If the top is missing or not a list, leave the stack alone and keep the
+// previous DebugState (sloppy hooks must not kill the session).
 func runDebugHook(ec *EC, factor *Node) {
 	if ec.Debug == 0 || ec.DebugHook == nil || ec.DebugDepth > 0 || factor == nil {
 		return
 	}
 	ec.DebugDepth++
 	ec.DebugFactor = factor
+
+	// Push debugger state on top: … data  state
+	var body *Node
+	if ec.DebugState != nil && ec.DebugState.Op == LIST_ {
+		body, _ = ec.DebugState.Val.(*Node)
+	}
+	ec.Stk = listNewNode(body, ec.Stk)
+
 	exeterm(ec, ec.DebugHook)
+
+	// Pull new state from top if present and well-typed.
+	if ec.Stk != nil && ec.Stk.Op == LIST_ {
+		newState := ec.Stk
+		ec.Stk = ec.Stk.Next
+		newState.Next = nil
+		ec.DebugState = newState
+	}
+
 	ec.DebugFactor = nil
 	ec.DebugDepth--
 }
