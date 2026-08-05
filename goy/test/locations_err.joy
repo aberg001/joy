@@ -1,0 +1,4 @@
+(* locations_err.joy — runtime error should cite this file and line *)
+0 setautoput.
+(* next line: succ on a list → type error with location *)
+[] succ.

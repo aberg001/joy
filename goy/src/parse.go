@@ -55,6 +55,7 @@ func readFactor(ec *EC) {
 	switch ec.Sym {
 	case LBRACK_:
 		{
+			// LIST_ node is already on stack from readTerm; location is set there.
 			getsym(ec)
 			readTerm(ec)
 			if ec.Sym != RBRACK {
@@ -79,24 +80,24 @@ func readFactor(ec *EC) {
 			s |= (1 << bit)
 			getsym(ec)
 		}
-		ec.Stk = setNewNode(s, ec.Stk)
+		ec.Stk = attachLoc(ec, setNewNode(s, ec.Stk))
 		// do not consume RBRACE here, like C; caller of readTerm will see it
 		return
 	case INTEGER_:
-		ec.Stk = intNewNode(ec.Num, ec.Stk)
+		ec.Stk = attachLoc(ec, intNewNode(ec.Num, ec.Stk))
 		// getsym done by readTerm caller loop
 		return
 	case FLOAT_:
-		ec.Stk = floatNewNode(ec.Dbl, ec.Stk)
+		ec.Stk = attachLoc(ec, floatNewNode(ec.Dbl, ec.Stk))
 		return
 	case STRING_:
-		ec.Stk = strNewNode(stringFromSym(ec), ec.Stk)
+		ec.Stk = attachLoc(ec, strNewNode(stringFromSym(ec), ec.Stk))
 		return
 	case CHAR_:
-		ec.Stk = charNewNode(ec.Num, ec.Stk)
+		ec.Stk = attachLoc(ec, charNewNode(ec.Num, ec.Stk))
 		return
 	case BOOLEAN_:
-		ec.Stk = boolNewNode(ec.Num, ec.Stk)
+		ec.Stk = attachLoc(ec, boolNewNode(ec.Num, ec.Stk))
 		return
 	case ATOM:
 		lookup(ec)
@@ -120,9 +121,9 @@ func readFactor(ec *EC) {
 			ec.Location = p
 		}
 		if ec.Location.Proc != nil {
-			ec.Stk = anonNewNode(ec.Location.Proc, ec.Stk)
+			ec.Stk = attachLoc(ec, anonNewNode(ec.Location.Proc, ec.Stk))
 		} else {
-			ec.Stk = usrNewNode(ec.Location, ec.Stk)
+			ec.Stk = attachLoc(ec, usrNewNode(ec.Location, ec.Stk))
 		}
 		return
 	default:
@@ -136,7 +137,8 @@ func stringFromSym(ec *EC) string {
 }
 
 func readTerm(ec *EC) {
-	ec.Stk = listNewNode(nil, ec.Stk) // dummy list node , lis will point to program list
+	// LIST_ wrapper for this term; Loc is start of the term / '[' token.
+	ec.Stk = attachLoc(ec, listNewNode(nil, ec.Stk)) // dummy list node , lis will point to program list
 	if ec.Sym <= ATOM {
 		readFactor(ec)
 		// the just pushed factor is now top, set the dummy's lis to it
@@ -167,6 +169,12 @@ func getsym(ec *EC) {
 	for {
 		for ec.Ch <= ' ' {
 			getch(ec)
+		}
+		// Token start: Ch is first character of the token; CurrentCol is already past it.
+		ec.Scanner.TokenLine = ec.Scanner.LineNumber
+		ec.Scanner.TokenCol = ec.Scanner.CurrentCol
+		if ec.Scanner.TokenCol < 1 {
+			ec.Scanner.TokenCol = 1
 		}
 		switch ec.Ch {
 		case '(':
@@ -418,6 +426,7 @@ func getch(ec *EC) {
 			ec.Scanner.CurrentCol = ec.Scanner.InCol[ec.Scanner.ILevel]
 			ec.Scanner.LineLength = ec.Scanner.InLen[ec.Scanner.ILevel]
 			ec.Scanner.LineNumber = ec.Scanner.InLine[ec.Scanner.ILevel]
+			ec.Scanner.FileName = ec.Scanner.InName[ec.Scanner.ILevel]
 			getch(ec)
 			return
 		}
@@ -447,7 +456,12 @@ func getch(ec *EC) {
 }
 
 func doInclude(ec *EC, filnam string) {
-	f, err := openIncludeFile(filnam)
+	path, err := findIncludeFile(filnam)
+	if err != nil {
+		execError(ec, "valid file name", "include")
+		return
+	}
+	f, err := os.Open(path)
 	if err != nil {
 		execError(ec, "valid file name", "include")
 		return
@@ -460,6 +474,7 @@ func doInclude(ec *EC, filnam string) {
 	ec.Scanner.InCol[ec.Scanner.ILevel] = ec.Scanner.CurrentCol
 	ec.Scanner.InLen[ec.Scanner.ILevel] = ec.Scanner.LineLength
 	ec.Scanner.InLine[ec.Scanner.ILevel] = ec.Scanner.LineNumber
+	ec.Scanner.InName[ec.Scanner.ILevel] = ec.Scanner.FileName
 	ec.Scanner.ILevel++
 	ec.Scanner.InFile[ec.Scanner.ILevel] = bufio.NewReader(f)
 	ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
@@ -467,6 +482,7 @@ func doInclude(ec *EC, filnam string) {
 	ec.Scanner.LinBuf = ""
 	ec.Scanner.CurrentCol = 0
 	ec.Scanner.LineLength = 0
+	ec.Scanner.FileName = ec.internFile(displayPath(path))
 }
 
 func inilinebuffer(ec *EC) {
@@ -475,6 +491,7 @@ func inilinebuffer(ec *EC) {
 	ec.Scanner.LineReader = ec.Scanner.InFile[0]
 	ec.Scanner.CurrentCol = 0
 	ec.Scanner.LineLength = 0
+	// FileName set by main / caller when known
 }
 
 func initSymbolTable(ec *EC) {
@@ -512,6 +529,7 @@ func definition(ec *EC) {
 		return
 	}
 	name := ec.ID
+	defPos := ec.currentPos() // name token position
 	enteratom(ec)
 	here := ec.Location
 	getsym(ec)
@@ -524,6 +542,7 @@ func definition(ec *EC) {
 	if here != nil {
 		here.Body = ec.Stk.Val.(*Node)
 		here.IsModule = false
+		here.DefLoc = defPos
 	}
 	_ = name
 	ec.Stk = ec.Stk.Next

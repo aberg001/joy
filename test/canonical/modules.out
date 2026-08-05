@@ -39,7 +39,7 @@ mp.hid dumpstack.                                     (* error: no such field *)
 [4] 
 [5] 
 [6] 
-run time error: definition needed for drei
+run time error: definition needed for drei (at test/canonical/modules.joy:163:20)
 [50] 
-run time error: definition needed for thir
+run time error: definition needed for thir (at test/canonical/modules.joy:187:1)
 [99] 

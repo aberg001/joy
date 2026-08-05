@@ -19,7 +19,7 @@ true
 {2} 
 {0 2 3 5} 
 "=== boolean vs set" 
-run time error: two parameters of the same type needed for and
+run time error: two parameters of the same type needed for and (at test/canonical/sets.joy:41:13)
 "=== has" 
 true 
 false 

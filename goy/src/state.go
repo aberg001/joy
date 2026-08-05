@@ -33,21 +33,49 @@ const (
 // Use int for Operator to match original.
 type Operator int
 
+// SrcPos is a source location for a parsed token or definition site.
+// File strings are interned via EC.internFile.
+type SrcPos struct {
+	File string
+	Line int32
+	Col  int32
+}
+
+func (p *SrcPos) String() string {
+	if p == nil {
+		return ""
+	}
+	if p.File == "" {
+		return fmt.Sprintf("line %d:%d", p.Line, p.Col)
+	}
+	return fmt.Sprintf("%s:%d:%d", p.File, p.Line, p.Col)
+}
+
 // Node is the basic cons-cell for all Joy values and programs.
 type Node struct {
 	Op   Operator
 	Val  interface{} // int64 for int/bool/char/set, float64, string, *Node for list, *Entry for usr, func for anon
 	Next *Node
+	Loc  *SrcPos // nil for runtime-created values; set by parser for program text
 }
 
 // Entry in symbol table.
 type Entry struct {
 	Name         string
 	IsModule     bool
-	Body         *Node   // for user def
-	ModuleFields *Entry  // for modules
+	Body         *Node     // for user def
+	ModuleFields *Entry    // for modules
 	Proc         func(*EC) // for primitives
 	Next         *Entry
+	DefLoc       *SrcPos // where the name was defined (DEFINE / DECLARE later)
+}
+
+// UserType is a stub for DECLARETYPE (Phase 5); registry lives on EC.Types.
+type UserType struct {
+	Name   string
+	Fields []string
+	DefLoc *SrcPos
+	Entry  *Entry
 }
 
 // EC is the ExecutionContext, holds all global state like original.
@@ -64,8 +92,8 @@ type EC struct {
 	Verbose    int
 
 	// scanner state
-	Ch             rune
-	Sym            int // token type: ATOM etc, or BOOLEAN_ etc for literals
+	Ch      rune
+	Sym     int // token type: ATOM etc, or BOOLEAN_ etc for literals
 	Num     int64
 	Dbl     float64
 	ID      string
@@ -90,23 +118,40 @@ type EC struct {
 	Stk   *Node
 	Conts *Node
 
+	// CallSite is the Joy program factor location of the current user/primitive
+	// call (set while executing a USR_ factor). Used by execError.
+	CallSite *SrcPos
+	// CurrentDef is the Entry of the user word currently executing (for DefLoc).
+	CurrentDef *Entry
+
+	// Types is the user-type registry (DECLARETYPE); empty until Phase 5.
+	Types map[string]*UserType
+
+	// fileIntern deduplicates path strings for SrcPos.
+	fileIntern map[string]string
+
 	// for error longjmp equiv, use panic/recover
 }
 
 type Scanner struct {
-	InFile       []*bufio.Reader // or keep files
-	ILevel       int
-	LineNumber   int
-	LinBuf       string
-	LineLength   int
-	CurrentCol   int
-	ErrorCount   int
-	LineReader   *bufio.Reader // current
-	SrcFile      io.Reader     // top
-	InBuf        []string      // saved LinBuf per include level
-	InCol        []int         // saved CurrentCol per level
-	InLen        []int         // saved LineLength per level
-	InLine       []int         // saved LineNumber per level
+	InFile     []*bufio.Reader // or keep files
+	ILevel     int
+	LineNumber int
+	LinBuf     string
+	LineLength int
+	CurrentCol int
+	ErrorCount int
+	LineReader *bufio.Reader // current
+	SrcFile    io.Reader     // top
+	FileName   string        // current source path (for includes)
+	InBuf      []string      // saved LinBuf per include level
+	InCol      []int         // saved CurrentCol per level
+	InLen      []int         // saved LineLength per level
+	InLine     []int         // saved LineNumber per level
+	InName     []string      // saved FileName per include level
+	// TokenLine/TokenCol: 1-based start of the most recent token (after getsym).
+	TokenLine int
+	TokenCol  int
 }
 
 // Constants from globals.h
@@ -160,18 +205,57 @@ var optable []optEntry
 
 func newEC() *EC {
 	e := &EC{
-		EchoFlag: 0,
-		AutoPut:  1,
-		TraceGC:  1,
-		Globals:  make(map[string]*Entry),
-		SymTab:   []*Entry{{Name: "__sentinel0"}},
+		EchoFlag:   0,
+		AutoPut:    1,
+		TraceGC:    1,
+		Globals:    make(map[string]*Entry),
+		SymTab:     []*Entry{{Name: "__sentinel0"}},
+		Types:      make(map[string]*UserType),
+		fileIntern: make(map[string]string),
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
 	e.Scanner.InBuf = make([]string, INPSTACKMAX)
 	e.Scanner.InCol = make([]int, INPSTACKMAX)
 	e.Scanner.InLen = make([]int, INPSTACKMAX)
 	e.Scanner.InLine = make([]int, INPSTACKMAX)
+	e.Scanner.InName = make([]string, INPSTACKMAX)
 	return e
+}
+
+func (ec *EC) internFile(name string) string {
+	if name == "" {
+		return ""
+	}
+	if s, ok := ec.fileIntern[name]; ok {
+		return s
+	}
+	ec.fileIntern[name] = name
+	return name
+}
+
+// currentPos returns a SrcPos for the most recently scanned token.
+func (ec *EC) currentPos() *SrcPos {
+	line := ec.Scanner.TokenLine
+	col := ec.Scanner.TokenCol
+	if line == 0 && col == 0 {
+		line = ec.Scanner.LineNumber
+		col = ec.Scanner.CurrentCol
+		if col < 1 {
+			col = 1
+		}
+	}
+	return &SrcPos{
+		File: ec.internFile(ec.Scanner.FileName),
+		Line: int32(line),
+		Col:  int32(col),
+	}
+}
+
+func attachLoc(ec *EC, n *Node) *Node {
+	if n != nil {
+		n.Loc = ec.currentPos()
+	}
+	return n
 }
 
 // newnode allocates a node. In Go we just &Node{}
@@ -284,10 +368,25 @@ func FLOAT2(ec *EC, name string) {
 	}
 }
 
-// execError aborts like original
+// execError aborts like original, with optional source location.
 func execError(ec *EC, msg, op string) {
-	fmt.Printf("run time error: %s needed for %s\n", msg, op)
+	loc := ""
+	if ec != nil && ec.CallSite != nil {
+		loc = " (at " + ec.CallSite.String() + ")"
+	}
+	fmt.Printf("run time error: %s needed for %s%s\n", msg, op, loc)
+	if ec != nil && ec.CurrentDef != nil && ec.CurrentDef.DefLoc != nil {
+		fmt.Printf("               defined at %s\n", ec.CurrentDef.DefLoc.String())
+	}
 	abortExecution(ec)
+}
+
+// formatPos is a helper for tests and debug frames.
+func formatPos(p *SrcPos) string {
+	if p == nil {
+		return ""
+	}
+	return p.String()
 }
 
 // panic based abort
@@ -397,27 +496,53 @@ func exeterm(ec *EC, n *Node) {
 	for n != nil {
 		switch n.Op {
 		case INTEGER_, BOOLEAN_, CHAR_, STRING_, FLOAT_, SET_:
+			// Push a runtime value; do not copy Loc (site is the factor, not the value).
 			ec.Stk = newNode(n.Op, n.Val, ec.Stk)
 		case LIST_:
 			ec.Stk = listNewNode(n.Val.(*Node), ec.Stk)
 		case USR_:
-			ent := n.Val.(*Entry)
-			if ent.Proc != nil {
-				ent.Proc(ec)
-			} else if ent.Body != nil {
-				exeterm(ec, ent.Body)
-			} else if ec.UndefError != 0 {
-				// joy1: "definition needed for <name>"
-				execError(ec, "definition", ent.Name)
-			}
-			// undeferror==0 and no body: no-op (do not push the symbol)
+			invokeUser(ec, n.Val.(*Entry), n)
 		case ANON_FUNCT_:
+			// Primitive embedded in a program list: still attribute errors to call site.
+			prevSite := ec.CallSite
+			if n.Loc != nil {
+				ec.CallSite = n.Loc
+			}
 			f := n.Val.(func(*EC))
 			f(ec)
+			ec.CallSite = prevSite
 		default:
 			execError(ec, "valid node", "exeterm")
 		}
 		n = n.Next
+	}
+}
+
+// invokeUser runs a user word or primitive Entry. callSite is the program factor (may be nil).
+// Later phases add guards and the debug hook here.
+func invokeUser(ec *EC, ent *Entry, callSite *Node) {
+	if ent == nil {
+		return
+	}
+	prevSite := ec.CallSite
+	prevDef := ec.CurrentDef
+	if callSite != nil && callSite.Loc != nil {
+		ec.CallSite = callSite.Loc
+	}
+	if ent.Proc == nil {
+		ec.CurrentDef = ent
+	}
+	defer func() {
+		ec.CallSite = prevSite
+		ec.CurrentDef = prevDef
+	}()
+
+	if ent.Proc != nil {
+		ent.Proc(ec)
+	} else if ent.Body != nil {
+		exeterm(ec, ent.Body)
+	} else if ec.UndefError != 0 {
+		execError(ec, "definition", ent.Name)
 	}
 }
 
@@ -558,29 +683,8 @@ func writefactor(n *Node, w io.Writer) {
 			fmt.Fprintf(w, "'%c", rune(c))
 		}
 	case STRING_:
-		// Escape controls so multi-line strings do not break one-line logs / diffs.
-		fmt.Fprint(w, "\"")
-		for _, r := range n.Val.(string) {
-			switch r {
-			case '\n':
-				fmt.Fprint(w, "\\n")
-			case '\r':
-				fmt.Fprint(w, "\\r")
-			case '\t':
-				fmt.Fprint(w, "\\t")
-			case '"':
-				fmt.Fprint(w, "\\\"")
-			case '\\':
-				fmt.Fprint(w, "\\\\")
-			default:
-				if r < 32 || r > 126 {
-					fmt.Fprintf(w, "\\x%02x", r&0xff)
-				} else {
-					fmt.Fprintf(w, "%c", r)
-				}
-			}
-		}
-		fmt.Fprint(w, "\"")
+		// joy1: "\"%s\"" — raw contents (embedded newlines print as real newlines)
+		fmt.Fprintf(w, "\"%s\"", n.Val.(string))
 	case FLOAT_:
 		// Match joy1's short %g-style printing (≈6 significant digits).
 		fmt.Fprintf(w, "%.6g", n.Val.(float64))

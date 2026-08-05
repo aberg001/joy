@@ -7,6 +7,25 @@ import (
 	"strings"
 )
 
+// displayPath returns path relative to the working directory when possible.
+func displayPath(p string) string {
+	if p == "" {
+		return p
+	}
+	if rel, err := filepath.Rel(".", p); err == nil && rel != "" && !strings.HasPrefix(rel, "..") {
+		return rel
+	}
+	// Also try if p is absolute under cwd
+	if abs, err := filepath.Abs(p); err == nil {
+		if cwd, err2 := os.Getwd(); err2 == nil {
+			if rel, err3 := filepath.Rel(cwd, abs); err3 == nil && !strings.HasPrefix(rel, "..") {
+				return rel
+			}
+		}
+	}
+	return p
+}
+
 func main() {
 	ec := newEC()
 	args := os.Args[1:]
@@ -46,8 +65,11 @@ func main() {
 			os.Exit(1)
 		}
 		ec.Scanner.SrcFile = f
+		// Prefer a path relative to cwd for stable error messages / goldens.
+		ec.Scanner.FileName = ec.internFile(displayPath(args[0]))
 	} else {
 		ec.Scanner.SrcFile = os.Stdin
+		ec.Scanner.FileName = ec.internFile("<stdin>")
 		if ec.Verbose != 0 {
 			fmt.Printf("JOY  -  Go port of joy2\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
 		}

@@ -26,7 +26,7 @@ false
 {0 3} 
 "=== true" 
 true 
-run time error: definition needed for type
+run time error: definition needed for type (at test/canonical/logicals.joy:47:6)
 "=== false" 
 false 
-run time error: definition needed for type
+run time error: definition needed for type (at test/canonical/logicals.joy:52:7)

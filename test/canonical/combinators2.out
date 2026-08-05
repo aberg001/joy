@@ -25,5 +25,5 @@
 [400] 
 [400 100] 
 "=== Error cases" 
-run time error: three parameters needed for binary
-run time error: four parameters needed for ternary
+run time error: three parameters needed for binary (at test/canonical/combinators2.joy:53:7)
+run time error: four parameters needed for ternary (at test/canonical/combinators2.joy:54:5)

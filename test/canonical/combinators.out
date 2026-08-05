@@ -28,10 +28,10 @@
 [20 7] 
 [20] 
 "=== Error cases" 
-run time error: one parameter needed for dup
-run time error: three parameters needed for binary
+run time error: one parameter needed for dup (at test/canonical/combinators.joy:46:4)
+run time error: three parameters needed for binary (at test/canonical/combinators.joy:47:10)
 "no error" 
-run time error: two parameters needed for app1
+run time error: two parameters needed for app1 (at test/canonical/combinators.joy:50:6)
 "=== Matrix testing" 
 [9 3 2 1] 
 [4 8 2 1] 
