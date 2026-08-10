@@ -1,0 +1,12 @@
+"grmlib" libload.
+0 setautoput.
+42 100 'd 0 format "42" = not [ "format d" ] if.
+255 100 'x 0 format "ff" = not [ "format x" ] if.
+255 100 'X 0 format "FF" = not [ "format X" ] if.
+255 100 'o 0 format "377" = not [ "format o" ] if.
+-1 100 'd 0 format "-1" = not [ "format negative" ] if.
+255 100 'i 0 format "255" = not [ "format i" ] if.
+3.14 100 'f 2 format "3.14" = not [ "formatf f" ] if.
+3.14 100 'e 2 format "3.14e+00" = not [ "formatf e" ] if.
+3.14 100 'g 2 format "3.14" = not [ "formatf g" ] if.
+255 10 'd 5 format "  255" = not [ "format width" ] if.

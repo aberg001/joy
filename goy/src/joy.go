@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"golang.org/x/term"
 )
 
 // displayPath returns path relative to the working directory when possible.
@@ -28,6 +30,11 @@ func displayPath(p string) string {
 
 func main() {
 	ec := newEC()
+	defer func() {
+		if ec.TermOrigState != nil {
+			_ = term.Restore(int(os.Stdin.Fd()), ec.TermOrigState)
+		}
+	}()
 	args := os.Args[1:]
 	var libFlags []string
 	for len(args) > 0 && args[0][0] == '-' {

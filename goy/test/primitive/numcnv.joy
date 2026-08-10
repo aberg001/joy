@@ -1,0 +1,9 @@
+"grmlib" libload.
+0 setautoput.
+"255" 10 strtol 255 = not [ "strtol dec" ] if.
+"ff" 16 strtol 255 = not [ "strtol hex" ] if.
+"377" 8 strtol 255 = not [ "strtol oct" ] if.
+"101" 2 strtol 5 = not [ "strtol bin" ] if.
+"-42" 10 strtol -42 = not [ "strtol neg" ] if.
+"3.14" strtod 3.14 = not [ "strtod" ] if.
+"-1.5" strtod -1.5 = not [ "strtod neg" ] if.

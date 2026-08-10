@@ -1,0 +1,56 @@
+(* FILE:   term.joy -- Interactive terminal library *)
+
+LIBRA
+
+    _interactive-term == true;
+
+    _ctrlc == 0.
+    _ctrlz == 1.
+
+DEFINE
+
+  (* --- Lifecycle --- *)
+  interactive-term  == term-raw ;
+  interactive-stop  == term-restore ;
+
+  (* --- ^c/^z toggles --- *)
+  setctrlc  == _ctrlc term-setflag pop ;
+  setctrlz  == _ctrlz term-setflag pop ;
+
+  (* --- Raw key input (with auto ^c/^z) --- *)
+  getkey  ==  stdin fgetch
+    dup 3  = [ _ctrlc  term-flag [quit] [pop] ifte ] if
+    dup 26 = [ _ctrlz  term-flag [term-suspend term-raw] [pop] ifte ] if
+    ;
+
+  (* --- Screen dimensions --- *)
+  screen-size  ==  term-size ;
+
+  (* --- Cursor movement (ANSI escape sequences) --- *)
+  cursor-on       == "\033[?25h" putchars ;
+  cursor-off      == "\033[?25l" putchars ;
+  cursor-home     == "\033[H" putchars ;
+  cursor-to       ==
+    "\033[" putchars
+    swap 'd 0 0 format putchars
+    ";" putchars
+    'd 0 0 format putchars
+    "H" putchars
+    ;
+  cursor-up       == "\033[A" putchars ;
+  cursor-down     == "\033[B" putchars ;
+  cursor-forward  == "\033[C" putchars ;
+  cursor-back     == "\033[D" putchars ;
+
+  (* --- Screen clearing --- *)
+  clear-screen    == "\033[2J" putchars cursor-home ;
+  clear-line      == "\033[2K" putchars ;
+  clear-to-eol    == "\033[K" putchars ;
+
+  (* --- Text styling --- *)
+  bold-on         == "\033[1m" putchars ;
+  bold-off        == "\033[22m" putchars ;
+  underline-on    == "\033[4m" putchars ;
+  underline-off   == "\033[24m" putchars ;
+
+END.

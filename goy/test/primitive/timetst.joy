@@ -1,0 +1,16 @@
+"grmlib" libload.
+0 setautoput.
+0 localtime.
+dup first 1970 = not [ "localtime year" ] if.
+dup 8 swons first 4 = not [ "localtime month" ] if.
+dup 7 swons first 1 = not [ "localtime day" ] if.
+dup 6 swons first 0 = not [ "localtime hour" ] if.
+dup 5 swons first 0 = not [ "localtime min" ] if.
+dup 4 swons first 0 = not [ "localtime sec" ] if.
+drop.
+0 gmtime.
+dup first 1970 = not [ "gmtime year" ] if.
+drop.
+0 localtime mktime 0 = not [ "mktime roundtrip" ] if.
+0 localtime "%Y" strftime "1970" = not [ "strftime year" ] if.
+0 localtime "%m" strftime "01" = not [ "strftime month" ] if.

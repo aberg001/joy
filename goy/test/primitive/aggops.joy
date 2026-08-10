@@ -1,0 +1,27 @@
+"grmlib" libload.
+0 setautoput.
+# construct: X [P] [[Q1] [Q2] ...] construct -> Xp Xq1 Xq2 ...
+10 [1 +] [[2 *] [3 +]] construct.
+dup 22 = not [ "construct 1" ] if.
+swap 14 = not [ "construct 2" ] if.
+
+# filter on lists
+[1 2 3 4 5] [3 >] filter.
+dup 4 = not [ "filter list size" ] if.
+uncons 4 = not [ "filter list 1st" ] if.
+uncons 5 = not [ "filter list 2nd" ] if.
+drop.
+
+# filter on strings
+"Hello World" [ 'l = ] filter.
+"lll" = not [ "filter string" ] if.
+
+# split on lists
+[1 2 3 4 5 6] [3 >] split.
+uncons [4 5 6] = not [ "split yes" ] if.
+[1 2 3] = not [ "split no" ] if.
+
+# split on strings
+"a1b2c3" [ord 97 =] split.
+uncons "abc" = not [ "split str yes" ] if.
+"123" = not [ "split str no" ] if.

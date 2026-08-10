@@ -8,6 +8,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	"golang.org/x/term"
 )
 
 // Operator codes, matching original order somewhat for optable.
@@ -140,6 +142,15 @@ type EC struct {
 	DebugState *Node
 
 	// for error longjmp equiv, use panic/recover
+
+	// FileBufs: optional buffered readers for raw *os.File (legacy helper)
+	FileBufs map[*os.File]*bufio.Reader
+
+	// terminal raw mode state (goy extension: term-raw / term.joy)
+	TermState     *term.State
+	TermOrigState *term.State
+	CatchCtrlC    int64
+	CatchCtrlZ    int64
 }
 
 type Scanner struct {
@@ -221,6 +232,7 @@ func newEC() *EC {
 		SymTab:     []*Entry{{Name: "__sentinel0"}},
 		Types:      make(map[string]*UserType),
 		fileIntern: make(map[string]string),
+		FileBufs:   make(map[*os.File]*bufio.Reader),
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
 	e.Scanner.InBuf = make([]string, INPSTACKMAX)
@@ -472,8 +484,27 @@ func reverseList(n *Node) *Node {
 	return prev
 }
 
+func parseMode(mode string) int {
+	switch mode {
+	case "r":
+		return os.O_RDONLY
+	case "w":
+		return os.O_WRONLY | os.O_CREATE | os.O_TRUNC
+	case "a":
+		return os.O_WRONLY | os.O_CREATE | os.O_APPEND
+	case "r+":
+		return os.O_RDWR
+	case "w+":
+		return os.O_RDWR | os.O_CREATE | os.O_TRUNC
+	case "a+":
+		return os.O_RDWR | os.O_CREATE | os.O_APPEND
+	default:
+		return os.O_RDONLY
+	}
+}
+
 func includeSearchPaths(filnam string) []string {
-	paths := []string{filnam, "lib/" + filnam}
+	paths := []string{filnam, "lib/" + filnam, "test/" + filnam}
 	if joylib := os.Getenv("JOYLIB"); joylib != "" {
 		for _, dir := range strings.Split(joylib, ":") {
 			if dir != "" {

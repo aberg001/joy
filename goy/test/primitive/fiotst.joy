@@ -1,0 +1,23 @@
+"grmlib" libload.
+0 setautoput.
+"/tmp/joy-tst.txt" "w" fopen.
+dup "Hello, Joy!" fputchars.
+dup 10 fputch.
+dup "Line two" fputchars.
+fclose.
+"/tmp/joy-tst.txt" "r" fopen.
+dup fgetch 72 = not [ "fgetch fail" ] if.
+dup fgets "ello, Joy!" = not [ "fgets fail" ] if.
+dup fgets "Line two" = not [ "fgets fail2" ] if.
+dup fgetch 10 = not [ "fgetch fail2" ] if.
+dup feof not [ "feof should be true" ] if.
+dup ftell 0 = not [ "ftell should be 0" ] if.
+fclose.
+"/tmp/joy-tst2.txt" "w" fopen.
+dup "test" fputchars.
+dup ftell 4 = not [ "ftell fail" ] if.
+dup 0 0 fseek pop.
+dup fgetch 116 = not [ "fseek/fgetch fail" ] if.
+fclose.
+"/tmp/joy-tst.txt" fremove pop.
+"/tmp/joy-tst2.txt" fremove pop.
