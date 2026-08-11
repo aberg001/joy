@@ -11,10 +11,12 @@
 
 set -u
 
-ROOT="${ROOT:-/Users/aberg/Dev/joy}"
+# Default ROOT = repo root (parent of bin/), overridable via env.
+SCRIPT_DIR="$(CDPATH= cd -- "$(dirname "$0")" && pwd)"
+ROOT="${ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 TEST_DIR="${TEST_DIR:-$ROOT/test/canonical}"
 JOY_LIB_DIR="${JOY_LIB_DIR:-$ROOT/lib}"
-JOY_BIN="${JOY_BIN:-$ROOT/bin/joy}"
+JOY_BIN="${JOY_BIN:-$ROOT/goy/bin/goy}"
 
 pass=0
 fail=0

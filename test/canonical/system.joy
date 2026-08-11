@@ -18,8 +18,8 @@ abort.
 argc dumpstack.
 
 "=== argv" putln.
-(* argv: -> [S]  Returns argument vector as list of strings *)
-argv first dumpstack.
+(* argv: -> [S]  path is host-specific; check type only *)
+argv first [string] [pop "fail"] ifstring dumpstack.
 
 "=== clock" putln.
 (* clock: -> I  Returns CPU time in clock ticks.
@@ -31,8 +31,8 @@ clock [pop "pass"] [pop "fail"] ifinteger dumpstack.
    Intentionally not exercised: output/behaviour is non-deterministic. *)
 
 "=== getenv" putln.
-(* getenv: S -> S'  Gets environment variable value *)
-"HOME" getenv dumpstack.
+(* getenv: S -> S'  value of HOME is host-specific; check non-null / null *)
+"HOME" getenv null not dumpstack.
 "NONEXISTENT_VAR_XYZ" getenv dumpstack.
 
 "=== gmtime" putln.

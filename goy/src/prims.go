@@ -2109,7 +2109,9 @@ func null_(ec *EC) {
 	case FLOAT_:
 		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(float64)==0.0), ec.Stk.Next)
 	case FILE_:
-		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*os.File)==nil), ec.Stk.Next)
+		// Match joy1: null file (failed open / closed) is true.
+		jf := asJoyFile(ec.Stk)
+		ec.Stk = boolNewNode(b2i(jf == nil || jf.F == nil), ec.Stk.Next)
 	default:
 		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64)==0), ec.Stk.Next)
 	}
