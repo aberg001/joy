@@ -7,9 +7,27 @@ in Joy itself.
 
 | Word | Stack | Meaning |
 |------|-------|---------|
-| `setdebug` | `I ->` | Non-zero enables the hook; `0` disables |
-| `setdebughook` | `[P] ->` | Install quotation body `P` as the debug hook |
+| `setopt` | `V "name" ->` | Preferred: set option by name (`"debug"`, `"debughook"`, …) |
+| `getopt` | `"name" -> V` | Preferred: get option value by name |
+| `setdebug` | `I ->` | Same as `I "debug" setopt` (thin wrapper / classic name) |
+| `setdebughook` | `[P] ->` | Same as `[P] "debughook" setopt` |
 | `debugframe` | `-> [file line col name]` | Current factor (only meaningful inside the hook) |
+
+Classic `set*` names remain primitives so they work before `inilib` loads.
+`inilib` also DEFINEs them as `"name" setopt` sugar for documentation and
+future-proofing if a wrapper is ever dropped.
+
+Equivalent forms:
+
+```joy
+1 setdebug.                 (* classic *)
+1 "debug" setopt.           (* preferred *)
+"debug" getopt.             (* -> I *)
+
+[ debugframe putln ] setdebughook.
+[ debugframe putln ] "debughook" setopt.
+"debughook" getopt.         (* -> [P] or [] *)
+```
 
 ## Debugger state
 

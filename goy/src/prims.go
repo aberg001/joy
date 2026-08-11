@@ -2910,26 +2910,104 @@ func undefs_(ec *EC) {
 	ec.Stk = listNewNode(n, ec.Stk)
 }
 
+// setopt: V "name" setopt  (name on top)
+// getopt: "name" getopt -> V
+// Options: autoput, echo, undeferror, tracegc, debug (int);
+//          debughook (quotation list — body stored, empty list clears).
+func setopt_(ec *EC) {
+	twoParams(ec, "setopt")
+	if ec.Stk.Op != STRING_ {
+		execError(ec, "string", "setopt")
+	}
+	name := strings.ToLower(ec.Stk.Val.(string))
+	val := ec.Stk.Next
+	ec.Stk = ec.Stk.Next.Next
+	setoptApply(ec, name, val)
+}
+
+func getopt_(ec *EC) {
+	oneParam(ec, "getopt")
+	if ec.Stk.Op != STRING_ {
+		execError(ec, "string", "getopt")
+	}
+	name := strings.ToLower(ec.Stk.Val.(string))
+	ec.Stk = ec.Stk.Next
+	getoptPush(ec, name)
+}
+
+func setoptApply(ec *EC, name string, val *Node) {
+	switch name {
+	case "autoput":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt autoput")
+		}
+		ec.AutoPut = int(getNumeric(val))
+	case "echo":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt echo")
+		}
+		ec.EchoFlag = int(getNumeric(val))
+	case "undeferror":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt undeferror")
+		}
+		ec.UndefError = int(getNumeric(val))
+	case "tracegc":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt tracegc")
+		}
+		ec.TraceGC = int(getNumeric(val))
+	case "debug":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt debug")
+		}
+		ec.Debug = int(getNumeric(val))
+	case "debughook":
+		if val.Op != LIST_ {
+			execError(ec, "quotation", "setopt debughook")
+		}
+		// Store program body of the quotation (same as former setdebughook).
+		ec.DebugHook = val.Val.(*Node)
+	default:
+		execError(ec, "known option name", "setopt")
+	}
+}
+
+func getoptPush(ec *EC, name string) {
+	switch name {
+	case "autoput":
+		ec.Stk = intNewNode(int64(ec.AutoPut), ec.Stk)
+	case "echo":
+		ec.Stk = intNewNode(int64(ec.EchoFlag), ec.Stk)
+	case "undeferror":
+		ec.Stk = intNewNode(int64(ec.UndefError), ec.Stk)
+	case "tracegc":
+		ec.Stk = intNewNode(int64(ec.TraceGC), ec.Stk)
+	case "debug":
+		ec.Stk = intNewNode(int64(ec.Debug), ec.Stk)
+	case "debughook":
+		// Push a quotation list wrapping the hook body (or empty []).
+		ec.Stk = listNewNode(ec.DebugHook, ec.Stk)
+	default:
+		execError(ec, "known option name", "getopt")
+	}
+}
+
+// Thin wrappers kept as primitives so options work before inilib DEFINEs load.
 func setecho_(ec *EC) {
 	oneParam(ec, "setecho")
-	checkInteger(ec, "setecho")
-	ec.EchoFlag = int(ec.Stk.Val.(int64))
+	setoptApply(ec, "echo", ec.Stk)
 	ec.Stk = ec.Stk.Next
 }
-
-// setdebug: I ->  enable (non-zero) or disable debug hook in exeterm
 func setdebug_(ec *EC) {
 	oneParam(ec, "setdebug")
-	checkInteger(ec, "setdebug")
-	ec.Debug = int(ec.Stk.Val.(int64))
+	setoptApply(ec, "debug", ec.Stk)
 	ec.Stk = ec.Stk.Next
 }
-
-// setdebughook: [P] ->  install quotation body as per-factor debug hook
 func setdebughook_(ec *EC) {
 	oneParam(ec, "setdebughook")
 	oneQuote(ec, "setdebughook")
-	ec.DebugHook = ec.Stk.Val.(*Node)
+	setoptApply(ec, "debughook", ec.Stk)
 	ec.Stk = ec.Stk.Next
 }
 
@@ -3324,14 +3402,16 @@ func initOptableFull() {
 	register("rotate", rotate_, "", "")
 	register("rotated", rotated_, "", "")
 	register("set", set_, "->  {...}", "")
-	register("setautoput", setautoput_, "I ->", "")
-	register("setdebug", setdebug_, "I ->", "Enable (I≠0) or disable the per-factor debug hook.")
-	register("setdebughook", setdebughook_, "[P] ->", "Install quotation P as the debug hook (see debugframe).")
+	register("setautoput", setautoput_, "I ->", "I \"autoput\" setopt")
+	register("setdebug", setdebug_, "I ->", "I \"debug\" setopt")
+	register("setdebughook", setdebughook_, "[P] ->", "[P] \"debughook\" setopt")
 	register("debugframe", debugframe_, "-> [file line col name]", "Current factor location/name inside the debug hook.")
-	register("setecho", setecho_, "I ->", "")
+	register("setecho", setecho_, "I ->", "I \"echo\" setopt")
+	register("setopt", setopt_, "V \"name\" ->", "Set interpreter option (autoput,echo,undeferror,tracegc,debug,debughook).")
+	register("getopt", getopt_, "\"name\" -> V", "Get interpreter option value.")
 	register("setsize", setsize_, "", "")
-	register("settracegc", settracegc_, "I ->", "")
-	register("setundeferror", setundeferror_, "I ->", "")
+	register("settracegc", settracegc_, "I ->", "I \"tracegc\" setopt")
+	register("setundeferror", setundeferror_, "I ->", "I \"undeferror\" setopt")
 	register("sign", sign_, "", "")
 	register("sin", sin_, "", "")
 	register("sinh", sinh_, "", "")
@@ -3518,9 +3598,21 @@ func getenv_(ec *EC) {
 	}
 	ec.Stk = strNewNode(val, ec.Stk.Next)
 }
-func setautoput_(ec *EC) { oneParam(ec, "setautoput"); checkInteger(ec, "setautoput"); ec.AutoPut = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
-func settracegc_(ec *EC) { oneParam(ec, "settracegc"); checkInteger(ec, "settracegc"); ec.TraceGC = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
-func setundeferror_(ec *EC) { oneParam(ec, "setundeferror"); checkInteger(ec, "setundeferror"); ec.UndefError = int(ec.Stk.Val.(int64)); ec.Stk = ec.Stk.Next }
+func setautoput_(ec *EC) {
+	oneParam(ec, "setautoput")
+	setoptApply(ec, "autoput", ec.Stk)
+	ec.Stk = ec.Stk.Next
+}
+func settracegc_(ec *EC) {
+	oneParam(ec, "settracegc")
+	setoptApply(ec, "tracegc", ec.Stk)
+	ec.Stk = ec.Stk.Next
+}
+func setundeferror_(ec *EC) {
+	oneParam(ec, "setundeferror")
+	setoptApply(ec, "undeferror", ec.Stk)
+	ec.Stk = ec.Stk.Next
+}
 func split_(ec *EC) {
 	// A [B] split -> A1 A2  (A1 pass B, A2 fail; A2 on top)
 	twoParams(ec, "split")

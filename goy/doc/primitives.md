@@ -328,7 +328,26 @@ Combinators execute quoted programs on the stack.
 | `include`   | `"..." ->`                          | Include and execute file             |
 | `libload`   | `"..." ->`                          | Load library from search path        |
 | `undefs`    | `-> [...]`                          | List undefined symbols               |
-| `undeferror`| `Int ->`                            | Set undefined-symbol error behavior  |
+| `undeferror`| `-> Int`                            | Get undefined-symbol error mode      |
+
+### Interpreter options
+
+Prefer `setopt` / `getopt`. Classic `set*` words are thin wrappers (also
+mirrored as DEFINEs in `inilib`).
+
+| Operator         | Stack Effect              | Description |
+|------------------|---------------------------|-------------|
+| `setopt`         | `V "name" ->`             | Set option (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`, `debughook`) |
+| `getopt`         | `"name" -> V`             | Get option value |
+| `setautoput`     | `I ->`                    | `I "autoput" setopt` |
+| `setecho`        | `I ->`                    | `I "echo" setopt` |
+| `setundeferror`  | `I ->`                    | `I "undeferror" setopt` |
+| `settracegc`     | `I ->`                    | `I "tracegc" setopt` |
+| `setdebug`       | `I ->`                    | `I "debug" setopt` |
+| `setdebughook`   | `[P] ->`                  | `[P] "debughook" setopt` |
+| `autoput`        | `-> I`                    | Get autoput level |
+| `echo`           | `-> I`                    | Get echo mode |
+| `debugframe`     | `-> [file line col name]` | Factor about to run (inside debug hook) |
 
 ### Type Testing (4)
 

@@ -1,0 +1,38 @@
+(* setopt.joy — setopt / getopt + classic set* wrappers *)
+0 setautoput.
+
+"=== setopt/getopt integers ===" putln.
+2 "echo" setopt
+"echo" getopt
+0 "echo" setopt
+putln.
+0 "echo" setopt "echo" getopt putln.
+1 "undeferror" setopt "undeferror" getopt putln.
+0 "undeferror" setopt
+1 "tracegc" setopt "tracegc" getopt putln.
+0 "tracegc" setopt
+3 "debug" setopt "debug" getopt putln.
+0 "debug" setopt "debug" getopt putln.
+
+"=== setopt/getopt debughook ===" putln.
+[ dup ] "debughook" setopt "debughook" getopt putln.
+[] "debughook" setopt "debughook" getopt putln.
+
+"=== classic wrappers still work ===" putln.
+1 setecho
+echo
+0 setecho
+putln.
+2 setautoput autoput putln.
+0 setautoput
+1 setundeferror undeferror putln.
+0 setundeferror
+
+"=== getopt matches classic getters ===" putln.
+1 setecho
+"echo" getopt echo equal
+0 setecho
+putln.
+2 setautoput
+"autoput" getopt autoput equal putln.
+0 setautoput
