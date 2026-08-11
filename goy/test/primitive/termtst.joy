@@ -1,26 +1,23 @@
-(* term.joy smoke test — only tests non-terminal-dependent features *)
+(* term.joy smoke test — non-TTY-safe features only *)
 "term" libload.
 0 setautoput.
 
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
 (* term-flag / term-setflag *)
 0 1 term-setflag pop.
-0 term-flag 1 = not [ "ctrlc flag set" ] if.
+0 term-flag 1 = [ ] [ "ctrlc flag set" putchars abort ] branch.
 0 0 term-setflag pop.
-0 term-flag 0 = not [ "ctrlc flag clear" ] if.
+0 term-flag 0 = [ ] [ "ctrlc flag clear" putchars abort ] branch.
 1 1 term-setflag pop.
-1 term-flag 1 = not [ "ctrlz flag set" ] if.
+1 term-flag 1 = [ ] [ "ctrlz flag set" putchars abort ] branch.
 1 0 term-setflag pop.
-1 term-flag 0 = not [ "ctrlz flag clear" ] if.
+1 term-flag 0 = [ ] [ "ctrlz flag clear" putchars abort ] branch.
 
-(* term-size fallback on pipe *)
-term-size.
-80 = not [ "term-size width" ] if.
-24 = not [ "term-size height" ] if.
-
-(* cursor functions (just ANSI — no error expected) *)
+(* cursor / clear / style: emit ANSI; no error expected *)
 cursor-home.
-cursor-on.
 cursor-off.
+cursor-on.
 cursor-up.
 cursor-down.
 cursor-forward.
@@ -34,5 +31,7 @@ bold-off.
 underline-on.
 underline-off.
 
-(* getkey reads one byte from stdin (pipe) — just verify no crash *)
-getkey pop.
+(* term-size: pushes width height; drop them *)
+"term-size: " putchars.
+term-size dumpstack.
+

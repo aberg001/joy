@@ -3596,6 +3596,10 @@ func step_(ec *EC) {
 
 func term_raw_(ec *EC) {
 	fd := int(os.Stdin.Fd())
+	// Soft no-op when stdin is not a terminal (pipes, batch tests).
+	if !term.IsTerminal(fd) {
+		return
+	}
 	state, err := term.GetState(fd)
 	if err != nil {
 		execError(ec, "terminal", "term-raw")

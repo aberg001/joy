@@ -1,0 +1,38 @@
+(* term-interactive.joy — run under a real TTY
+   Automated (sends a key for you):
+     bin/run-term-interactive.sh
+   Manual:
+     tmux attach -t goy-term
+     or:  ./goy/bin/goy goy/test/primitive/term-interactive.joy
+*)
+"term" libload.
+0 setautoput.
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
+"=== term-size (should match pane if stdin is TTY) ===" putln.
+term-size dumpstack.
+
+"=== term-flag defaults then set ===" putln.
+0 term-flag putln.
+0 1 term-setflag putln.
+0 term-flag putln.
+
+"=== term-raw + getkey (waits for one keypress) ===" putln.
+interactive-term.
+"press a key: " putchars
+getkey
+newline.
+"you pressed (ord): " putchars
+dup putln
+"you pressed (char): " putchars
+putch newline.
+
+"=== ANSI after restore ===" putln.
+clear-screen.
+1 2 cursor-to.
+"hello from goy term" putchars newline.
+cursor-down.
+"   >" putchars.
+cursor-pos dumpstack.
+interactive-stop.
+"done." putln.

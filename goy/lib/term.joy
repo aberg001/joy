@@ -1,56 +1,90 @@
-(* FILE:   term.joy -- Interactive terminal library *)
+(* FILE:   term.joy -- Interactive terminal library (goy extension)
+
+   NOTE — fgetch stack effect (joy1 / goy):
+     FILE fgetch  ->  FILE C
+   The stream is NOT consumed; only the character is pushed.  Callers that
+   push stdin once per read must drop it (e.g.  stdin fgetch swap pop)
+   or keep a single FILE under the working values and use [fgetch] dip.
+   Same leave-FILE pattern: fgets, feof, ferror, fflush, fput*, fseek.
+   Exception in goy: fread replaces FILE with the byte list (see goy/doc/term.md).
+*)
 
 LIBRA
 
-    _interactive-term == true;
+    _term == true;
 
-    _ctrlc == 0.
-    _ctrlz == 1.
-
-DEFINE
+    _ctrlc == 0;
+    _ctrlz == 1;
+    
+    _putescape == 27 chr putch putchars;
 
   (* --- Lifecycle --- *)
-  interactive-term  == term-raw ;
-  interactive-stop  == term-restore ;
+    interactive-term  == term-raw;
+    interactive-stop  == term-restore;
 
   (* --- ^c/^z toggles --- *)
-  setctrlc  == _ctrlc term-setflag pop ;
-  setctrlz  == _ctrlz term-setflag pop ;
+    setctrlc  == _ctrlc term-setflag pop;
+    setctrlz  == _ctrlz term-setflag pop;
 
-  (* --- Raw key input (with auto ^c/^z) --- *)
-  getkey  ==  stdin fgetch
-    dup 3  = [ _ctrlc  term-flag [quit] [pop] ifte ] if
-    dup 26 = [ _ctrlz  term-flag [term-suspend term-raw] [pop] ifte ] if
-    ;
+  (* --- Raw key input (with auto ^c/^z) ---
+     branch: B [T] [F] with boolean already on the stack.
+     fgetch leaves FILE under C — always drop stdin after the read. *)
+    getkey  ==
+      stdin fgetch swap pop
+      (* Ctrl-C (3): quit if catch flag set, else return the char *)
+      dup 3 =
+      [ _ctrlc term-flag [ quit ] [ ] branch ]
+      [ ]
+      branch
+      (* Ctrl-Z (26): suspend + re-raw + read again if catch flag set *)
+      dup 26 =
+      [ _ctrlz term-flag
+        [ pop term-suspend term-raw stdin fgetch swap pop ]
+        [ ]
+        branch ]
+      [ ]
+      branch
+      ;
 
-  (* --- Screen dimensions --- *)
-  screen-size  ==  term-size ;
+  (* --- Terminal info --- *)
+    screen-size  ==  term-size;
+    (* cursor-pos: one stdin under the parse; [fgetch] dip keeps FILE below C.
+       Final popd discards the stream. *)
+    cursor-pos   ==  "[6n" _putescape
+      stdin [ fgetch 27 chr != ] [ ] while fgetch pop     (* Wait for the esc-[ sequence *)
+      0 [fgetch] dip swap [ '; != ]                       (* Get the row, ends with ";" *)
+        [ ord '0 ord - swap 10 * + [fgetch] dip swap ] while pop  
+      swap                                                (* put the row under STDIN *)
+      0 [fgetch] dip swap [ 'R != ]                       (* Get the col, ends with "R" *)
+        [ ord '0 ord - swap 10 * + [fgetch] dip swap ] while pop  
+      popd                                                (* discard STDIN *)
+      ;
 
   (* --- Cursor movement (ANSI escape sequences) --- *)
-  cursor-on       == "\033[?25h" putchars ;
-  cursor-off      == "\033[?25l" putchars ;
-  cursor-home     == "\033[H" putchars ;
-  cursor-to       ==
-    "\033[" putchars
-    swap 'd 0 0 format putchars
-    ";" putchars
-    'd 0 0 format putchars
-    "H" putchars
-    ;
-  cursor-up       == "\033[A" putchars ;
-  cursor-down     == "\033[B" putchars ;
-  cursor-forward  == "\033[C" putchars ;
-  cursor-back     == "\033[D" putchars ;
+    cursor-on       == "[?25h" _putescape;
+    cursor-off      == "[?25l" _putescape;
+    cursor-home     == "[H" _putescape;
+    cursor-to       ==
+      "[" _putescape
+      swap 'd 0 0 format putchars
+      ";" putchars
+      'd 0 0 format putchars
+      "H" putchars
+      ;
+    cursor-up       == "[A" _putescape;
+    cursor-down     == "[B" _putescape;
+    cursor-forward  == "[C" _putescape;
+    cursor-back     == "[D" _putescape;
 
   (* --- Screen clearing --- *)
-  clear-screen    == "\033[2J" putchars cursor-home ;
-  clear-line      == "\033[2K" putchars ;
-  clear-to-eol    == "\033[K" putchars ;
+    clear-screen    == "[2J" _putescape cursor-home;
+    clear-line      == "[2K" _putescape;
+    clear-to-eol    == "[K" _putescape;
 
   (* --- Text styling --- *)
-  bold-on         == "\033[1m" putchars ;
-  bold-off        == "\033[22m" putchars ;
-  underline-on    == "\033[4m" putchars ;
-  underline-off   == "\033[24m" putchars ;
+    bold-on         == "[1m" _putescape;
+    bold-off        == "[22m" _putescape;
+    underline-on    == "[4m" _putescape;
+    underline-off   == "[24m" _putescape;
 
 END.
