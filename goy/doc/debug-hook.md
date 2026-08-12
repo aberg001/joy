@@ -29,6 +29,30 @@ Equivalent forms:
 "debughook" getopt.         (* -> [P] or [] *)
 ```
 
+## Command-line `-O`
+
+```text
+goy -Oname=value …          # attached
+goy -O name=value …         # separate argument
+```
+
+Applied when startup includes (`usrlib`, `-L`) finish and control returns to
+the main program, so names resolve and CLI overrides `standard-setting`.
+Multiple `-O` flags apply in order.
+
+| Spec | Meaning |
+|------|---------|
+| `-Oundeferror=1` | Integer option (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`) |
+| `-Odebughook=myhook` | Install definition body of symbol `myhook` as the hook |
+| `-Odebughook=debug.interactive` | Module field path (`module.field…`) |
+| `-Odebughook=` or `-Odebughook=[]` | Clear the hook |
+
+Example:
+
+```bash
+goy -Odebughook=debug.interactive -Odebug=1 script.joy
+```
+
 ## Debugger state
 
 The engine keeps a **debugger state** list (default empty `[]`). On each hook

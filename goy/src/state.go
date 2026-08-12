@@ -93,6 +93,10 @@ type EC struct {
 	TraceGC    int // unused in Go
 	Verbose    int
 
+	// PendingCLIOptions holds -O name=value specs until startup includes finish
+	// (applied when the include stack returns to the main program, ILevel 0).
+	PendingCLIOptions []string
+
 	// scanner state
 	Ch      rune
 	Sym     int // token type: ATOM etc, or BOOLEAN_ etc for literals

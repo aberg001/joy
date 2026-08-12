@@ -419,6 +419,9 @@ func getch(ec *EC) {
 			// pop include level and restore saved buffer state
 			ec.Scanner.ILevel--
 			if ec.Scanner.ILevel < 0 {
+				// Main program exhausted: still apply any pending -O (e.g. empty
+				// stdin after usrlib) so bad options are reported.
+				flushPendingCLIOptions(ec)
 				quit()
 			}
 			ec.Scanner.LineReader = ec.Scanner.InFile[ec.Scanner.ILevel]
@@ -427,6 +430,10 @@ func getch(ec *EC) {
 			ec.Scanner.LineLength = ec.Scanner.InLen[ec.Scanner.ILevel]
 			ec.Scanner.LineNumber = ec.Scanner.InLine[ec.Scanner.ILevel]
 			ec.Scanner.FileName = ec.Scanner.InName[ec.Scanner.ILevel]
+			// Startup includes finished — apply -O before first main-program line.
+			if ec.Scanner.ILevel == 0 {
+				flushPendingCLIOptions(ec)
+			}
 			getch(ec)
 			return
 		}
