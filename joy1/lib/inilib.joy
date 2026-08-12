@@ -94,18 +94,6 @@ LIBRA
 
     verbose == false;
 
-(* Option sugar for goy: prefer  V "name" setopt  /  "name" getopt.
-   Known names: autoput echo undeferror tracegc debug debughook.
-   DEFINEs keep classic joy1 library spellings.  When a name is also a
-   primitive (thin wrapper), the primitive wins at runtime; DEFINEs
-   document the mapping and apply if a wrapper is removed. *)
-    setautoput    == "autoput" setopt;
-    setecho       == "echo" setopt;
-    setundeferror == "undeferror" setopt;
-    settracegc    == "tracegc" setopt;
-    setdebug      == "debug" setopt;
-    setdebughook  == "debughook" setopt;
-
     libload ==
 	[ '_ swons intern body null ]
 	[ ".joy" concat include ]

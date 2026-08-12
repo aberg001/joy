@@ -3098,24 +3098,6 @@ func getoptPush(ec *EC, name string) {
 	}
 }
 
-// Thin wrappers kept as primitives so options work before inilib DEFINEs load.
-func setecho_(ec *EC) {
-	oneParam(ec, "setecho")
-	setoptApply(ec, "echo", ec.Stk)
-	ec.Stk = ec.Stk.Next
-}
-func setdebug_(ec *EC) {
-	oneParam(ec, "setdebug")
-	setoptApply(ec, "debug", ec.Stk)
-	ec.Stk = ec.Stk.Next
-}
-func setdebughook_(ec *EC) {
-	oneParam(ec, "setdebughook")
-	oneQuote(ec, "setdebughook")
-	setoptApply(ec, "debughook", ec.Stk)
-	ec.Stk = ec.Stk.Next
-}
-
 // debugframe: -> [ file line col name ]
 // Describes the factor about to run (only meaningful inside the debug hook).
 func debugframe_(ec *EC) {
@@ -3265,9 +3247,6 @@ func conts_(ec *EC) {
 	}
 	ec.Stk = listNewNode(ec.Conts, ec.Stk)
 }
-func autoput_(ec *EC) { ec.Stk = intNewNode(int64(ec.AutoPut), ec.Stk) }
-func undeferror_(ec *EC) { ec.Stk = intNewNode(int64(ec.UndefError), ec.Stk) }
-func echo_(ec *EC) { ec.Stk = intNewNode(int64(ec.EchoFlag), ec.Stk) }
 func stdin_(ec *EC) {
 	ec.Stk = fileNewNode(&JoyFile{F: os.Stdin, Name: "stdin"}, ec.Stk)
 }
@@ -3324,10 +3303,8 @@ func initOptableFull() {
 	register("__symtabindex", symtabindex_, "->", "")
 	register("__dump", __dump_, "->", "")
 	register("conts", conts_, "->  [[P]..]", "")
-	register("autoput", autoput_, "->  I", "")
-	register("undeferror", undeferror_, "->  I", "")
+	// autoput/echo/undeferror getters: inilib  "name" getopt  DEFINEs
 	register("undefs", undefs_, "->", "")
-	register("echo", echo_, "->  I", "")
 	register("clock", clock_, "->  I", "")
 	register("time", time_, "->  I", "")
 	register("rand", rand_, "-> I", "")
@@ -3443,7 +3420,7 @@ func initOptableFull() {
 	register("getenv", getenv_, "S -> S", "")
 	register("argc", argc_, "-> I", "")
 	register("argv", argv_, "-> A", "")
-	register("__settracegc", settracegc_, "I ->", "")
+	// __settracegc / settracegc: inilib DEFINEs → "tracegc" setopt
 	register("gmtime", gmtime_, "", "")
 	register("greater", greater_, "X Y -> B", "")
 	register("has", has_, "A X -> B", "")
@@ -3518,18 +3495,13 @@ func initOptableFull() {
 	register("rotate", rotate_, "", "")
 	register("rotated", rotated_, "", "")
 	register("set", set_, "->  {...}", "")
-	register("setautoput", setautoput_, "I ->", "I \"autoput\" setopt")
-	register("setdebug", setdebug_, "I ->", "I \"debug\" setopt")
-	register("setdebughook", setdebughook_, "[P] ->", "[P] \"debughook\" setopt")
+	// setautoput/setecho/setdebug/… : inilib  "name" setopt  DEFINEs
 	register("debugframe", debugframe_, "-> [file line col name]", "Current factor location/name inside the debug hook.")
 	register("debugforce", debugforce_, "-> B", "True when the debug hook was entered for a runtime error.")
 	register("debugerror", debugerror_, "-> S", "Last runtime error message (empty if none).")
-	register("setecho", setecho_, "I ->", "I \"echo\" setopt")
 	register("setopt", setopt_, "V \"name\" ->", "Set interpreter option (autoput,echo,undeferror,tracegc,debug,debughook).")
 	register("getopt", getopt_, "\"name\" -> V", "Get interpreter option value.")
 	register("setsize", setsize_, "", "")
-	register("settracegc", settracegc_, "I ->", "I \"tracegc\" setopt")
-	register("setundeferror", setundeferror_, "I ->", "I \"undeferror\" setopt")
 	register("sign", sign_, "", "")
 	register("sin", sin_, "", "")
 	register("sinh", sinh_, "", "")
@@ -3581,7 +3553,6 @@ func initOptableFull() {
 	register("unary3", unary3_, "", "")
 	register("unary4", unary4_, "", "")
 	register("uncons", uncons_, "A -> X R", "")
-	register("undeferror", undeferror_, "", "")
 	register("undefs", undefs_, "", "")
 	register("unstack", unstack_, "[X Y ..] -> ..Y X", "")
 	register("unswons", unswons_, "A -> R X", "")
@@ -3715,21 +3686,6 @@ func getenv_(ec *EC) {
 		val = "(null)"
 	}
 	ec.Stk = strNewNode(val, ec.Stk.Next)
-}
-func setautoput_(ec *EC) {
-	oneParam(ec, "setautoput")
-	setoptApply(ec, "autoput", ec.Stk)
-	ec.Stk = ec.Stk.Next
-}
-func settracegc_(ec *EC) {
-	oneParam(ec, "settracegc")
-	setoptApply(ec, "tracegc", ec.Stk)
-	ec.Stk = ec.Stk.Next
-}
-func setundeferror_(ec *EC) {
-	oneParam(ec, "setundeferror")
-	setoptApply(ec, "undeferror", ec.Stk)
-	ec.Stk = ec.Stk.Next
 }
 func split_(ec *EC) {
 	// A [B] split -> A1 A2  (A1 pass B, A2 fail; A2 on top)

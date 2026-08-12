@@ -52,7 +52,8 @@ IN
 	  [ "unknown operating system for  find-in\n" putchars ] ]
  	cond
 	returned;
-    standard-setting == 1 setautoput 1 setundeferror;
+    (* setopt is a primitive; setautoput is only DEFINE'd after inilib. *)
+    standard-setting == 1 "autoput" setopt 1 "undeferror" setopt;
     USRLIB == "usrlib.joy - (personal) user library\n"
 
 END.						(* end HIDE and LIBRA *)
@@ -67,6 +68,23 @@ standard-setting.
 
 "inilib.joy" include.
 				(* assuming inilib.joy was included:  *)
+
+(* Option sugar for goy: classic joy1 names → setopt/getopt primitives.
+   Defined here (after inilib) so they reliably bind; only setopt/getopt
+   are builtins. *)
+DEFINE
+    setautoput    == "autoput" setopt;
+    setecho       == "echo" setopt;
+    setundeferror == "undeferror" setopt;
+    settracegc    == "tracegc" setopt;
+    __settracegc  == "tracegc" setopt;
+    setdebug      == "debug" setopt;
+    setdebughook  == "debughook" setopt;
+    autoput       == "autoput" getopt;
+    echo          == "echo" getopt;
+    undeferror    == "undeferror" getopt;
+END.
+
 "agglib" libload.
 
 DEFINE verbose == true. (* Example of over-riding  inilib.joy *)

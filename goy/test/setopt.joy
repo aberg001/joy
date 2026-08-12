@@ -1,4 +1,4 @@
-(* setopt.joy — setopt / getopt + classic set* wrappers *)
+(* setopt.joy — setopt / getopt + classic DEFINE sugar from usrlib *)
 0 setautoput.
 
 "=== setopt/getopt integers ===" putln.
@@ -18,21 +18,15 @@ putln.
 [ dup ] "debughook" setopt "debughook" getopt putln.
 [] "debughook" setopt "debughook" getopt putln.
 
-"=== classic wrappers still work ===" putln.
-1 setecho
-echo
-0 setecho
-putln.
+"=== classic DEFINE sugar ===" putln.
 2 setautoput autoput putln.
-0 setautoput
+0 setautoput autoput putln.
 1 setundeferror undeferror putln.
-0 setundeferror
+0 setundeferror undeferror putln.
+0 setecho echo putln.
 
 "=== getopt matches classic getters ===" putln.
-1 setecho
-"echo" getopt echo equal
-0 setecho
-putln.
-2 setautoput
-"autoput" getopt autoput equal putln.
+2 setautoput "autoput" getopt autoput equal putln.
 0 setautoput
+1 setundeferror "undeferror" getopt undeferror equal putln.
+0 setundeferror
