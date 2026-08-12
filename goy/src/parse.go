@@ -398,6 +398,11 @@ func specialChar(ec *EC) rune {
 
 func getch(ec *EC) {
 	if ec.Scanner.CurrentCol >= ec.Scanner.LineLength {
+		if ec.Scanner.NoRead {
+			// String/buffer-only scan (evals): do not pull more input or quit.
+			ec.Ch = 0
+			return
+		}
 		// read new line
 		ec.Scanner.LineNumber++
 		reader := ec.Scanner.LineReader

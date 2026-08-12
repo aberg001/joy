@@ -1,0 +1,233 @@
+(* FILE: debug.joy — interactive stepper for goy
+   goy extension (debug / debughook / debugframe).
+
+   Load:   "debug.joy" include
+   Start:  debug.start
+       or  -L debug -Odebughook=debug.interactive -Odebug=1
+
+   At each stop, type a line at the dbg> prompt:
+     p              print data stack
+     s              step (stop before next factor)
+     c              continue until a breakpoint
+     file line b    toggle breakpoint at file:line
+     b file line    same, alternate spelling
+     h  or  ?       help
+*)
+
+MODULE debug
+
+PRIVATE
+
+  (* state = [ mode bps ]
+       mode: "s" | "c"
+       bps:  [ [file line] ... ]                                           *)
+
+  default-state == [ "s" [] ];
+
+  ensure ==
+    [ null ]
+    [ pop default-state ]
+    [ dup null [ pop default-state ] [ ] branch ]
+    ifte;
+
+  second == rest first;
+
+  (* [mode bps] mode' -> [mode' bps] *)
+  set-mode ==
+    swap uncons first
+    (* mode' old-mode bps *)
+    swap pop
+    [] cons cons;
+
+  (* bps bp -> bps' *)
+  toggle-bp ==
+    dupd dup [has] dip
+    swap
+    [ [ equal not ] cons filter ]
+    [ swap cons ]
+    branch;
+
+  (* [mode bps] bp -> [mode bps'] *)
+  apply-toggle ==
+    swap uncons first
+    rolldown toggle-bp
+    [] cons cons;
+
+  (* Print program data (everything under debugger state). *)
+  cmd-p ==
+    "  stack: " putchars
+    stack rest putln;
+
+  show-frame ==
+    debugerror
+    dup null not
+    [ "  ! " putchars putln ]
+    [ pop ]
+    branch
+    debugframe
+    "  @ " putchars
+    dup first putchars
+    ":" putchars
+    dup second put
+    "  " putchars
+    dup rest rest rest first putln
+    pop;
+
+  frame-loc ==
+    debugframe
+    dup first
+    swap second
+    [] cons cons;
+
+  (* state -> state B  — always stop on runtime-error break *)
+  should-stop ==
+    debugforce
+    [ true ]
+    [ dup first "s" equal
+      [ true ]
+      [ dup second frame-loc has ]
+      branch ]
+    branch;
+
+  chop-nl ==
+    [ dup null not ]
+    [ dup dup size pred at '\n =
+      [ dup size pred take ]
+      [ ]
+      branch ]
+    [ ]
+    ifte;
+
+  skip-sp ==
+    [ dup null not [ dup first '  = ] [ false ] branch ]
+    [ rest ]
+    while;
+
+  (* S -> word Srest *)
+  take-word ==
+    "" swap
+    [ dup null not
+      [ dup first dup '  = not swap '\n = not and ]
+      [ false ]
+      branch ]
+    [ uncons [ "" cons concat ] dip ]
+    while
+    swap;
+
+  (* S -> file line-int   (two words; ignores remainder) *)
+  parse-file-line ==
+    skip-sp take-word
+    (* file rest1 *)
+    swap skip-sp take-word
+    (* file rest2 line-str *)
+    [ pop ] dip
+    (* file line-str *)
+    10 strtol;
+
+
+  help-msg ==
+    "  p stack | s step | c cont | file line b | Joy term (e.g. [2 3 +] i) | h"
+    putln;
+
+  (* state line -> state keep? *)
+  do-p == pop cmd-p true;
+  do-s == pop "s" set-mode false;
+  do-c == pop "c" set-mode false;
+  do-h == pop help-msg true;
+  (* EOF / empty line: continue — but abort if this was an error break,
+     otherwise a failing factor + EOF would retry forever. *)
+  do-empty ==
+    debugforce
+    [ pop "  EOF during error break - aborting\n" putchars abort ]
+    [ pop "c" set-mode false ]
+    branch;
+
+  (* state "b file line" -> state true *)
+  do-b-prefix ==
+    rest parse-file-line
+    [] cons cons
+    apply-toggle
+    "  breakpoint toggled" putln
+    true;
+
+  (* state "file line b" -> state true *)
+  do-b-suffix ==
+    dup size 2 - take
+    parse-file-line
+    [] cons cons
+    apply-toggle
+    "  breakpoint toggled" putln
+    true;
+
+  (* line starts with "b " *)
+  is-b-prefix ==
+    dup size 2 >
+    [ dup 0 at 'b = [ dup 1 at '  = ] [ false ] branch ]
+    [ false ]
+    branch;
+
+  (* line ends with " b" *)
+  is-b-suffix ==
+    dup size 2 >
+    [ dup dup size 2 - drop " b" equal ]
+    [ false ]
+    branch;
+
+  (* Any other line is a Joy term run on the data stack (under state).
+     e.g.  [ 2 3 + ] i   or   stack rest putln   or   10 *            *)
+  do-eval ==
+    swap
+    [ evals ] dip
+    true;
+
+  handle-line ==
+    chop-nl
+    [ [ [ dup null ] do-empty ]
+      [ [ dup "p" equal ] do-p ]
+      [ [ dup "s" equal ] do-s ]
+      [ [ dup "c" equal ] do-c ]
+      [ [ dup "h" equal ] do-h ]
+      [ [ dup "?" equal ] do-h ]
+      [ [ is-b-prefix ] do-b-prefix ]
+      [ [ is-b-suffix ] do-b-suffix ]
+      [ do-eval ] ]
+    cond;
+
+  read-line ==
+    "dbg> " putchars
+    stdin fgets
+    swap pop;
+
+  (* … data  state -> … data  state
+     Loop: read a command line until s/c leave keep=false. *)
+  prompt ==
+    show-frame
+    true
+    [ ]
+    [ pop read-line handle-line ]
+    while
+    pop;
+
+  hook ==
+    ensure
+    should-stop
+    [ prompt ]
+    [ ]
+    branch;
+
+PUBLIC
+
+  interactive == hook;
+
+  (* Enable last so the start message is not itself stepped. *)
+  start ==
+    "debug: armed (p/s/c, file line b). stepping." putln
+    [ interactive ] "debughook" setopt
+    1 "debug" setopt;
+
+  stop ==
+    0 "debug" setopt
+    [] "debughook" setopt
+    "debug: stopped." putln;
+
+END.

@@ -137,6 +137,11 @@ func main() {
 		case a == "-v":
 			ec.Verbose = 1
 			args = args[1:]
+		case a == "-d":
+			// Shortcut: -L debug -Odebughook=debug.interactive -Odebug=1
+			libFlags = append(libFlags, "debug")
+			optFlags = append(optFlags, "debughook=debug.interactive", "debug=1")
+			args = args[1:]
 		case a == "-L":
 			if len(args) < 2 {
 				fmt.Printf("-L requires an argument\n")

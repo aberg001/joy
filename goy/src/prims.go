@@ -2196,6 +2196,109 @@ func get_(ec *EC) {
 	readFactor(ec)
 }
 
+// evals: S -> ...
+// Parse string S as a Joy term (factors, optional trailing '.') and execute it
+// on the current stack. Does not disturb the program input scanner — used by
+// the interactive debugger for lines like  [ 2 3 + ] i
+func evals_(ec *EC) {
+	oneParam(ec, "evals")
+	checkString(ec, "evals")
+	s := ec.Stk.Val.(string)
+	ec.Stk = ec.Stk.Next
+	if err := evalJoyString(ec, s); err != nil {
+		fmt.Printf("evals: %v\n", err)
+	}
+}
+
+// scannerSnap holds enough scanner/lexer state to restore after evals.
+type scannerSnap struct {
+	ch         rune
+	sym        int
+	num        int64
+	dbl        float64
+	id         string
+	linBuf     string
+	lineLength int
+	currentCol int
+	lineNumber int
+	fileName   string
+	noRead     bool
+	tokenLine  int
+	tokenCol   int
+}
+
+func snapScanner(ec *EC) scannerSnap {
+	return scannerSnap{
+		ch: ec.Ch, sym: ec.Sym, num: ec.Num, dbl: ec.Dbl, id: ec.ID,
+		linBuf: ec.Scanner.LinBuf, lineLength: ec.Scanner.LineLength,
+		currentCol: ec.Scanner.CurrentCol, lineNumber: ec.Scanner.LineNumber,
+		fileName: ec.Scanner.FileName, noRead: ec.Scanner.NoRead,
+		tokenLine: ec.Scanner.TokenLine, tokenCol: ec.Scanner.TokenCol,
+	}
+}
+
+func restoreScanner(ec *EC, s scannerSnap) {
+	ec.Ch, ec.Sym, ec.Num, ec.Dbl, ec.ID = s.ch, s.sym, s.num, s.dbl, s.id
+	ec.Scanner.LinBuf = s.linBuf
+	ec.Scanner.LineLength = s.lineLength
+	ec.Scanner.CurrentCol = s.currentCol
+	ec.Scanner.LineNumber = s.lineNumber
+	ec.Scanner.FileName = s.fileName
+	ec.Scanner.NoRead = s.noRead
+	ec.Scanner.TokenLine = s.tokenLine
+	ec.Scanner.TokenCol = s.tokenCol
+}
+
+// evalJoyString parses and runs a one-line Joy term from s without reading
+// the main program stream. Recoverable aborts are reported, not fatal.
+func evalJoyString(ec *EC, s string) (err error) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return nil
+	}
+	// Ensure a term terminator for readTerm.
+	if !strings.HasSuffix(s, ".") {
+		s = s + " ."
+	}
+	snap := snapScanner(ec)
+	defer restoreScanner(ec, snap)
+
+	// Buffer-only scan: never pull the next program/include line.
+	ec.Scanner.NoRead = true
+	ec.Scanner.LinBuf = s + " "
+	ec.Scanner.LineLength = len(ec.Scanner.LinBuf)
+	ec.Scanner.CurrentCol = 0
+	ec.Scanner.LineNumber = 0
+	ec.Scanner.FileName = ec.internFile("<evals>")
+	ec.Ch = 0
+	getch(ec)
+
+	defer func() {
+		if r := recover(); r != nil {
+			if msg, ok := r.(string); ok && (msg == "abort" || msg == "fail") {
+				err = fmt.Errorf("aborted")
+				return
+			}
+			panic(r)
+		}
+	}()
+
+	getsym(ec)
+	// Ordinary term path (same as main): readterm then exeterm.
+	if ec.Sym == LIBRA || ec.Sym == HIDE || ec.Sym == MODULE {
+		return fmt.Errorf("definitions not allowed in evals")
+	}
+	readterm(ec)
+	if ec.Stk != nil && ec.Stk.Op == LIST_ {
+		prog := ec.Stk.Val.(*Node)
+		ec.Stk = ec.Stk.Next
+		// Fast path: evals runs under the hook (DebugDepth>0) and should not
+		// pay recover or re-enter the per-factor debugger.
+		exetermFast(ec, prog)
+	}
+	return nil
+}
+
 func put_(ec *EC) {
 	oneParam(ec, "put")
 	// joy1: writefactor(stk, stdout); printf(" ")
@@ -2962,12 +3065,14 @@ func setoptApply(ec *EC, name string, val *Node) {
 			execError(ec, "integer", "setopt debug")
 		}
 		ec.Debug = int(getNumeric(val))
+		updateExecPath(ec)
 	case "debughook":
 		if val.Op != LIST_ {
 			execError(ec, "quotation", "setopt debughook")
 		}
 		// Store program body of the quotation (same as former setdebughook).
 		ec.DebugHook = val.Val.(*Node)
+		updateExecPath(ec)
 	default:
 		execError(ec, "known option name", "setopt")
 	}
@@ -3019,6 +3124,16 @@ func debugframe_(ec *EC) {
 		frame.Next = ec.Stk
 		ec.Stk = frame
 	}
+}
+
+// debugforce: -> B  true when the hook was entered for a runtime error break.
+func debugforce_(ec *EC) {
+	ec.Stk = boolNewNode(b2i(ec.DebugForceStop), ec.Stk)
+}
+
+// debugerror: -> S  last runtime error message ("" if none).
+func debugerror_(ec *EC) {
+	ec.Stk = strNewNode(ec.DebugErrorMsg, ec.Stk)
 }
 
 func help_(ec *EC) {
@@ -3324,6 +3439,7 @@ func initOptableFull() {
 	register("<=", leql_, "X Y -> B", "")
 	register("geql", geql_, "X Y -> B", "")
 	register("get", get_, "F -> X", "")
+	register("evals", evals_, "S -> ...", "Parse and execute Joy term from string (does not use program input).")
 	register("getenv", getenv_, "S -> S", "")
 	register("argc", argc_, "-> I", "")
 	register("argv", argv_, "-> A", "")
@@ -3406,6 +3522,8 @@ func initOptableFull() {
 	register("setdebug", setdebug_, "I ->", "I \"debug\" setopt")
 	register("setdebughook", setdebughook_, "[P] ->", "[P] \"debughook\" setopt")
 	register("debugframe", debugframe_, "-> [file line col name]", "Current factor location/name inside the debug hook.")
+	register("debugforce", debugforce_, "-> B", "True when the debug hook was entered for a runtime error.")
+	register("debugerror", debugerror_, "-> S", "Last runtime error message (empty if none).")
 	register("setecho", setecho_, "I ->", "I \"echo\" setopt")
 	register("setopt", setopt_, "V \"name\" ->", "Set interpreter option (autoput,echo,undeferror,tracegc,debug,debughook).")
 	register("getopt", getopt_, "\"name\" -> V", "Get interpreter option value.")

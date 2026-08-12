@@ -144,6 +144,13 @@ type EC struct {
 	// DebugState is a Joy list (LIST_ node) pushed for the hook and updated
 	// from the stack top after the hook. Default empty. No public accessor yet.
 	DebugState *Node
+	// DebugForceStop: when true, the Joy hook should always prompt (runtime error break).
+	DebugForceStop bool
+	// DebugErrorMsg: last runtime error text for the hook to display (may be empty).
+	DebugErrorMsg string
+	// ExecTerm is the program interpreter: exetermFast (default) or
+	// exetermDebug when a hook is armed. Always non-nil after newEC.
+	ExecTerm func(*EC, *Node)
 
 	// for error longjmp equiv, use panic/recover
 
@@ -176,6 +183,9 @@ type Scanner struct {
 	// TokenLine/TokenCol: 1-based start of the most recent token (after getsym).
 	TokenLine int
 	TokenCol  int
+	// NoRead: end of LinBuf yields Ch=0 without reading the next line or
+	// quitting (used by evals string parsing).
+	NoRead bool
 }
 
 // Constants from globals.h
@@ -237,6 +247,7 @@ func newEC() *EC {
 		Types:      make(map[string]*UserType),
 		fileIntern: make(map[string]string),
 		FileBufs:   make(map[*os.File]*bufio.Reader),
+		ExecTerm:   exetermFast,
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
 	e.Scanner.InBuf = make([]string, INPSTACKMAX)
@@ -393,7 +404,17 @@ func FLOAT2(ec *EC, name string) {
 	}
 }
 
-// execError aborts like original, with optional source location.
+// debugBreak is panicked by execError when a live debug hook can handle it.
+// exeterm recovers it, runs the hook on the failing factor, then retries.
+type debugBreak struct {
+	Msg string
+	Op  string
+}
+
+// execError reports a runtime error. If debugging is enabled (hook armed,
+// not already inside the hook), it panics debugBreak so exeterm can drop
+// into the debugger and retry the factor after the user fixes the stack.
+// Otherwise it aborts like joy1.
 func execError(ec *EC, msg, op string) {
 	loc := ""
 	if ec != nil && ec.CallSite != nil {
@@ -402,6 +423,9 @@ func execError(ec *EC, msg, op string) {
 	fmt.Printf("run time error: %s needed for %s%s\n", msg, op, loc)
 	if ec != nil && ec.CurrentDef != nil && ec.CurrentDef.DefLoc != nil {
 		fmt.Printf("               defined at %s\n", ec.CurrentDef.DefLoc.String())
+	}
+	if ec != nil && ec.Debug != 0 && ec.DebugHook != nil && ec.DebugDepth == 0 {
+		panic(debugBreak{Msg: msg, Op: op})
 	}
 	abortExecution(ec)
 }
@@ -536,31 +560,99 @@ func openIncludeFile(filnam string) (*os.File, error) {
 	return os.Open(p)
 }
 
+// updateExecPath selects the fast or debug interpreter based on whether a
+// debug hook is armed. Call after changing Debug or DebugHook.
+func updateExecPath(ec *EC) {
+	if ec.Debug != 0 && ec.DebugHook != nil {
+		ec.ExecTerm = exetermDebug
+	} else {
+		ec.ExecTerm = exetermFast
+	}
+}
+
+// exeterm dispatches through EC.ExecTerm (fast by default; debug when armed).
 func exeterm(ec *EC, n *Node) {
+	ec.ExecTerm(ec, n)
+}
+
+// exetermFast is the normal path: no per-factor hook, no recover.
+func exetermFast(ec *EC, n *Node) {
+	for n != nil {
+		execFactor(ec, n)
+		n = n.Next
+	}
+}
+
+// exetermDebug runs the per-factor hook and recovers debugBreak so a failing
+// factor can be retried after the user repairs the stack.
+func exetermDebug(ec *EC, n *Node) {
 	for n != nil {
 		runDebugHook(ec, n)
-		switch n.Op {
-		case INTEGER_, BOOLEAN_, CHAR_, STRING_, FLOAT_, SET_:
-			// Push a runtime value; do not copy Loc (site is the factor, not the value).
-			ec.Stk = newNode(n.Op, n.Val, ec.Stk)
-		case LIST_:
-			ec.Stk = listNewNode(n.Val.(*Node), ec.Stk)
-		case USR_:
-			invokeUser(ec, n.Val.(*Entry), n)
-		case ANON_FUNCT_:
-			// Primitive embedded in a program list: still attribute errors to call site.
-			prevSite := ec.CallSite
-			if n.Loc != nil {
-				ec.CallSite = n.Loc
+		for {
+			if br := tryExecFactor(ec, n); br != nil {
+				if !debugErrorBreak(ec, n, br) {
+					abortExecution(ec)
+				}
+				continue // retry n
 			}
-			f := n.Val.(func(*EC))
-			f(ec)
-			ec.CallSite = prevSite
-		default:
-			execError(ec, "valid node", "exeterm")
+			break
 		}
 		n = n.Next
 	}
+}
+
+// execFactor runs one program factor with no recover wrapper.
+func execFactor(ec *EC, n *Node) {
+	switch n.Op {
+	case INTEGER_, BOOLEAN_, CHAR_, STRING_, FLOAT_, SET_:
+		// Push a runtime value; do not copy Loc (site is the factor, not the value).
+		ec.Stk = newNode(n.Op, n.Val, ec.Stk)
+	case LIST_:
+		ec.Stk = listNewNode(n.Val.(*Node), ec.Stk)
+	case USR_:
+		invokeUser(ec, n.Val.(*Entry), n)
+	case ANON_FUNCT_:
+		// Primitive embedded in a program list: still attribute errors to call site.
+		prevSite := ec.CallSite
+		if n.Loc != nil {
+			ec.CallSite = n.Loc
+		}
+		f := n.Val.(func(*EC))
+		f(ec)
+		ec.CallSite = prevSite
+	default:
+		execError(ec, "valid node", "exeterm")
+	}
+}
+
+// tryExecFactor runs one factor under recover for debugBreak only.
+func tryExecFactor(ec *EC, n *Node) (br *debugBreak) {
+	defer func() {
+		if r := recover(); r != nil {
+			if db, ok := r.(debugBreak); ok {
+				br = &db
+				return
+			}
+			panic(r)
+		}
+	}()
+	execFactor(ec, n)
+	return nil
+}
+
+// debugErrorBreak drops into the debug hook after a runtime error so the user
+// can inspect/fix the stack. Returns true to retry the factor.
+func debugErrorBreak(ec *EC, factor *Node, br *debugBreak) bool {
+	if ec.Debug == 0 || ec.DebugHook == nil {
+		return false
+	}
+	ec.DebugErrorMsg = br.Msg + " needed for " + br.Op
+	ec.DebugForceStop = true
+	fmt.Printf("  (debugger: fix stack with Joy, then s/c to retry %q)\n", br.Op)
+	runDebugHook(ec, factor)
+	ec.DebugForceStop = false
+	ec.DebugErrorMsg = ""
+	return true
 }
 
 // runDebugHook invokes the Joy debug quotation before a factor when debugging
@@ -570,6 +662,9 @@ func exeterm(ec *EC, n *Node) {
 // run the hook, then if the top is a list, pop it as the new DebugState.
 // If the top is missing or not a list, leave the stack alone and keep the
 // previous DebugState (sloppy hooks must not kill the session).
+//
+// The hook body runs via exetermFast so factors inside the hook never pay
+// for recover or re-enter the hook (DebugDepth also guards re-entry).
 func runDebugHook(ec *EC, factor *Node) {
 	if ec.Debug == 0 || ec.DebugHook == nil || ec.DebugDepth > 0 || factor == nil {
 		return
@@ -584,7 +679,7 @@ func runDebugHook(ec *EC, factor *Node) {
 	}
 	ec.Stk = listNewNode(body, ec.Stk)
 
-	exeterm(ec, ec.DebugHook)
+	exetermFast(ec, ec.DebugHook)
 
 	// Pull new state from top if present and well-typed.
 	if ec.Stk != nil && ec.Stk.Op == LIST_ {

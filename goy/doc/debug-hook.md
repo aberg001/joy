@@ -47,11 +47,14 @@ Multiple `-O` flags apply in order.
 | `-Odebughook=debug.interactive` | Module field path (`module.field…`) |
 | `-Odebughook=` or `-Odebughook=[]` | Clear the hook |
 
-Example:
+Example (with the [interactive library](debug.md)):
 
 ```bash
-goy -Odebughook=debug.interactive -Odebug=1 script.joy
+goy -d script.joy
+# same as: -L debug -Odebughook=debug.interactive -Odebug=1
 ```
+
+See [debug.md](debug.md) for the `p` / `s` / `c` / breakpoint stepper.
 
 ## Debugger state
 
@@ -117,9 +120,23 @@ State is a singleton list of the count: `[ n ]`.
 putln.
 ```
 
+## Runtime errors
+
+If `debug` is on and a hook is installed, `execError` does **not** abort.
+It panics an internal `debugBreak` that `exeterm` catches: the hook runs
+again on the **failing factor** (with `debugforce` true and `debugerror`
+holding the message), then the factor is **retried**. See [debug.md](debug.md).
+
+| Word | Stack | Meaning |
+|------|-------|---------|
+| `debugforce` | `-> B` | True during an error-break hook entry |
+| `debugerror` | `-> S` | Error text (`""` if none) |
+
 ## Caveats
 
 - Factors inside the hook are not themselves hooked (by design).
 - Locations come from source-location plumbing; runtime-built code may show
   empty file/line.
 - Not present in joy1; treat as a goy extension.
+- Error retry re-runs the whole factor; primitives that mutate before checking
+  may leave a half-updated stack (most check arity first).
