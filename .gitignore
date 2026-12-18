@@ -52,8 +52,8 @@ Mkfile.old
 dkms.conf
 
 # Other
-jx/build
 TAGS
 files.txt
 goy/bin/
 joy1/bin/
+.DS_Store

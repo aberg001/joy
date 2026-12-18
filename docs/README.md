@@ -12,7 +12,8 @@ An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed
 | Doc | What it is |
 |-----|------------|
 | [building.md](building.md) | Build, run, library search path |
-| [status.md](status.md) | Where compatibility stands, and the next language work |
+| [status.md](status.md) | Where compatibility stands |
+| [roadmap.md](roadmap.md) | Planned language work: namespaces, types, tasks, debugger, REPL |
 | [architecture.md](architecture.md) | How goy is put together |
 | [libraries.md](libraries.md) | The `.joy` libraries that actually ship |
 | [testing.md](testing.md) | How to run the suites |

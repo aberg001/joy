@@ -19,12 +19,12 @@ The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the othe
 
 ## Next language work
 
-The compatibility pass was the stopping point before new features. The only one started in the source is user-defined types:
+The plan is [roadmap.md](roadmap.md). In short: debugger depth breaks on the recursive primitives, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries.
+
+The only piece started in the source is the empty user-type registry:
 
 - `UserType` in `goy/src/state.go` is the `DECLARETYPE` record (name, fields, definition site).
-- `EC.Types` is the registry. It is created empty and nothing fills it.
+- `EC.Types` is created empty and nothing fills it.
 - `invokeUser` is marked as the place later type guards should run.
 
-`Entry.DefLoc` is already stored for `DEFINE`, with a comment that `DECLARE` would use the same field.
-
-There is no separate feature roadmap file. An old joy1 cleanup list (split `interp.c`, a `JOYPATH` variable) was retired with the rest of the scattered notes; it is not the plan.
+`Entry.DefLoc` is already stored for `DEFINE`.
