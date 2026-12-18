@@ -1,5 +1,7 @@
 # Joy Combinator Errata
 
+`app11` and `app12` are still primitives in joy1 and goy. A later note in this file sketches moving them into a library; that was not done.
+
 ## app11 and app12 - Detailed Analysis
 
 ### Implementation

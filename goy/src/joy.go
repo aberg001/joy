@@ -188,7 +188,7 @@ func main() {
 		ec.Scanner.SrcFile = os.Stdin
 		ec.Scanner.FileName = ec.internFile("<stdin>")
 		if ec.Verbose != 0 {
-			fmt.Printf("JOY  -  Go port of joy2\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
+			fmt.Printf("JOY  -  Go port of joy1\nCopyright approx 2001 by Manfred von Thun, port 2026\n")
 		}
 	}
 	initSymbolTable(ec)

@@ -1,5 +1,7 @@
 # Joy Test Coverage Plan
 
+The operator tables below were audited on 2026-07-22 against 25 canonical files. The suite has since grown to 29 files. As of the goy binary built 2026-08-12, `./bin/run-canonical.sh` is 28 pass / 1 fail: `loading` disagrees on symbol-list order and on names added after the golden file (debugger, terminal). The per-operator notes were not re-audited after that.
+
 ## Overview
 
 This document tracks **canonical** test coverage for the joy1 operator set

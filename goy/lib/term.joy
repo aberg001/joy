@@ -6,7 +6,7 @@
    push stdin once per read must drop it (e.g.  stdin fgetch swap pop)
    or keep a single FILE under the working values and use [fgetch] dip.
    Same leave-FILE pattern: fgets, feof, ferror, fflush, fput*, fseek.
-   Exception in goy: fread replaces FILE with the byte list (see goy/doc/term.md).
+   Exception in goy: fread replaces FILE with the byte list (see docs/term.md).
 *)
 
 LIBRA

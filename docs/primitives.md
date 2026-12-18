@@ -1,6 +1,6 @@
 # Joy Primitive Operators
 
-Complete catalog of all ~212 primitive operators in the Go (goy) implementation.
+Catalog of primitive operators in goy. `goy/src/prims.go` (`initOptable` / `register`) is the source of truth if this list drifts.
 Organized by category.  Stack notation: `A B -> C` means A and B are consumed,
 C is produced.
 

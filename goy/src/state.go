@@ -1,5 +1,5 @@
-// Package main is a Go port of the joy2 C implementation of the Joy language.
-// See joy2/src/* for original.
+// Package main is a Go port of the joy1 C implementation of the Joy language.
+// See joy1/src/* for the reference.
 package main
 
 import (

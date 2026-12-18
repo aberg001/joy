@@ -1,0 +1,132 @@
+# Debugger
+
+goy can stop before every program factor and run a Joy hook. joy1 does not have this. The interactive stepper in `lib/debug.joy` is one hook; the same mechanism can count factors or trace.
+
+Two executors exist. `exetermFast` is the default. Arming a hook selects `exetermDebug`, so a normal run does not pay for a per-factor recover.
+
+## Options
+
+The builtins are `setopt` and `getopt`. After `usrlib.joy` loads, these `DEFINE`s also work:
+
+```joy
+1 setdebug.
+[ debugframe putln ] setdebughook.
+```
+
+They are sugar for `"debug" setopt` and `[P] "debughook" setopt`. Before `usrlib` loads, use `setopt` / `getopt` or `-O`.
+
+| Spec | Meaning |
+|------|---------|
+| `-Odebug=1` | Turn the hook on |
+| `-Odebughook=myhook` | Install the body of `myhook` |
+| `-Odebughook=debug.interactive` | Module field (`module.field…`) |
+| `-Odebughook=` or `-Odebughook=[]` | Clear the hook |
+
+`-O` is applied when startup includes finish, so it overrides `standard-setting` and can see library symbols.
+
+```bash
+goy -d script.joy
+# same as: -L debug -Odebughook=debug.interactive -Odebug=1
+```
+
+`debugframe` pushes `[ file line col name ]` for the factor about to run. It is only meaningful inside the hook.
+
+## Hook contract
+
+The engine keeps a debugger-state list, initially `[]`. Before each program factor, if `debug` is on and a hook is installed:
+
+1. Push that list on the real data stack (`… data  state`).
+2. Run the hook.
+3. If the top of the stack is a list, pop it and store it as the new state. Otherwise keep the previous state.
+
+```text
+… program-data …   old-state
+         →  (hook)  →
+… program-data …   new-state
+```
+
+A reentrancy counter means factors inside the hook are not themselves hooked, so the hook may call `dup` and `+`. A bad top does not abort the program.
+
+Locations come from the parser. Values built at runtime often have an empty file and line.
+
+### Print each factor
+
+```joy
+0 setautoput.
+[ debugframe putln ] setdebughook.
+1 setdebug.
+1 2 + .
+0 setdebug.
+```
+
+`debugframe` pushes the frame above the state list. `putln` consumes the frame and leaves the state, which the engine stores again.
+
+### Count factors
+
+State is `[ n ]`.
+
+```joy
+0 setautoput.
+[ [null] [pop 1] [first succ] ifte [] cons ] setdebughook.
+1 setdebug.
+1 2 +
+0 setdebug.
+putln.
+```
+
+The count lives only in debugger state. The data stack holds `3`.
+
+## Interactive stepper
+
+```joy
+"debug.joy" include.
+debug.start.
+```
+
+`debug.stop` clears the hook. Public fields of `MODULE debug` are `debug.interactive` (the hook body), `debug.start`, and `debug.stop`. Other helpers are private.
+
+At each stop, goy prints a location line and reads one line from stdin at `dbg>`:
+
+| Input | Action |
+|-------|--------|
+| `p` | Print the data stack under the debugger state |
+| `s` | Step; stop before the next factor |
+| `c` | Continue until a breakpoint or the end |
+| `file line b` | Toggle a breakpoint at that source line |
+| `b file line` | Same, other order |
+| `h` or `?` | Help |
+| empty line or EOF | Treat as `c` |
+| anything else | Parse and run as Joy on the data stack (`evals`) |
+
+Hidden state is `[ mode breakpoints ]`. `mode` is `"s"` or `"c"`. `breakpoints` is a list of `[ file line ]`. A breakpoint matches file path plus line, so every factor on that line stops while mode is continue. User words such as `putln` are stepped into.
+
+```text
+  @ script.joy:3   "+"
+dbg> p
+  stack: [2 1]
+dbg> s
+  @ script.joy:4   "putln"
+dbg> c
+```
+
+## Runtime errors
+
+If `debug` is on and a hook is installed, a runtime error does not abort. `execError` panics an internal `debugBreak`. `exetermDebug` catches it, runs the hook again on the failing factor, then retries that factor.
+
+| Word | Stack | Meaning |
+|------|-------|---------|
+| `debugforce` | `-> B` | True on the error-break entry |
+| `debugerror` | `-> S` | Error text, or `""` |
+
+The stepper prints the usual `run time error:` line, then `dbg>` with `!` showing the message. After `s` or `c` it retries the same factor, so the stack can be repaired first:
+
+```text
+run time error: two parameters needed for +
+  @ script.joy:1   "+"
+dbg> 0
+dbg> p
+  stack: [0 1]
+dbg> c
+```
+
+Without a hook, errors still abort. Retry runs the whole factor again. A primitive that mutates the stack before it checks its arguments can leave a half-updated stack; most check arity first.

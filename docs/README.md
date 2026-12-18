@@ -1,0 +1,30 @@
+# Joy
+
+Two implementations live in this repository:
+
+- **joy1** is the C reference (`joy1/`).
+- **goy** is the Go port (`goy/`), aimed at joy1 compatibility, plus a few extensions (debugger, terminal library, `setopt` / `getopt`).
+
+An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed. It is not part of this tree.
+
+## Read this
+
+| Doc | What it is |
+|-----|------------|
+| [building.md](building.md) | Build, run, library search path |
+| [status.md](status.md) | Where compatibility stands, and the next language work |
+| [architecture.md](architecture.md) | How goy is put together |
+| [libraries.md](libraries.md) | The `.joy` libraries that actually ship |
+| [testing.md](testing.md) | How to run the suites |
+| [testing/coverage.md](testing/coverage.md) | Operator-level canonical coverage notes |
+| [debug.md](debug.md) | goy debug hook and interactive stepper |
+| [term.md](term.md) | Terminal library and file-handle stack effects |
+| [primitives.md](primitives.md) | Primitive catalog (optable wins if they disagree) |
+| [errata/plain-manual.md](errata/plain-manual.md) | Where the published manual and joy1 disagree |
+| [errata/combinators.md](errata/combinators.md) | `app11` / `app12` |
+| [language/manual.md](language/manual.md) | Factor manual (extract of the plain manual) |
+| [language/syntax.md](language/syntax.md) | Incomplete syntax sketch |
+| [joy1/structures.md](joy1/structures.md) | joy1 `Node` / `Entry` |
+| [joy1/execution-context.md](joy1/execution-context.md) | joy1 `ExecutionContext` |
+
+Language factor pages (`language/fx-*.md`) and `language/lib/inilib.md` are partial extracts, not a second manual. The published HTML is `joy1/plain-manual.html`.

@@ -1,7 +1,7 @@
-# plain-manual-errata
+# plain-manual errata
 
-This file records places where the published Joy manual (under `../plain-manual.html`)
-disagrees with the reference joy1 implementation (`../joy1/src/interp.c`).
+This file records places where the published Joy manual (`joy1/plain-manual.html`; a factor extract is [language/manual.md](../language/manual.md))
+disagrees with the reference joy1 implementation (`joy1/src/interp.c`).
 We follow joy1 as the primary oracle for goy semantics; where it diverges from
 the manual we note it here so the divergence is auditable.
 

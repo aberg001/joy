@@ -1,34 +1,34 @@
 # AGENTS.md
 
 ## Architecture
-- Joy programming language with multiple C/C++ implementations
-- `joy1/`: C implementation, build with `make` in that dir, produces `bin/joy`
-- `jx/`: C++ implementation with CMake, `cd jx/build && cmake .. && make`, produces `jx`
-- `goy/`: Go port. Source split across 4 files in `goy/src/`:
-  - `state.go` — types, constants, EC, node helpers, I/O utilities, SAVED/RESTORE
-  - `parse.go` — scanner, parser, symbol table, definitions, include handling
-  - `prims.go` — all ~200 primitive operator functions + optable + init
-  - `joy.go` — `main()` entry point
+
+- `joy1/` is the C reference. `make` in that directory produces `joy1/bin/joy`.
+- `goy/` is the Go port. Source is `goy/src/`:
+  - `state.go` — `Node`, `Entry`, `EC`, constructors, I/O, debug-frame helpers
+  - `parse.go` — scanner, parser, symbol table, definitions, includes
+  - `prims.go` — primitives and the optable
+  - `joy.go` — `main`
+- There is no C++ tree. An old `jx` experiment was deleted.
+
+Human documentation lives in `docs/`. Start at `docs/README.md`.
 
 ## Building
+
 - `goy`: `cd goy/src && go build -o ../bin/goy .`
 - `joy1`: `make` in `joy1/`
-- `jx`: `cd jx/build && cmake .. && make`
-- No linting or typechecking configured
+- No lint or typecheck is configured.
 
-## Running Joy Programs
-- `./goy script.joy` (from `goy/` dir)
-- Libraries loaded via `include "libname.joy"` or `libload`
-- Search path: `.:./lib:$HOME/.joy/lib:/usr/lib/joy` (set via `JOYLIB` env var)
+## Running
+
+From the repo root, `./bin/goy script.joy` or `./bin/joy script.joy`.
+
+Libraries: `include "libname.joy"` or `libload`. Search path `.:./lib:$HOME/.joy/lib:/usr/lib/joy`, overridable with `JOYLIB`. `usrlib.joy` is included at startup when found.
 
 ## Testing
-- No automated test runner; manual verification
-- Quick smoke test: `echo '1 2 + .' | ./goy` → prints `3`
-- Lazy list test: `echo '"laztst.joy" include' | ./goy` — should complete without errors
-- Test cases in `goy/test/` (.joy files with expected .out output)
 
-## Libraries
-- Core libs in `goy/lib/` and `joy1/lib/`
-- User lib loaded on startup from `usrlib.joy` in search path
-- Use `libload` for loading additional libraries</content>
-<parameter name="filePath">/Users/aberg/Dev/joy/AGENTS.md
+- Canonical goldens: `./bin/run-canonical.sh` (goy). `JOY_BIN=bin/joy` runs them on joy1.
+- One file: `./bin/run-test.sh test/canonical/combinators.joy`
+- Primitive and library scripts: `goy/test/`. From `goy/`, `../bin/runtests.sh`.
+- Smoke: `echo '1 2 + .' | ./bin/goy` prints `3`.
+
+Details and the rules for editing tests are in `docs/testing.md`.
