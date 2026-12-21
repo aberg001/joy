@@ -18,6 +18,7 @@ They are sugar for `"debug" setopt` and `[P] "debughook" setopt`. Before `usrlib
 | Spec | Meaning |
 |------|---------|
 | `-Odebug=1` | Turn the hook on |
+| `-Odebugdepth=1000` | Ceiling for checked recursive operators (default 1000) |
 | `-Odebughook=myhook` | Install the body of `myhook` |
 | `-Odebughook=debug.interactive` | Module field (`module.field…`) |
 | `-Odebughook=` or `-Odebughook=[]` | Clear the hook |
@@ -130,3 +131,16 @@ dbg> c
 ```
 
 Without a hook, errors still abort. Retry runs the whole factor again. A primitive that mutates the stack before it checks its arguments can leave a half-updated stack; most check arity first.
+
+## Depth breaks
+
+`while`, `linrec`, `tailrec`, `binrec`, `genrec`, `condlinrec`, and `condnestrec` repeat inside one primitive, so the per-factor hook never gets control back from a loop that does not terminate. While a hook is armed, those names run checked procs. Clearing the hook puts the fast procs back. `primrec`, `treerec`, `treegenrec`, and `treestep` stay fast; a value or a tree already bounds them.
+
+Each call starts at depth 0. Another `while` body, `linrec` or `tailrec` `R1`, or nested `binrec` / `genrec` / `condlinrec` / `condnestrec` step increments it. The ceiling is `debugdepth` (default 1000):
+
+```joy
+3 "debugdepth" setopt.
+"debugdepth" getopt.
+```
+
+At the ceiling the checked proc stops once. It runs the hook with `debugforce` true and `debugerror` set to a message like `linrec depth 3`, and leaves the data stack as it is at that step. `s` or `c` continues that call and raises its ceiling, so the next step does not break immediately. The next call of the operator counts from zero again. Turning the debugger off during a call leaves the checked proc on that call; the next top-level call uses the fast proc.

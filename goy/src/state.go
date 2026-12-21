@@ -148,6 +148,9 @@ type EC struct {
 	DebugForceStop bool
 	// DebugErrorMsg: last runtime error text for the hook to display (may be empty).
 	DebugErrorMsg string
+	// DebugRecLimit is the per-activation ceiling for checked recursive
+	// operators while a debug hook is armed. setopt/getopt name "debugdepth".
+	DebugRecLimit int
 	// ExecTerm is the program interpreter: exetermFast (default) or
 	// exetermDebug when a hook is armed. Always non-nil after newEC.
 	ExecTerm func(*EC, *Node)
@@ -193,16 +196,16 @@ const (
 	SHELLESCAPE = '$'
 	INPSTACKMAX = 10
 	INPLINEMAX  = 255
-	ALEN       = 20
-	DISPLAYMAX = 10
+	ALEN        = 20
+	DISPLAYMAX  = 10
 	MEMORYMAX   = 20000 // unused
 	SETSIZE     = 32
 	MAXINT      = 2147483647
 
 	// token syms
-	ILLEGAL  = 0
-	COPIED   = 1
-	USR      = 2
+	ILLEGAL    = 0
+	COPIED     = 1
+	USR        = 2
 	ANON_FUNCT = 3
 	// BOOLEAN_ =4 etc already
 	// ...
@@ -239,15 +242,16 @@ var optable []optEntry
 
 func newEC() *EC {
 	e := &EC{
-		EchoFlag:   0,
-		AutoPut:    1,
-		TraceGC:    1,
-		Globals:    make(map[string]*Entry),
-		SymTab:     []*Entry{{Name: "__sentinel0"}},
-		Types:      make(map[string]*UserType),
-		fileIntern: make(map[string]string),
-		FileBufs:   make(map[*os.File]*bufio.Reader),
-		ExecTerm:   exetermFast,
+		EchoFlag:      0,
+		AutoPut:       1,
+		TraceGC:       1,
+		Globals:       make(map[string]*Entry),
+		SymTab:        []*Entry{{Name: "__sentinel0"}},
+		Types:         make(map[string]*UserType),
+		fileIntern:    make(map[string]string),
+		FileBufs:      make(map[*os.File]*bufio.Reader),
+		ExecTerm:      exetermFast,
+		DebugRecLimit: 1000,
 	}
 	e.Scanner.InFile = make([]*bufio.Reader, INPSTACKMAX)
 	e.Scanner.InBuf = make([]string, INPSTACKMAX)
@@ -309,6 +313,7 @@ func setNewNode(u int64, r *Node) *Node      { return newNode(SET_, u, r) }
 func strNewNode(u string, r *Node) *Node     { return newNode(STRING_, u, r) }
 func listNewNode(u *Node, r *Node) *Node     { return newNode(LIST_, u, r) }
 func floatNewNode(u float64, r *Node) *Node  { return newNode(FLOAT_, u, r) }
+
 // JoyFile wraps *os.File with C-like sticky eof/error flags for feof/ferror.
 type JoyFile struct {
 	F    *os.File
@@ -561,13 +566,16 @@ func openIncludeFile(filnam string) (*os.File, error) {
 }
 
 // updateExecPath selects the fast or debug interpreter based on whether a
-// debug hook is armed. Call after changing Debug or DebugHook.
+// debug hook is armed, and installs or restores the checked recursive
+// operators to match. Call after changing Debug or DebugHook.
 func updateExecPath(ec *EC) {
-	if ec.Debug != 0 && ec.DebugHook != nil {
+	armed := ec.Debug != 0 && ec.DebugHook != nil
+	if armed {
 		ec.ExecTerm = exetermDebug
 	} else {
 		ec.ExecTerm = exetermFast
 	}
+	installDebugRecProcs(ec, armed)
 }
 
 // exeterm dispatches through EC.ExecTerm (fast by default; debug when armed).
@@ -810,7 +818,9 @@ func NUMERICTYPE(ec *EC, name string) {
 }
 
 func toFloat(n *Node) float64 {
-	if n.Op == FLOAT_ { return n.Val.(float64) }
+	if n.Op == FLOAT_ {
+		return n.Val.(float64)
+	}
 	return float64(n.Val.(int64))
 }
 
@@ -850,7 +860,11 @@ func GNULLARY(ec *EC, op Operator, v interface{}) {
 	ec.Stk = newNode(op, v, ec.Stk)
 }
 
-func POP(n **Node) { if *n != nil { *n = (*n).Next } }
+func POP(n **Node) {
+	if *n != nil {
+		*n = (*n).Next
+	}
+}
 
 func equalNodes(a, b *Node) bool {
 	// Compare a single factor (does not walk a.Next / b.Next as siblings).
@@ -895,7 +909,12 @@ func numericPair(a, b *Node) bool {
 	return (a.Op == FLOAT_ || a.Op == INTEGER_) && (b.Op == FLOAT_ || b.Op == INTEGER_)
 }
 
-func b2i(b bool) int64 { if b {return 1}; return 0 }
+func b2i(b bool) int64 {
+	if b {
+		return 1
+	}
+	return 0
+}
 
 func writefactor(n *Node, w io.Writer) {
 	switch n.Op {

@@ -20,7 +20,7 @@ func dummy(ec *EC) {}
 func false_(ec *EC) { ec.Stk = boolNewNode(0, ec.Stk) }
 func true_(ec *EC)  { ec.Stk = boolNewNode(1, ec.Stk) }
 
-func maxint_(ec *EC) { ec.Stk = intNewNode(MAXINT, ec.Stk) }
+func maxint_(ec *EC)  { ec.Stk = intNewNode(MAXINT, ec.Stk) }
 func setsize_(ec *EC) { ec.Stk = intNewNode(SETSIZE, ec.Stk) }
 
 func stack_(ec *EC) { ec.Stk = listNewNode(ec.Stk, ec.Stk) } // note: this pushes copy of current stk as list? wait original pushes the stk list
@@ -229,7 +229,7 @@ func choice_(ec *EC) {
 	T := F.Next
 	B := T.Next
 	if B.Op != BOOLEAN_ {
-		execError(ec, "boolean","choice")
+		execError(ec, "boolean", "choice")
 	}
 	if B.Val.(int64) != 0 {
 		ec.Stk = newNode(T.Op, T.Val, B.Next)
@@ -250,10 +250,12 @@ func or_(ec *EC) {
 		a := ec.Stk.Next.Val.(int64) != 0
 		b := ec.Stk.Val.(int64) != 0
 		res := int64(0)
-		if a || b { res=1 }
+		if a || b {
+			res = 1
+		}
 		ec.Stk = boolNewNode(res, ec.Stk.Next.Next)
 	default:
-		execError(ec, "bool or set","or")
+		execError(ec, "bool or set", "or")
 	}
 }
 
@@ -269,7 +271,9 @@ func and_(ec *EC) {
 		a := ec.Stk.Next.Val.(int64) != 0
 		b := ec.Stk.Val.(int64) != 0
 		res := int64(0)
-		if a && b { res=1 }
+		if a && b {
+			res = 1
+		}
 		ec.Stk = boolNewNode(res, ec.Stk.Next.Next)
 	default:
 		execError(ec, "bool or set", "and")
@@ -288,7 +292,9 @@ func xor_(ec *EC) {
 		a := ec.Stk.Next.Val.(int64) != 0
 		b := ec.Stk.Val.(int64) != 0
 		res := int64(0)
-		if a != b { res = 1 }
+		if a != b {
+			res = 1
+		}
 		ec.Stk = boolNewNode(res, ec.Stk.Next.Next)
 	default:
 		execError(ec, "bool or set", "xor")
@@ -385,14 +391,18 @@ func divide_(ec *EC) {
 	if floatable2(ec) {
 		a := numToFloat(ec.Stk.Next)
 		b := numToFloat(ec.Stk)
-		if b == 0 { execError(ec, "non-zero","/") }
+		if b == 0 {
+			execError(ec, "non-zero", "/")
+		}
 		ec.Stk = floatNewNode(a/b, ec.Stk.Next.Next)
 		return
 	}
 	INTEGERS2(ec, "/")
 	a := ec.Stk.Next.Val.(int64)
 	b := ec.Stk.Val.(int64)
-	if b == 0 { execError(ec, "non-zero","/") }
+	if b == 0 {
+		execError(ec, "non-zero", "/")
+	}
 	ec.Stk = intNewNode(a/b, ec.Stk.Next.Next)
 }
 
@@ -401,7 +411,9 @@ func rem_(ec *EC) {
 	INTEGERS2(ec, "rem")
 	a := ec.Stk.Next.Val.(int64)
 	b := ec.Stk.Val.(int64)
-	if b == 0 { execError(ec, "non-zero","rem") }
+	if b == 0 {
+		execError(ec, "non-zero", "rem")
+	}
 	ec.Stk = intNewNode(a%b, ec.Stk.Next.Next)
 }
 
@@ -432,8 +444,6 @@ func sign_(ec *EC) {
 	}
 }
 
-
-
 func neg_(ec *EC) {
 	// joy1 FLOAT_U(-): integers become floats (so 0 neg => -0.0)
 	oneParam(ec, "neg")
@@ -461,7 +471,6 @@ func abs_(ec *EC) {
 		ec.Stk = floatNewNode(math.Abs(v), ec.Stk.Next)
 	}
 }
-
 
 func ord_(ec *EC) {
 	oneParam(ec, "ord")
@@ -512,26 +521,29 @@ func sin_(ec *EC) {
 	ec.Stk = floatNewNode(math.Sin(toFloat(ec.Stk)), ec.Stk.Next)
 }
 
-
 func cos_(ec *EC) {
-	oneParam(ec, "cos"); FLOAT(ec, "cos")
+	oneParam(ec, "cos")
+	FLOAT(ec, "cos")
 	ec.Stk = floatNewNode(math.Cos(toFloat(ec.Stk)), ec.Stk.Next)
 }
 
 func sqrt_(ec *EC) {
-	oneParam(ec, "sqrt"); FLOAT(ec, "sqrt")
+	oneParam(ec, "sqrt")
+	FLOAT(ec, "sqrt")
 	ec.Stk = floatNewNode(math.Sqrt(toFloat(ec.Stk)), ec.Stk.Next)
 }
 
 // ... we can add dozens more similarly: floor, log, etc.
 
 func floor_(ec *EC) {
-	oneParam(ec, "floor"); FLOAT(ec, "floor")
+	oneParam(ec, "floor")
+	FLOAT(ec, "floor")
 	ec.Stk = floatNewNode(math.Floor(toFloat(ec.Stk)), ec.Stk.Next)
 }
 
 func ceil_(ec *EC) {
-	oneParam(ec, "ceil"); FLOAT(ec, "ceil")
+	oneParam(ec, "ceil")
+	FLOAT(ec, "ceil")
 	ec.Stk = floatNewNode(math.Ceil(toFloat(ec.Stk)), ec.Stk.Next)
 }
 
@@ -574,7 +586,9 @@ func size_(ec *EC) {
 		ec.Stk = intNewNode(int64(len(ec.Stk.Val.(string))), ec.Stk.Next)
 	case LIST_:
 		n := 0
-		for p := ec.Stk.Val.(*Node); p != nil; p = p.Next { n++ }
+		for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
+			n++
+		}
 		ec.Stk = intNewNode(int64(n), ec.Stk.Next)
 	case SET_:
 		s := ec.Stk.Val.(int64)
@@ -585,7 +599,7 @@ func size_(ec *EC) {
 		}
 		ec.Stk = intNewNode(int64(n), ec.Stk.Next)
 	default:
-		execError(ec, "aggregate","size")
+		execError(ec, "aggregate", "size")
 	}
 }
 
@@ -680,7 +694,6 @@ func enconcat_(ec *EC) {
 	}
 }
 
-
 func swons_(ec *EC) {
 	twoParams(ec, "swons")
 	elem := ec.Stk
@@ -734,7 +747,7 @@ func drop_(ec *EC) {
 		return
 	}
 	if lis.Op != LIST_ {
-		execError(ec, "list or string","drop")
+		execError(ec, "list or string", "drop")
 	}
 	p := lis.Val.(*Node)
 	for i := int64(0); i < k && p != nil; i++ {
@@ -742,7 +755,6 @@ func drop_(ec *EC) {
 	}
 	ec.Stk = listNewNode(p, ec.Stk)
 }
-
 
 func take_(ec *EC) {
 	twoParams(ec, "take")
@@ -761,7 +773,9 @@ func take_(ec *EC) {
 	if lis.Op == STRING_ {
 		ec.Stk = lis.Next
 		s := lis.Val.(string)
-		if int(k) > len(s) { k = int64(len(s)) }
+		if int(k) > len(s) {
+			k = int64(len(s))
+		}
 		ec.Stk = strNewNode(s[:k], ec.Stk)
 		return
 	}
@@ -926,7 +940,6 @@ func ifte_(ec *EC) {
 	}
 }
 
-
 func branch_(ec *EC) {
 	threeParams(ec, "branch")
 	// B [T] [F] -> ...
@@ -942,14 +955,14 @@ func branch_(ec *EC) {
 	}
 }
 
-func ifchar_(ec *EC) { iftype(CHAR_, ec) }
+func ifchar_(ec *EC)    { iftype(CHAR_, ec) }
 func ifinteger_(ec *EC) { iftype(INTEGER_, ec) }
-func iffloat_(ec *EC) { iftype(FLOAT_, ec) }
-func ifstring_(ec *EC) { iftype(STRING_, ec) }
-func iflist_(ec *EC) { iftype(LIST_, ec) }
+func iffloat_(ec *EC)   { iftype(FLOAT_, ec) }
+func ifstring_(ec *EC)  { iftype(STRING_, ec) }
+func iflist_(ec *EC)    { iftype(LIST_, ec) }
 func iflogical_(ec *EC) { iftype(BOOLEAN_, ec) }
-func ifset_(ec *EC) { iftype(SET_, ec) }
-func iffile_(ec *EC) { iftype(FILE_, ec) }
+func ifset_(ec *EC)     { iftype(SET_, ec) }
+func iffile_(ec *EC)    { iftype(FILE_, ec) }
 
 func iftype(typ Operator, ec *EC) {
 	// joy1: X [T] [E] — leave X on the stack, then execute T or E
@@ -1015,7 +1028,6 @@ func cond_(ec *EC) {
 func stackTruthy(n *Node) bool {
 	return joyTruthy(n)
 }
-
 
 func while_(ec *EC) {
 	// [B] [P] while — B and P are quotes; data under them.
@@ -1168,7 +1180,6 @@ func linrec_(ec *EC) {
 		exeterm(ec, r2) // R2 once per R1, innermost first
 	}
 }
-
 
 func binrec_(ec *EC) {
 	fourParams(ec, "binrec")
@@ -1332,7 +1343,7 @@ func construct_(ec *EC) {
 	// take top result and push onto the saved stack (last Pi ends on top).
 	twoParams(ec, "construct")
 	twoQuotes(ec, "construct")
-	pis := ec.Stk.Val.(*Node)   // list of [Pi]
+	pis := ec.Stk.Val.(*Node)    // list of [Pi]
 	p := ec.Stk.Next.Val.(*Node) // [P]
 	saved := ec.Stk.Next.Next    // stack under the two quotes
 	ec.Stk = saved
@@ -1498,7 +1509,9 @@ func nullary_(ec *EC) {
 // more combinators
 // genrec: [B] [T] [R1] [R2] -> ...
 // joy1: cons cons cons then genrecaux. After three cons the stack top is
-//   [[B] [T] [R1] <R2 body nodes...>]
+//
+//	[[B] [T] [R1] <R2 body nodes...>]
+//
 // genrecaux: if B then T else R1; push [[bundle] genrecaux]; R2
 // (R2 typically starts with i to invoke the recursive quotation.)
 func genrec_(ec *EC) {
@@ -1522,10 +1535,10 @@ func genrecaux(ec *EC) {
 		execError(ec, "genrec bundle", "genrec")
 	}
 	// B, T, R1 are LIST_ elements; R2 is the tail chain after R1.
-	b := lis.Val.(*Node)           // body of [B]
-	t := lis.Next.Val.(*Node)      // body of [T]
+	b := lis.Val.(*Node)            // body of [B]
+	t := lis.Next.Val.(*Node)       // body of [T]
 	r1 := lis.Next.Next.Val.(*Node) // body of [R1]
-	r2 := lis.Next.Next.Next       // R2 program chain (not wrapped)
+	r2 := lis.Next.Next.Next        // R2 program chain (not wrapped)
 
 	// Run B non-destructively (restore data stack below the bundle).
 	ec.Stk = data
@@ -1546,7 +1559,6 @@ func genrecaux(ec *EC) {
 	cons_(ec)
 	exeterm(ec, r2)
 }
-
 
 // treerec: T [O] [C] -> ...
 // joy1: cons then treerecaux. After cons: T [[O] C...]
@@ -1589,7 +1601,6 @@ func treerecaux(ec *EC) {
 		}
 	}
 }
-
 
 // treegenrec: T [O1] [O2] [C] -> ...
 // joy1: cons cons then treegenrecaux. After two cons: T [[O1] [O2] C...]
@@ -1644,7 +1655,6 @@ func treegenrecaux(ec *EC) {
 		}
 	}
 }
-
 
 // treestep: T [P] -> ...
 // Recursively walk leaves of tree T; for each leaf push it and run P.
@@ -1832,6 +1842,413 @@ func condnestrecaux(ec *EC, cases *Node) {
 	}
 }
 
+// recCeiling is the activation's starting debugdepth. Negative options
+// break before the first recursive step.
+func recCeiling(ec *EC) int {
+	if ec.DebugRecLimit < 0 {
+		return 0
+	}
+	return ec.DebugRecLimit
+}
+
+// recDepthBreak stops one checked activation at its ceiling. The hook runs
+// with debugforce set and DebugErrorMsg naming the operator and the depth.
+// The data stack is left as the caller had it. Continuing raises *limit so
+// the next step of this activation does not break again. A later activation
+// starts from recCeiling again.
+func recDepthBreak(ec *EC, op string, depth int, limit *int) {
+	add := ec.DebugRecLimit
+	if add < 1 {
+		add = 1
+	}
+	if ec.Debug != 0 && ec.DebugHook != nil && ec.DebugDepth == 0 {
+		msg := fmt.Sprintf("%s depth %d", op, depth)
+		ec.DebugErrorMsg = msg
+		ec.DebugForceStop = true
+		fmt.Printf("  (debugger: %s; s/c to continue)\n", msg)
+		runDebugHook(ec, recBreakFactor(ec, op))
+		ec.DebugForceStop = false
+		ec.DebugErrorMsg = ""
+		add = ec.DebugRecLimit
+		if add < 1 {
+			add = 1
+		}
+	}
+	next := depth + add
+	if next <= *limit {
+		next = *limit + add
+	}
+	*limit = next
+}
+
+func recBreakFactor(ec *EC, op string) *Node {
+	if e := ec.Globals[op]; e != nil {
+		return usrNewNode(e, nil)
+	}
+	return usrNewNode(&Entry{Name: op}, nil)
+}
+
+// recEnter stops a recursive call whose depth (steps already taken, root is
+// 0) has passed the ceiling, before that call does any work.
+func recEnter(ec *EC, op string, depth int, limit *int) {
+	if depth > *limit {
+		recDepthBreak(ec, op, depth-1, limit)
+	}
+}
+
+type debugRecSwap struct {
+	name  string
+	fast  func(*EC)
+	check func(*EC)
+}
+
+// debugRecSwaps are the operators whose repetition is a Go loop or Go call,
+// so the per-factor hook never sees it. primrec and the tree recursions are
+// bounded by a value or a tree and stay on the fast proc.
+var debugRecSwaps = []debugRecSwap{
+	{"while", while_, whileChecked},
+	{"linrec", linrec_, linrecChecked},
+	{"tailrec", tailrec_, tailrecChecked},
+	{"binrec", binrec_, binrecChecked},
+	{"genrec", genrec_, genrecChecked},
+	{"condlinrec", condlinrec_, condlinrecChecked},
+	{"condnestrec", condnestrec_, condnestrecChecked},
+}
+
+// installDebugRecProcs swaps those Entries while a hook is armed, and puts
+// the fast procs back when it is cleared. An Entry whose Proc is neither the
+// fast nor the checked function is left alone (a definition that replaced it).
+func installDebugRecProcs(ec *EC, checked bool) {
+	if ec == nil || ec.Globals == nil {
+		return
+	}
+	for _, s := range debugRecSwaps {
+		e := ec.Globals[s.name]
+		if e == nil {
+			continue
+		}
+		if checked {
+			if sameProc(e.Proc, s.fast) {
+				e.Proc = s.check
+			}
+		} else if sameProc(e.Proc, s.check) {
+			e.Proc = s.fast
+		}
+	}
+}
+
+func sameProc(a, b func(*EC)) bool {
+	if a == nil || b == nil {
+		return a == nil && b == nil
+	}
+	return fmt.Sprintf("%p", a) == fmt.Sprintf("%p", b)
+}
+
+func whileChecked(ec *EC) {
+	twoParams(ec, "while")
+	twoQuotes(ec, "while")
+	doQ := ec.Stk.Val.(*Node)
+	testQ := ec.Stk.Next.Val.(*Node)
+	data := ec.Stk.Next.Next
+	depth := 0
+	limit := recCeiling(ec)
+	for {
+		ec.Stk = data
+		exeterm(ec, testQ)
+		if !joyTruthy(ec.Stk) {
+			break
+		}
+		ec.Stk = data
+		if depth >= limit {
+			recDepthBreak(ec, "while", depth, &limit)
+		}
+		exeterm(ec, doQ)
+		data = ec.Stk
+		depth++
+	}
+	ec.Stk = data
+}
+
+func linrecChecked(ec *EC) {
+	fourParams(ec, "linrec")
+	FOURQUOTES(ec, "linrec")
+	r2 := ec.Stk.Val.(*Node)
+	r1 := ec.Stk.Next.Val.(*Node)
+	t := ec.Stk.Next.Next.Val.(*Node)
+	i := ec.Stk.Next.Next.Next.Val.(*Node)
+	ec.Stk = ec.Stk.Next.Next.Next.Next
+	n := 0
+	depth := 0
+	limit := recCeiling(ec)
+	for {
+		saved := ec.Stk
+		exeterm(ec, i)
+		res := ec.Stk
+		ec.Stk = saved
+		if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
+			exeterm(ec, t)
+			break
+		}
+		if depth >= limit {
+			recDepthBreak(ec, "linrec", depth, &limit)
+		}
+		exeterm(ec, r1)
+		depth++
+		n++
+	}
+	for ; n > 0; n-- {
+		exeterm(ec, r2)
+	}
+}
+
+func tailrecChecked(ec *EC) {
+	threeParams(ec, "tailrec")
+	THREEQUOTES(ec, "tailrec")
+	r1 := ec.Stk.Val.(*Node)
+	t := ec.Stk.Next.Val.(*Node)
+	i := ec.Stk.Next.Next.Val.(*Node)
+	ec.Stk = ec.Stk.Next.Next.Next
+	depth := 0
+	limit := recCeiling(ec)
+	for {
+		saved := ec.Stk
+		exeterm(ec, i)
+		res := ec.Stk
+		ec.Stk = saved
+		if joyTruthy(res) {
+			exeterm(ec, t)
+			return
+		}
+		if depth >= limit {
+			recDepthBreak(ec, "tailrec", depth, &limit)
+		}
+		exeterm(ec, r1)
+		depth++
+	}
+}
+
+func binrecChecked(ec *EC) {
+	fourParams(ec, "binrec")
+	FOURQUOTES(ec, "binrec")
+	r := ec.Stk.Val.(*Node)
+	t2 := ec.Stk.Next.Val.(*Node)
+	t1 := ec.Stk.Next.Next.Val.(*Node)
+	i := ec.Stk.Next.Next.Next.Val.(*Node)
+	ec.Stk = ec.Stk.Next.Next.Next.Next
+	limit := recCeiling(ec)
+	binrecauxChecked(ec, i, t1, t2, r, 0, &limit)
+}
+
+func binrecauxChecked(ec *EC, b, t, r1, r2 *Node, depth int, limit *int) {
+	recEnter(ec, "binrec", depth, limit)
+	saved := ec.Stk
+	exeterm(ec, b)
+	res := ec.Stk
+	ec.Stk = saved
+	if res != nil && (res.Op != BOOLEAN_ || res.Val.(int64) != 0) {
+		exeterm(ec, t)
+		return
+	}
+	exeterm(ec, r1)
+	if ec.Stk == nil {
+		execError(ec, "intermediate after split", "binrec")
+	}
+	secondOp, secondVal := ec.Stk.Op, ec.Stk.Val
+	ec.Stk = ec.Stk.Next
+	binrecauxChecked(ec, b, t, r1, r2, depth+1, limit)
+	ec.Stk = newNode(secondOp, secondVal, ec.Stk)
+	binrecauxChecked(ec, b, t, r1, r2, depth+1, limit)
+	exeterm(ec, r2)
+}
+
+func genrecChecked(ec *EC) {
+	fourParams(ec, "genrec")
+	FOURQUOTES(ec, "genrec")
+	cons_(ec)
+	cons_(ec)
+	cons_(ec)
+	limit := recCeiling(ec)
+	var makeAux func(depth int) func(*EC)
+	makeAux = func(depth int) func(*EC) {
+		return func(ec *EC) {
+			recEnter(ec, "genrec", depth, &limit)
+			if ec.Stk == nil || ec.Stk.Op != LIST_ {
+				execError(ec, "quotation", "genrec")
+			}
+			bundle := ec.Stk
+			lis := bundle.Val.(*Node)
+			data := bundle.Next
+			if lis == nil || lis.Next == nil || lis.Next.Next == nil {
+				execError(ec, "genrec bundle", "genrec")
+			}
+			b := lis.Val.(*Node)
+			t := lis.Next.Val.(*Node)
+			r1 := lis.Next.Next.Val.(*Node)
+			r2 := lis.Next.Next.Next
+
+			ec.Stk = data
+			exeterm(ec, b)
+			res := ec.Stk
+			ec.Stk = data
+			if resultBool(res) {
+				exeterm(ec, t)
+				return
+			}
+			exeterm(ec, r1)
+			ec.Stk = listNewNode(lis, ec.Stk)
+			ec.Stk = listNewNode(anonNewNode(makeAux(depth+1), nil), ec.Stk)
+			cons_(ec)
+			exeterm(ec, r2)
+		}
+	}
+	makeAux(0)(ec)
+}
+
+func condlinrecChecked(ec *EC) {
+	oneParam(ec, "condlinrec")
+	checkList(ec, "condlinrec")
+	cases := ec.Stk.Val.(*Node)
+	data := ec.Stk.Next
+	ec.Stk = data
+	limit := recCeiling(ec)
+	condlinrecauxChecked(ec, cases, 0, &limit)
+}
+
+func condlinrecauxChecked(ec *EC, cases *Node, depth int, limit *int) {
+	recEnter(ec, "condlinrec", depth, limit)
+	saved := ec.Stk
+	var chosen *Node
+	var isDefault bool
+	for p := cases; p != nil; p = p.Next {
+		if p.Op != LIST_ {
+			continue
+		}
+		body := p.Val.(*Node)
+		if body == nil {
+			continue
+		}
+		if p.Next != nil {
+			ec.Stk = saved
+			if body.Op == LIST_ {
+				exeterm(ec, body.Val.(*Node))
+			} else {
+				nxt := body.Next
+				body.Next = nil
+				exeterm(ec, body)
+				body.Next = nxt
+			}
+			ok := stackTruthy(ec.Stk)
+			ec.Stk = saved
+			if ok {
+				chosen = body
+				isDefault = false
+				break
+			}
+		} else {
+			chosen = body
+			isDefault = true
+			break
+		}
+	}
+	if chosen == nil {
+		ec.Stk = saved
+		return
+	}
+	ec.Stk = saved
+	if isDefault {
+		if chosen.Op == LIST_ && chosen.Next == nil {
+			exeterm(ec, chosen.Val.(*Node))
+			return
+		}
+		if chosen.Op == LIST_ {
+			exeterm(ec, chosen.Val.(*Node))
+			if chosen.Next != nil {
+				condlinrecauxChecked(ec, cases, depth+1, limit)
+				if chosen.Next.Op == LIST_ {
+					exeterm(ec, chosen.Next.Val.(*Node))
+				}
+			}
+		}
+		return
+	}
+	if chosen.Next == nil {
+		return
+	}
+	r1node := chosen.Next
+	if r1node.Next == nil {
+		if r1node.Op == LIST_ {
+			exeterm(ec, r1node.Val.(*Node))
+		}
+		return
+	}
+	if r1node.Op == LIST_ {
+		exeterm(ec, r1node.Val.(*Node))
+	}
+	condlinrecauxChecked(ec, cases, depth+1, limit)
+	r2node := r1node.Next
+	if r2node != nil && r2node.Op == LIST_ {
+		exeterm(ec, r2node.Val.(*Node))
+	}
+}
+
+func condnestrecChecked(ec *EC) {
+	oneParam(ec, "condnestrec")
+	checkList(ec, "condnestrec")
+	cases := ec.Stk.Val.(*Node)
+	data := ec.Stk.Next
+	ec.Stk = data
+	limit := recCeiling(ec)
+	condnestrecauxChecked(ec, cases, 0, &limit)
+}
+
+func condnestrecauxChecked(ec *EC, cases *Node, depth int, limit *int) {
+	recEnter(ec, "condnestrec", depth, limit)
+	saved := ec.Stk
+	var rs *Node
+	for p := cases; p != nil; p = p.Next {
+		if p.Op != LIST_ {
+			continue
+		}
+		body := p.Val.(*Node)
+		if body == nil {
+			continue
+		}
+		if p.Next != nil {
+			ec.Stk = saved
+			if body.Op == LIST_ {
+				exeterm(ec, body.Val.(*Node))
+			} else {
+				nxt := body.Next
+				body.Next = nil
+				exeterm(ec, body)
+				body.Next = nxt
+			}
+			ok := stackTruthy(ec.Stk)
+			ec.Stk = saved
+			if ok {
+				rs = body.Next
+				break
+			}
+		} else {
+			rs = body
+			break
+		}
+	}
+	ec.Stk = saved
+	if rs == nil {
+		return
+	}
+	if rs.Op == LIST_ {
+		exeterm(ec, rs.Val.(*Node))
+	}
+	for r := rs.Next; r != nil; r = r.Next {
+		condnestrecauxChecked(ec, cases, depth+1, limit)
+		if r.Op == LIST_ {
+			exeterm(ec, r.Val.(*Node))
+		}
+	}
+}
+
 func case_(ec *EC) {
 	// X [[V body...] ... [default...]] case -> ...
 	// Match on VALUE of X against first factor of each non-default branch.
@@ -1869,8 +2286,6 @@ func case_(ec *EC) {
 		}
 	}
 }
-
-
 
 func compare_(ec *EC) {
 	// joy1 COMPREL(compare, INTEGER, +): integers return (X - Y), not clamp to ±1
@@ -2036,12 +2451,16 @@ func has_(ec *EC) {
 	case STRING_:
 		s := A.Val.(string)
 		var c rune
-		if X.Op == CHAR_ { c = rune(X.Val.(int64)) } else { c = '?' }
+		if X.Op == CHAR_ {
+			c = rune(X.Val.(int64))
+		} else {
+			c = '?'
+		}
 		ec.Stk = boolNewNode(b2i(strings.ContainsRune(s, c)), ec.Stk)
 	case SET_:
 		set := A.Val.(int64)
 		bit := X.Val.(int64)
-		ec.Stk = boolNewNode(b2i( (set & (1<<bit)) != 0 ), ec.Stk)
+		ec.Stk = boolNewNode(b2i((set&(1<<bit)) != 0), ec.Stk)
 	case LIST_:
 		for p := A.Val.(*Node); p != nil; p = p.Next {
 			if equalNodes(p, X) { // X here is the node
@@ -2051,7 +2470,7 @@ func has_(ec *EC) {
 		}
 		ec.Stk = boolNewNode(0, ec.Stk)
 	default:
-		execError(ec, "aggregate","has")
+		execError(ec, "aggregate", "has")
 	}
 }
 
@@ -2101,19 +2520,19 @@ func null_(ec *EC) {
 	oneParam(ec, "null")
 	switch ec.Stk.Op {
 	case STRING_:
-		ec.Stk = boolNewNode(b2i(len(ec.Stk.Val.(string))==0), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(len(ec.Stk.Val.(string)) == 0), ec.Stk.Next)
 	case LIST_:
-		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*Node)==nil), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(*Node) == nil), ec.Stk.Next)
 	case SET_:
-		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64)==0), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64) == 0), ec.Stk.Next)
 	case FLOAT_:
-		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(float64)==0.0), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(float64) == 0.0), ec.Stk.Next)
 	case FILE_:
 		// Match joy1: null file (failed open / closed) is true.
 		jf := asJoyFile(ec.Stk)
 		ec.Stk = boolNewNode(b2i(jf == nil || jf.F == nil), ec.Stk.Next)
 	default:
-		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64)==0), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64) == 0), ec.Stk.Next)
 	}
 }
 
@@ -2127,7 +2546,7 @@ func small_(ec *EC) {
 		small := p == nil || p.Next == nil
 		ec.Stk = boolNewNode(b2i(small), ec.Stk.Next)
 	case INTEGER_:
-		ec.Stk = boolNewNode(b2i( ec.Stk.Val.(int64) <= 1 ), ec.Stk.Next)
+		ec.Stk = boolNewNode(b2i(ec.Stk.Val.(int64) <= 1), ec.Stk.Next)
 	default:
 		ec.Stk = boolNewNode(0, ec.Stk.Next)
 	}
@@ -2307,10 +2726,9 @@ func put_(ec *EC) {
 	ec.Stk = ec.Stk.Next
 }
 
-
 func putch_(ec *EC) {
 	oneParam(ec, "putch")
-	c := rune( getNumeric(ec.Stk) )
+	c := rune(getNumeric(ec.Stk))
 	fmt.Printf("%c", c)
 	ec.Stk = ec.Stk.Next
 }
@@ -2324,7 +2742,7 @@ func putchars_(ec *EC) {
 	if ec.Stk.Op == STRING_ {
 		fmt.Print(ec.Stk.Val.(string))
 	} else if ec.Stk.Op == LIST_ {
-		for p:=ec.Stk.Val.(*Node); p!=nil; p=p.Next {
+		for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
 			fmt.Printf("%c", rune(getNumeric(p)))
 		}
 	}
@@ -2342,7 +2760,7 @@ func gets_(ec *EC) {
 	// read line?
 	reader := bufio.NewReader(os.Stdin)
 	line, _ := reader.ReadString('\n')
-	ec.Stk = strNewNode(strings.TrimRight(line,"\n"), ec.Stk)
+	ec.Stk = strNewNode(strings.TrimRight(line, "\n"), ec.Stk)
 }
 
 func include_(ec *EC) {
@@ -2356,7 +2774,7 @@ func include_(ec *EC) {
 func argv_(ec *EC) {
 	// push list of args
 	var n *Node
-	for i := len(ec.Argv)-1; i>=0; i-- {
+	for i := len(ec.Argv) - 1; i >= 0; i-- {
 		n = strNewNode(ec.Argv[i], n)
 	}
 	ec.Stk = listNewNode(n, ec.Stk)
@@ -2379,7 +2797,6 @@ func quit_(ec *EC) {
 func abortexecution_(ec *EC) {
 	abortExecution(ec)
 }
-
 
 // --- file I/O (joy1-compatible) ---
 
@@ -2871,18 +3288,68 @@ func strftime_(ec *EC) {
 }
 
 // float more
-func exp_(ec *EC){ oneParam(ec, "exp"); FLOAT(ec, "exp"); ec.Stk = floatNewNode(math.Exp(toFloat(ec.Stk)), ec.Stk.Next) }
-func log_(ec *EC){ oneParam(ec, "log"); FLOAT(ec, "log"); ec.Stk = floatNewNode(math.Log(toFloat(ec.Stk)), ec.Stk.Next) }
-func log10_(ec *EC){ oneParam(ec, "log10"); FLOAT(ec, "log10"); ec.Stk = floatNewNode(math.Log10(toFloat(ec.Stk)), ec.Stk.Next) }
-func sinh_(ec *EC){ oneParam(ec, "sinh"); FLOAT(ec, "sinh"); ec.Stk = floatNewNode(math.Sinh(toFloat(ec.Stk)), ec.Stk.Next) }
-func cosh_(ec *EC){ oneParam(ec, "cosh"); FLOAT(ec, "cosh"); ec.Stk = floatNewNode(math.Cosh(toFloat(ec.Stk)), ec.Stk.Next) }
-func tanh_(ec *EC){ oneParam(ec, "tanh"); FLOAT(ec, "tanh"); ec.Stk = floatNewNode(math.Tanh(toFloat(ec.Stk)), ec.Stk.Next) }
-func tan_(ec *EC){ oneParam(ec, "tan"); FLOAT(ec, "tan"); ec.Stk = floatNewNode(math.Tan(toFloat(ec.Stk)), ec.Stk.Next) }
-func asin_(ec *EC){ oneParam(ec, "asin"); FLOAT(ec, "asin"); ec.Stk = floatNewNode(math.Asin(toFloat(ec.Stk)), ec.Stk.Next) }
-func acos_(ec *EC){ oneParam(ec, "acos"); FLOAT(ec, "acos"); ec.Stk = floatNewNode(math.Acos(toFloat(ec.Stk)), ec.Stk.Next) }
-func atan_(ec *EC){ oneParam(ec, "atan"); FLOAT(ec, "atan"); ec.Stk = floatNewNode(math.Atan(toFloat(ec.Stk)), ec.Stk.Next) }
-func atan2_(ec *EC){ twoParams(ec, "atan2"); FLOAT2(ec, "atan2"); y:=toFloat(ec.Stk.Next); x:=toFloat(ec.Stk); ec.Stk=floatNewNode(math.Atan2(y,x), ec.Stk.Next.Next) }
-func pow_(ec *EC){ twoParams(ec, "pow"); FLOAT2(ec, "pow"); ec.Stk = floatNewNode(math.Pow(toFloat(ec.Stk.Next),toFloat(ec.Stk)), ec.Stk.Next.Next) }
+func exp_(ec *EC) {
+	oneParam(ec, "exp")
+	FLOAT(ec, "exp")
+	ec.Stk = floatNewNode(math.Exp(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func log_(ec *EC) {
+	oneParam(ec, "log")
+	FLOAT(ec, "log")
+	ec.Stk = floatNewNode(math.Log(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func log10_(ec *EC) {
+	oneParam(ec, "log10")
+	FLOAT(ec, "log10")
+	ec.Stk = floatNewNode(math.Log10(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func sinh_(ec *EC) {
+	oneParam(ec, "sinh")
+	FLOAT(ec, "sinh")
+	ec.Stk = floatNewNode(math.Sinh(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func cosh_(ec *EC) {
+	oneParam(ec, "cosh")
+	FLOAT(ec, "cosh")
+	ec.Stk = floatNewNode(math.Cosh(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func tanh_(ec *EC) {
+	oneParam(ec, "tanh")
+	FLOAT(ec, "tanh")
+	ec.Stk = floatNewNode(math.Tanh(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func tan_(ec *EC) {
+	oneParam(ec, "tan")
+	FLOAT(ec, "tan")
+	ec.Stk = floatNewNode(math.Tan(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func asin_(ec *EC) {
+	oneParam(ec, "asin")
+	FLOAT(ec, "asin")
+	ec.Stk = floatNewNode(math.Asin(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func acos_(ec *EC) {
+	oneParam(ec, "acos")
+	FLOAT(ec, "acos")
+	ec.Stk = floatNewNode(math.Acos(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func atan_(ec *EC) {
+	oneParam(ec, "atan")
+	FLOAT(ec, "atan")
+	ec.Stk = floatNewNode(math.Atan(toFloat(ec.Stk)), ec.Stk.Next)
+}
+func atan2_(ec *EC) {
+	twoParams(ec, "atan2")
+	FLOAT2(ec, "atan2")
+	y := toFloat(ec.Stk.Next)
+	x := toFloat(ec.Stk)
+	ec.Stk = floatNewNode(math.Atan2(y, x), ec.Stk.Next.Next)
+}
+func pow_(ec *EC) {
+	twoParams(ec, "pow")
+	FLOAT2(ec, "pow")
+	ec.Stk = floatNewNode(math.Pow(toFloat(ec.Stk.Next), toFloat(ec.Stk)), ec.Stk.Next.Next)
+}
 func trunc_(ec *EC) {
 	// F -> I  truncate toward zero as integer
 	oneParam(ec, "trunc")
@@ -2899,8 +3366,21 @@ func modf_(ec *EC) {
 	ec.Stk = floatNewNode(frac, ec.Stk.Next)
 	ec.Stk = floatNewNode(integ, ec.Stk)
 }
-func frexp_(ec *EC){ oneParam(ec, "frexp"); FLOAT(ec, "frexp"); f:=toFloat(ec.Stk); frac, exp := math.Frexp(f); ec.Stk = intNewNode(int64(exp), floatNewNode(frac, ec.Stk.Next)) }
-func ldexp_(ec *EC){ twoParams(ec, "ldexp"); FLOAT(ec, "ldexp"); INTEGER2(ec, "ldexp"); frac:=toFloat(ec.Stk.Next); exp:=int(ec.Stk.Val.(int64)); ec.Stk = floatNewNode(math.Ldexp(frac, exp), ec.Stk.Next.Next) }
+func frexp_(ec *EC) {
+	oneParam(ec, "frexp")
+	FLOAT(ec, "frexp")
+	f := toFloat(ec.Stk)
+	frac, exp := math.Frexp(f)
+	ec.Stk = intNewNode(int64(exp), floatNewNode(frac, ec.Stk.Next))
+}
+func ldexp_(ec *EC) {
+	twoParams(ec, "ldexp")
+	FLOAT(ec, "ldexp")
+	INTEGER2(ec, "ldexp")
+	frac := toFloat(ec.Stk.Next)
+	exp := int(ec.Stk.Val.(int64))
+	ec.Stk = floatNewNode(math.Ldexp(frac, exp), ec.Stk.Next.Next)
+}
 
 // set ops more? max min for nums
 func max_(ec *EC) {
@@ -3004,7 +3484,7 @@ func body_(ec *EC) {
 func undefs_(ec *EC) {
 	// push list of undefined
 	var n *Node
-	for i := 1; i < len(ec.SymTab); i++ {  // skip sentinel
+	for i := 1; i < len(ec.SymTab); i++ { // skip sentinel
 		e := ec.SymTab[i]
 		if e.Body == nil && e.Proc == nil && !e.IsModule {
 			n = strNewNode(e.Name, n)
@@ -3015,8 +3495,9 @@ func undefs_(ec *EC) {
 
 // setopt: V "name" setopt  (name on top)
 // getopt: "name" getopt -> V
-// Options: autoput, echo, undeferror, tracegc, debug (int);
-//          debughook (quotation list — body stored, empty list clears).
+// Options: autoput, echo, undeferror, tracegc, debug, debugdepth (int);
+//
+//	debughook (quotation list — body stored, empty list clears).
 func setopt_(ec *EC) {
 	twoParams(ec, "setopt")
 	if ec.Stk.Op != STRING_ {
@@ -3066,6 +3547,11 @@ func setoptApply(ec *EC, name string, val *Node) {
 		}
 		ec.Debug = int(getNumeric(val))
 		updateExecPath(ec)
+	case "debugdepth":
+		if val.Op != INTEGER_ && val.Op != BOOLEAN_ && val.Op != CHAR_ {
+			execError(ec, "integer", "setopt debugdepth")
+		}
+		ec.DebugRecLimit = int(getNumeric(val))
 	case "debughook":
 		if val.Op != LIST_ {
 			execError(ec, "quotation", "setopt debughook")
@@ -3090,6 +3576,8 @@ func getoptPush(ec *EC, name string) {
 		ec.Stk = intNewNode(int64(ec.TraceGC), ec.Stk)
 	case "debug":
 		ec.Stk = intNewNode(int64(ec.Debug), ec.Stk)
+	case "debugdepth":
+		ec.Stk = intNewNode(int64(ec.DebugRecLimit), ec.Stk)
 	case "debughook":
 		// Push a quotation list wrapping the hook body (or empty []).
 		ec.Stk = listNewNode(ec.DebugHook, ec.Stk)
@@ -3123,7 +3611,7 @@ func help_(ec *EC) {
 	helpList(ec, false)
 }
 
-func help1_(ec *EC) { helpList(ec, false) }
+func help1_(ec *EC)   { helpList(ec, false) }
 func h_help1_(ec *EC) { helpList(ec, true) } // names that start with '_'
 
 func helpList(ec *EC, underscoreOnly bool) {
@@ -3165,9 +3653,11 @@ func helpList(ec *EC, underscoreOnly bool) {
 func manual_list_(ec *EC) {
 	// build list of manuals
 	var n *Node
-	for i := len(optable)-1; i >= 0; i-- {
+	for i := len(optable) - 1; i >= 0; i-- {
 		o := optable[i]
-		if o.name == "" || strings.HasPrefix(o.name, " ") { continue }
+		if o.name == "" || strings.HasPrefix(o.name, " ") {
+			continue
+		}
 		tmp := strNewNode(o.messg2, nil)
 		tmp = strNewNode(o.messg1, tmp)
 		tmp = strNewNode(o.name, tmp)
@@ -3181,12 +3671,14 @@ func manual_list_aux_(ec *EC) { manual_list_(ec) }
 func plain_manual_(ec *EC) {
 	// print all
 	for _, o := range optable {
-		if o.name == "" || o.name[0]==' ' { continue }
+		if o.name == "" || o.name[0] == ' ' {
+			continue
+		}
 		fmt.Printf("%s      :  %s\n%s\n\n", o.name, o.messg1, o.messg2)
 	}
 }
 
-func html_manual_(ec *EC) { plain_manual_(ec) /* stub */ }
+func html_manual_(ec *EC)  { plain_manual_(ec) /* stub */ }
 func latex_manual_(ec *EC) { plain_manual_(ec) }
 
 func helpdetail_(ec *EC) {
@@ -3233,9 +3725,9 @@ func printHelpdetailOp(op int) {
 	fmt.Printf("?\n")
 }
 
-func symtabmax_(ec *EC) { ec.Stk = intNewNode(1000000, ec.Stk) } // dynamic in Go (no fixed SYMTABMAX)
+func symtabmax_(ec *EC)   { ec.Stk = intNewNode(1000000, ec.Stk) } // dynamic in Go (no fixed SYMTABMAX)
 func symtabindex_(ec *EC) { ec.Stk = intNewNode(int64(ec.SymTabIndex), ec.Stk) }
-func memorymax_(ec *EC) { ec.Stk = intNewNode(MEMORYMAX, ec.Stk) }
+func memorymax_(ec *EC)   { ec.Stk = intNewNode(MEMORYMAX, ec.Stk) }
 func memoryindex_(ec *EC) { ec.Stk = intNewNode(0, ec.Stk) /* no mem in go */ }
 func conts_(ec *EC) {
 	// joy1: LIST_NEWNODE(LIST_NEWNODE(conts->u.lis->next, conts->next), stk)
@@ -3363,7 +3855,11 @@ func initOptableFull() {
 	register("sin", sin_, "F -> G", "")
 	register("sinh", sinh_, "F -> G", "")
 	register("sqrt", sqrt_, "F -> G", "")
-	register("tan", func(ec *EC){oneParam(ec, "tan");FLOAT(ec, "tan");ec.Stk=floatNewNode(math.Tan(toFloat(ec.Stk)),ec.Stk.Next)}, "F->G", "")
+	register("tan", func(ec *EC) {
+		oneParam(ec, "tan")
+		FLOAT(ec, "tan")
+		ec.Stk = floatNewNode(math.Tan(toFloat(ec.Stk)), ec.Stk.Next)
+	}, "F->G", "")
 	register("tanh", tanh_, "F -> G", "")
 	register("trunc", trunc_, "F -> G", "")
 	register("localtime", localtime_, "I -> T", "")
@@ -3588,7 +4084,7 @@ func uscore_(ec *EC) {
 	ec.Stk = strNewNode("_", ec.Stk)
 }
 
-// remaining missing simple ones can be added, e.g. 
+// remaining missing simple ones can be added, e.g.
 func unstack_(ec *EC) {
 	oneParam(ec, "unstack")
 	checkList(ec, "unstack")
@@ -3615,8 +4111,6 @@ func app11_(ec *EC) {
 }
 
 // Now the main logic for definitions and loop
-
-
 
 // *d variants == [op] dip
 func rollupd_(ec *EC) {
@@ -3758,6 +4252,7 @@ func step_(ec *EC) {
 		execError(ec, "aggregate needed", "step")
 	}
 }
+
 // --- terminal primitives (goy extension; used by goy/lib/term.joy) ---
 
 func term_raw_(ec *EC) {
@@ -3854,4 +4349,3 @@ func system_(ec *EC) {
 	c.Stderr = os.Stderr
 	_ = c.Run()
 }
-

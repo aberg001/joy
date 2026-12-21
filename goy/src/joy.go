@@ -62,7 +62,7 @@ func setoptFromString(ec *EC, name, value string) error {
 	name = strings.ToLower(strings.TrimSpace(name))
 	value = strings.TrimSpace(value)
 	switch name {
-	case "autoput", "echo", "undeferror", "tracegc", "debug":
+	case "autoput", "echo", "undeferror", "tracegc", "debug", "debugdepth":
 		n, err := strconv.ParseInt(value, 10, 64)
 		if err != nil {
 			return fmt.Errorf("integer value required, got %q", value)
@@ -93,7 +93,7 @@ func setoptFromString(ec *EC, name, value string) error {
 		setoptApply(ec, name, listNewNode(ent.Body, nil))
 		return nil
 	default:
-		return fmt.Errorf("unknown option (want autoput|echo|undeferror|tracegc|debug|debughook)")
+		return fmt.Errorf("unknown option (want autoput|echo|undeferror|tracegc|debug|debugdepth|debughook)")
 	}
 }
 
