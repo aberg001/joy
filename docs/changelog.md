@@ -4,6 +4,10 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+### Roadmap
+
+- SQLite is planned as a loadable module, so goy can keep structured data without a separate database server.
+
 ## 2026-12-23
 
 Commit `c5a6618`.

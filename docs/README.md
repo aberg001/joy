@@ -14,7 +14,7 @@ An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed
 | [building.md](building.md) | How to build joy1 and goy |
 | [running.md](running.md) | Command line, flags, exit status, library search path |
 | [status.md](status.md) | Where compatibility stands |
-| [roadmap.md](roadmap.md) | Planned work: library path, namespaces, types, tasks, REPL, library pages |
+| [roadmap.md](roadmap.md) | Planned work: library path, namespaces, types, tasks, SQLite, REPL, library pages |
 | [changelog.md](changelog.md) | What changed, newest first |
 | [architecture.md](architecture.md) | How goy is put together |
 | [libraries.md](libraries.md) | `usrlib`, the startup libraries, and the libraries that ship |

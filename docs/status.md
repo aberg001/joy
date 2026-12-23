@@ -21,7 +21,7 @@ The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the othe
 
 ## Next language work
 
-The plan is [roadmap.md](roadmap.md). Debugger depth breaks and shell scripts are in: a `#!` line is skipped with `#`, a file that hits a runtime error or `abort` exits 1 after the rest of the file runs, and `argv` keeps the strings the shell passed. Next: the classic library search path, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries. A page for each shipping library is later documentation work.
+The plan is [roadmap.md](roadmap.md). Debugger depth breaks and shell scripts are in: a `#!` line is skipped with `#`, a file that hits a runtime error or `abort` exits 1 after the rest of the file runs, and `argv` keeps the strings the shell passed. Next: the classic library search path, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries. SQLite is planned as a loadable module. A page for each shipping library is later documentation work.
 
 The only piece started in the source is the empty user-type registry:
 

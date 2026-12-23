@@ -108,6 +108,14 @@ The default path to implement is the classic Joy path:
 
 Longer term, each shipping library gets its own page: what it loads, the words it defines, and a short example. `debug.joy` and `term.joy` already have notes. `inilib` has a manual extract. The others are still only rows in the libraries table.
 
+## SQL
+
+goy should be able to keep structured data without an external database server. SQLite is the fit: one file, or an in-memory database, linked into the interpreter.
+
+The words live in a one-level module, loaded on purpose with `include` or `-L`, not at bare startup. A first version needs open, close, execute, query, and bound parameters. A query returns a list of rows. Whether a row is a list of values or a list of name-value pairs is still open. Transactions can follow the first version.
+
+The driver should be pure Go, so `go build` stays enough to produce a binary that already contains SQLite. A page for the module belongs with the other library pages.
+
 ## REPL
 
 The stdin loop is already a REPL. An editor needs answers the process can give: the docstring, and the definition location, which is already stored on the symbol entry. First add words for those. A structured channel for an editor (evaluate, complete, doc, jump to source) comes after those words exist. That channel is the SLIME-shaped piece. An editor plugin is not part of goy.
@@ -122,6 +130,7 @@ The stdin loop is already a REPL. An editor needs answers the process can give: 
 6. **`DECLARETYPE` and guards.**
 7. **Promises** (`task.do`, `task.isfinished`, `task.result`).
 8. **REPL queries, then the editor channel.**
-9. **A page for each shipping library.**
+9. **SQLite.** A loadable module for open, close, execute, query, and bound parameters.
+10. **A page for each shipping library.**
 
 The canonical suite keeps using `-L joy1` and stays the compatibility check. `loading` remains a known golden mismatch until that prelude's `help` listing is frozen on purpose.
