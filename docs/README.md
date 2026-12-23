@@ -11,12 +11,14 @@ An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed
 
 | Doc | What it is |
 |-----|------------|
-| [building.md](building.md) | Build, run, library search path |
+| [building.md](building.md) | How to build joy1 and goy |
+| [running.md](running.md) | Command line, flags, exit status, library search path |
 | [status.md](status.md) | Where compatibility stands |
-| [roadmap.md](roadmap.md) | Planned language work: namespaces, types, tasks, debugger, REPL |
+| [roadmap.md](roadmap.md) | Planned work: library path, namespaces, types, tasks, REPL, library pages |
+| [changelog.md](changelog.md) | What changed, newest first |
 | [architecture.md](architecture.md) | How goy is put together |
-| [libraries.md](libraries.md) | The `.joy` libraries that actually ship |
-| [testing.md](testing.md) | How to run the suites |
+| [libraries.md](libraries.md) | `usrlib`, the startup libraries, and the libraries that ship |
+| [testing.md](testing.md) | How to run the suites, including Go tests |
 | [testing/coverage.md](testing/coverage.md) | Operator-level canonical coverage notes |
 | [debug.md](debug.md) | goy debug hook and interactive stepper |
 | [term.md](term.md) | Terminal library and file-handle stack effects |

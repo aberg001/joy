@@ -166,16 +166,11 @@ func main() {
 		}
 	}
 	ec.Argc = len(args)
-	// Store absolute paths when possible so argv matches joy1 / recorded goldens.
-	ec.Argv = make([]string, len(args))
-	for i, a := range args {
-		if abs, err := filepath.Abs(a); err == nil {
-			ec.Argv[i] = abs
-		} else {
-			ec.Argv[i] = a
-		}
-	}
+	// joy1 keeps the strings the shell passed, after dropping the interpreter
+	// name. Absolutizing turned "script one" into a path under the cwd.
+	ec.Argv = append([]string(nil), args...)
 	if len(args) > 0 {
+		scriptFile = true
 		f, err := os.Open(args[0])
 		if err != nil {
 			fmt.Printf("failed to open '%s'\n", args[0])
@@ -262,6 +257,8 @@ func main() {
 			}
 		}()
 		if aborted {
+			// A file keeps going, like the REPL, but exits non-zero at the end.
+			noteScriptAbort()
 			continue
 		}
 	}

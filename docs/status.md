@@ -4,7 +4,7 @@ joy1 is the oracle. goy follows it except where a file under [errata/](errata/) 
 
 ## Compatibility
 
-`./bin/run-canonical.sh` runs `test/canonical/*.joy` on goy and diffs against the `.out` files (startup banners stripped). On the binary built 2026-08-12 that is **28 pass / 1 fail** out of 29. The failure is `loading`: `help` dumps the symbol table, and goy's order does not match the golden file. The golden also predates debugger and terminal names (`debugframe`, `getopt`, `term-raw`, and the rest).
+`./bin/run-canonical.sh` runs `test/canonical/*.joy` on goy and diffs against the `.out` files (startup banners stripped). Checked again on 23 Dec 2026: **28 pass / 1 fail** out of 29. The failure is `loading`: `help` dumps the symbol table, and goy's order does not match the golden file. The golden also predates debugger and terminal names (`debugframe`, `getopt`, `term-raw`, and the rest). The runner compares output. It does not check the process exit status.
 
 The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the others under `goy/test/` and `joy1/test/`) were the other half of the compatibility push. `goy/test/` is mostly one primitive per file. Treat a green canonical run plus those library tests as the bar, not the old pass/fail tables that used to live next to the source.
 
@@ -14,12 +14,14 @@ The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the othe
 - `html_manual` calls `plain_manual`.
 - Symbol-list order (`help`, and therefore `loading`) does not match joy1.
 - `setopt` / `getopt` are the real option primitives. Classic names (`setautoput`, `setdebug`, `autoput`, …) are `DEFINE`s in `usrlib.joy`, so they exist only after that library loads.
+- When the main input is a file, a runtime error or `abort` still lets later terms run, then goy exits 1. joy1 exits 0 at end of file. On stdin both keep reading, and goy still exits 0.
+- `include` in goy looks for the name, then `lib/`, then `test/`, then each `JOYLIB` directory. joy1 opens the name relative to the current directory. The classic default path (`.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`) is a roadmap item. See [running.md](running.md).
 
 `condlinrec` and `condnestrec` are implemented and covered by `test/canonical/control.joy`. `system` runs the string with `sh -c`.
 
 ## Next language work
 
-The plan is [roadmap.md](roadmap.md). In short: debugger depth breaks on the recursive primitives, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries.
+The plan is [roadmap.md](roadmap.md). Debugger depth breaks and shell scripts are in: a `#!` line is skipped with `#`, a file that hits a runtime error or `abort` exits 1 after the rest of the file runs, and `argv` keeps the strings the shell passed. Next: the classic library search path, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries. A page for each shipping library is later documentation work.
 
 The only piece started in the source is the empty user-type registry:
 

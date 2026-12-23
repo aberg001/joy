@@ -12,4 +12,4 @@ echo '1 2 + .' | ./bin/goy
 ./bin/run-canonical.sh
 ```
 
-Documentation is in [docs/README.md](docs/README.md): how to build, what currently matches joy1, the goy architecture, the debugger, and the test layout.
+Documentation is in [docs/README.md](docs/README.md): how to build, how to run, the libraries, what currently matches joy1, and the test layout.

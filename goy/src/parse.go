@@ -196,7 +196,10 @@ func getsym(ec *EC) {
 			ec.Sym = LPAREN_
 			return
 		case '#':
-			// joy1: currentcolumn = linelength; getch(); goto Start
+			// joy1: currentcolumn = linelength; getch(); goto Start.
+			// A first line "#!/usr/bin/env goy" is this same comment, which is
+			// what makes a shebang script parse. A later "#!" line, including
+			// one in an include, is also just a comment — not the '$' shell escape.
 			// LinBuf has no '\n' (stripped when the line was read), so we must
 			// jump to end-of-line rather than scanning for a newline — otherwise
 			// getch keeps reading subsequent lines and swallows the rest of the file.

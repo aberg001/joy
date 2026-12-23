@@ -1,0 +1,39 @@
+# Changelog
+
+User-visible changes to goy and to this repository's documentation. Newest first. Work that is not committed stays under Unreleased.
+
+## Unreleased
+
+### Shell scripts
+
+- A file whose first line is `#!/usr/bin/env goy` can be run by the shell. That line is a `#` comment, as is a `#!` line later in the file or in an include.
+- When the main input is a file, a runtime error or `abort` still lets later terms run, then the process exits 1. A clean run exits 0. On stdin, the error is reported, reading continues, and end of input exits 0.
+- `argv` keeps the strings the shell passed. `script one` leaves `one`, not a path under the current directory.
+- Tests: `goy/src/shebang_test.go`.
+
+### Documentation
+
+- `docs/changelog.md` records user-visible changes.
+- The library search path in the docs now matches goy: the name, `lib/`, `test/`, then `JOYLIB`. `$HOME/.joy/lib` and `/usr/lib/joy` are not searched unless `JOYLIB` names them.
+- The primitive catalog lists `debugdepth`, `debugforce`, `debugerror`, `argc`, `argv`, `abort`, `quit`, and `putchars`. It no longer lists the classic `set*` names, `libload`, or `undeferror` as primitives.
+- `docs/testing.md` records the Go tests, and that the canonical runner diffs stdout without checking exit status.
+- `docs/architecture.md` records the file exit status after `abort`.
+- `docs/running.md` describes the command line, flags, exit status, and the library path goy uses today.
+- `docs/libraries.md` describes `usrlib`, `inilib`, `agglib`, and how the other libraries load.
+- The roadmap adds the classic library search path, and a later page for each shipping library.
+
+## 2026-12-21
+
+### Debugger depth breaks
+
+Commit `385dd4f`. While a debug hook is armed, `while`, `linrec`, `tailrec`, `binrec`, `genrec`, `condlinrec`, and `condnestrec` run checked versions. The ceiling is `debugdepth`, default 1000. At the ceiling the hook runs once with `debugforce` set and a message such as `linrec depth 3`. Continuing raises that call's ceiling. Clearing the hook restores the fast operators. `primrec`, `treerec`, `treegenrec`, and `treestep` stay fast.
+
+## 2026-12-18
+
+### Roadmap
+
+Commit `a11e276`. `docs/roadmap.md` records the planned work: slim startup that still loads `usrlib.joy`, joy1 compatibility as `-L joy1`, docstrings, `DECLARETYPE` with runtime guards, the builtin `task` module, and later REPL queries.
+
+### Documentation
+
+Commit `c655839`. Human docs were gathered under `docs/`, with `docs/README.md` as the index. Stale test tables, empty library pages, and the old `goy/doc` tree were removed.

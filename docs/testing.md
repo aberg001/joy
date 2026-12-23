@@ -8,7 +8,7 @@ From the repository root:
 ./bin/run-canonical.sh
 ```
 
-That runs every `test/canonical/*.joy` with `goy/bin/goy` and diffs stdout against the sibling `.out` file. Lines `usrlib  is loaded`, `inilib  is loaded`, and `agglib  is loaded` are stripped first.
+That runs every `test/canonical/*.joy` with `goy/bin/goy` and diffs stdout against the sibling `.out` file. Lines `usrlib  is loaded`, `inilib  is loaded`, and `agglib  is loaded` are stripped first. The runner does not check the process exit status. `system.joy` calls `abort` on purpose, so goy now exits 1 after matching `system.out`.
 
 To run the same goldens on joy1:
 
@@ -43,6 +43,18 @@ cd goy && ../bin/runtests.sh --prim
 ```
 
 `bin/run-term-interactive.sh` drives `term-interactive.joy` under tmux, because those tests need a TTY.
+
+`bin/runtests.sh` feeds each file through stdin (`include`), so a test that calls `abort` still exits 0. Running the same file as `goy test/primitive/foo.joy` is a file run: after `abort`, goy exits 1.
+
+## Go tests
+
+From `goy/src`:
+
+```bash
+go test
+```
+
+That covers the debugger depth breaks (`debugrec_test.go`) and shell scripts (`shebang_test.go`): a `#!` line, file abort exiting 1, stdin errors exiting 0, and `argv` keeping the shell strings.
 
 ## Changing a test
 

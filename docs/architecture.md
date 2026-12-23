@@ -40,10 +40,12 @@ The default executor is `exetermFast`. When a debug hook is installed, `EC.ExecT
 
 ## Options and types
 
-Interpreter flags (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`, `debughook`) are set with `setopt` and read with `getopt`. `-O` specs sit in `PendingCLIOptions` until startup includes finish, then apply, so they override `usrlib`.
+Interpreter flags (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`, `debugdepth`, `debughook`) are set with `setopt` and read with `getopt`. `-O` specs sit in `PendingCLIOptions` until startup includes finish, then apply, so they override `usrlib`. While a debug hook is armed, `debugdepth` is the ceiling for the checked recursive operators. See [debug.md](debug.md).
 
 `EC.Types` is a `map[string]*UserType` reserved for `DECLARETYPE`. Nothing registers a type yet. See [status.md](status.md).
 
 ## Startup
 
-`joy.go` includes `usrlib.joy` if the library path finds it, then any `-L` libraries, then the script or stdin. `usrlib` sets `autoput` and `undeferror`, defines the classic `set*` names, and loads `inilib` and `agglib`.
+`joy.go` includes `usrlib.joy` if the library path finds it, then any `-L` libraries, then the script or stdin. `usrlib` sets `autoput` and `undeferror`, defines the classic `set*` names, and loads `inilib` and `agglib`. See [libraries.md](libraries.md) and [running.md](running.md).
+
+When the main input is a file, a runtime error or `abort` still lets later terms run. Falling off the end, or `quit`, then exits 1 if that run already aborted, and 0 otherwise. The stdin REPL keeps reading and exits 0. See [running.md](running.md).

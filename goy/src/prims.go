@@ -2790,8 +2790,9 @@ func gc_(ec *EC) {
 }
 
 func quit_(ec *EC) {
-	// print time etc
-	os.Exit(0)
+	// Same status as falling off the end of a file: 1 if this run already
+	// aborted, otherwise 0. The REPL never sets scriptFailed.
+	quit()
 }
 
 func abortexecution_(ec *EC) {

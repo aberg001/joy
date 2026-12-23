@@ -197,12 +197,13 @@ C is produced.
 
 ---
 
-## I/O and System Operations (27)
+## I/O and System Operations (32)
 
 | Operator       | Stack Effect                     | Description                        |
 |----------------|----------------------------------|------------------------------------|
 | `put`          | `X ->`                           | Print value                        |
 | `puts`         | `"..." ->`                       | Print string                       |
+| `putchars`     | `X ->`                           | Print a string, or a list of character codes. Silent inside an include unless verbose |
 | `get`          | `-> X`                           | Read a Joy value from stdin        |
 | `readchars`    | `-> [...]`                       | Read all chars from stdin          |
 | `writeschars`  | `[...] ->`                       | Write char list to stdout          |
@@ -222,10 +223,12 @@ C is produced.
 | `dir?`         | `"..." -> Boolean`              | Is path a directory?               |
 | `system`       | `"..." -> Int`                   | Execute shell command               |
 | `system?`      | `"..." -> Boolean`              | Can system() be called?            |
-| `debug`        | `-> Boolean`                     | Get debug flag                     |
-| `echo`         | `-> Boolean`                     | Get echo flag                      |
-| `gc`           | `->`                             | Run garbage collector              |
+| `gc`           | `->`                             | Prints `gc (noop in Go)`           |
 | `getenv`       | `"..." -> "..."`                 | Get environment variable            |
+| `argc`         | `-> Int`                         | Length of `argv`                   |
+| `argv`         | `-> [...]`                       | Argument strings after the interpreter name, as passed. The script path is first |
+| `abort`        | `->`                             | Stop the current term; later terms still run |
+| `quit`         | `->`                             | Exit. After a file abort, status is 1; otherwise 0 |
 | `clock`        | `-> Int`                         | Get milliseconds since epoch       |
 | `time`         | `-> Int`                         | Get seconds since epoch            |
 
@@ -321,33 +324,26 @@ Combinators execute quoted programs on the stack.
 | `public`    | `->`                                | Set public access                    |
 | `private`   | `->`                                | Set private access                   |
 
-### Library Combinators (4)
+### Library Combinators (2)
 
 | Operator    | Stack Effect                        | Description                          |
 |-------------|-------------------------------------|--------------------------------------|
 | `include`   | `"..." ->`                          | Include and execute file             |
-| `libload`   | `"..." ->`                          | Load library from search path        |
 | `undefs`    | `-> [...]`                          | List undefined symbols               |
-| `undeferror`| `-> Int`                            | Get undefined-symbol error mode      |
+
+`libload` is an `inilib` word, not a primitive. `undeferror` is a `usrlib` `DEFINE` over `getopt`. See [libraries.md](libraries.md).
 
 ### Interpreter options
 
-Prefer `setopt` / `getopt`. Classic `set*` words are thin wrappers (also
-mirrored as DEFINEs in `inilib`).
+Prefer `setopt` / `getopt`. Classic `set*` and getter names are `DEFINE`s in `usrlib.joy`, not primitives. They exist only after that library loads.
 
 | Operator         | Stack Effect              | Description |
 |------------------|---------------------------|-------------|
-| `setopt`         | `V "name" ->`             | Set option (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`, `debughook`) |
+| `setopt`         | `V "name" ->`             | Set option (`autoput`, `echo`, `undeferror`, `tracegc`, `debug`, `debugdepth`, `debughook`) |
 | `getopt`         | `"name" -> V`             | Get option value |
-| `setautoput`     | `I ->`                    | `I "autoput" setopt` |
-| `setecho`        | `I ->`                    | `I "echo" setopt` |
-| `setundeferror`  | `I ->`                    | `I "undeferror" setopt` |
-| `settracegc`     | `I ->`                    | `I "tracegc" setopt` |
-| `setdebug`       | `I ->`                    | `I "debug" setopt` |
-| `setdebughook`   | `[P] ->`                  | `[P] "debughook" setopt` |
-| `autoput`        | `-> I`                    | Get autoput level |
-| `echo`           | `-> I`                    | Get echo mode |
 | `debugframe`     | `-> [file line col name]` | Factor about to run (inside debug hook) |
+| `debugforce`     | `-> B`                    | True when the hook was entered for a forced stop |
+| `debugerror`     | `-> S`                    | Message for that forced stop, or `""` |
 
 ### Type Testing (4)
 
@@ -375,9 +371,7 @@ mirrored as DEFINEs in `inilib`).
 | `saved`     | `-> SAVED`                 | Create saved state snapshot       |
 | `restore`   | `SAVED ->`                 | Restore saved state               |
 | `saverecover`| `[P] SAVED -> ...`        | Execute P, restore on error       |
-| `gc`        | `->`                       | Run garbage collector             |
-| `debug`     | `-> Boolean`               | Get debug flag                    |
-| `echo`      | `-> Boolean`               | Get echo flag                     |
+| `gc`        | `->`                       | Prints `gc (noop in Go)`          |
 | `clock`     | `-> Int`                   | Millisecond timestamp             |
 
 ## Operators by N_op constant (optable order)

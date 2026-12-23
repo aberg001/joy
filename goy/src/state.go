@@ -985,7 +985,24 @@ func writeterm(n *Node, w io.Writer) {
 	}
 }
 
+// scriptFile is true when goy was started on a file rather than stdin.
+// scriptFailed is set when that run aborts or hits a runtime error.
+// The stdin REPL leaves scriptFailed false, so quit still exits 0.
+var (
+	scriptFile   bool
+	scriptFailed bool
+)
+
+func noteScriptAbort() {
+	if scriptFile {
+		scriptFailed = true
+	}
+}
+
 func quit() {
+	if scriptFailed {
+		os.Exit(1)
+	}
 	os.Exit(0)
 }
 
