@@ -1,9 +1,6 @@
 # Joy
 
-Two implementations live in this repository:
-
-- **joy1** is the C reference (`joy1/`).
-- **goy** is the Go implementation (`goy/`), with a debugger, a terminal library, and `setopt` / `getopt`.
+This repository is the goy tree. goy is the Go implementation, with a debugger, a terminal library, and `setopt` / `getopt`. The C reference lives in `joy1/`.
 
 An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed. It is not part of this tree.
 

@@ -15,7 +15,7 @@ case "$TEST" in
   *) TEST="$ROOT/$TEST" ;;
 esac
 SESSION="${GOY_TMUX_SESSION:-goy-term}"
-export JOYLIB="${JOYLIB:-$ROOT/lib:$ROOT/goy/lib}"
+export JOYLIB="${JOYLIB:-$ROOT:$ROOT/lib:$ROOT/goy/lib}"
 
 tmux has-session -t "$SESSION" 2>/dev/null && tmux kill-session -t "$SESSION"
 

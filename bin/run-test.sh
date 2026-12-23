@@ -20,7 +20,7 @@ ulimit -v "$((LIMIT_MB * 1024))" 2>/dev/null || true
 ulimit -m "$((LIMIT_MB * 1024))" 2>/dev/null || true
 
 cd "$ROOT" || exit 1
-export JOYLIB="${JOYLIB:-$ROOT/lib}"
+export JOYLIB="${JOYLIB:-$ROOT:$ROOT/lib}"
 
 # After exec, this shell is replaced by goy but keeps the same PID.
 # The watch only fires kill if that PID is still alive after 10s.

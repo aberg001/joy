@@ -4,11 +4,21 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+### Library search path
+
+- Default `include` path is `.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. `test/` is no longer searched.
+- The stock `usrlib.joy` is the repository root file. The copies under `lib/`, `goy/`, and `goy/lib/` are gone.
+- Test runners include files by path and set `JOYLIB` to the repository root and library directories.
+- `goy/src/libpath_test.go` checks the default path, `JOYLIB` replacement, absolute includes, and finding `lib/inilib.joy`.
+- The repository root is the goy tree. Root `inilib.joy` and `agglib.joy` are gone; those libraries load from `lib/`. joy1 stays in `joy1/`, and is run from `joy1/lib`.
+
+## 2026-12-23
+
+Commit `c0b4cd9`.
+
 ### Roadmap
 
 - SQLite is planned as a loadable module, so goy can keep structured data without a separate database server.
-
-## 2026-12-23
 
 Commit `c5a6618`.
 

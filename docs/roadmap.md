@@ -2,7 +2,7 @@
 
 Joy stays concatenative and dynamically checked. Type guards and promises are runtime behavior, in the same family as `ifte` and `infra`. They are not a static type system. The editor work is a channel a SLIME-like client could use, not an editor plugin inside goy.
 
-Debugger depth breaks and shell scripts are implemented. The rest of this file is not. The order at the bottom is the sequence to build it in.
+Debugger depth breaks, shell scripts, and the library search path are implemented. The rest of this file is not. The order at the bottom is the sequence to build it in.
 
 The current use is dogfooding: run goy, and turn each pain point into a work item here.
 
@@ -92,15 +92,13 @@ Startup still loads `usrlib.joy` when the library path finds it, so a script run
 
 ## Library search path
 
-goy `include` currently tries the name as given, then `lib/`, then `test/`, then each `JOYLIB` directory. A run from another directory does not find `usrlib.joy` or `lib/inilib.joy`, so words such as `setautoput` are missing. `$HOME/.joy/lib` and `/usr/lib/joy` are not on the path.
-
-The default path to implement is the classic Joy path:
+When `JOYLIB` is unset or empty, `include` and the startup search for `usrlib.joy` use:
 
 ```text
 . : ./lib : $HOME/.joy/lib : /usr/lib/joy
 ```
 
-`$HOME` is the `HOME` environment variable. `JOYLIB` continues to name extra directories, or replaces this list if that is the better rule when the work is done. Whether `test/` stays on the path is part of the same change. Startup and `include` use one search. [running.md](running.md) describes the path goy uses today.
+A non-empty `JOYLIB` replaces that list. `test/` is not on the path. The stock `usrlib.joy` is the repository root file. Today's startup still loads `inilib` and `agglib` from `lib/`. [running.md](running.md) describes the path.
 
 ## Documentation
 
@@ -124,7 +122,7 @@ The stdin loop is already a REPL. An editor needs answers the process can give: 
 
 1. **Debugger depth breaks.** Done. They only change the procs installed while the hook is armed.
 2. **Shell scripts.** Done. A `#!` line is a `#` comment. A file that hits a runtime error or `abort` exits 1 after the rest of the file runs. `argv` keeps the shell's strings.
-3. **Library search path.** Default `.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`, so a script can run outside the repository root.
+3. **Library search path.** Done. Default `.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. `test/` is not searched.
 4. **Slim default and the joy1 library.** Type predicates and constructors are then born in the small core, and `task` is born as a module, instead of being moved later. This is also what stops a script from printing the prelude banners.
 5. **Docstrings.** Independent of the prelude, and in place before the new words so those words can carry docs.
 6. **`DECLARETYPE` and guards.**

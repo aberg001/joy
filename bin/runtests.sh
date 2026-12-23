@@ -6,6 +6,10 @@ set -e
 
 GOY="./bin/goy"
 OUTFILE="testout.txt"
+# Run from goy/. JOYLIB replaces the default path, so name the repo root
+# (usrlib.joy) and the library directories.
+ROOT="$(CDPATH= cd -- "$(dirname "$0")/.." && pwd)"
+export JOYLIB="${JOYLIB:-$ROOT:$ROOT/lib:$ROOT/goy/lib}"
 : > "$OUTFILE"
 
 lib_tests=(test/*.joy)
@@ -34,9 +38,10 @@ run_tests() {
   for f in "$@"; do
     base=$(basename "$f")
     name="${prefix}${base}"
+    abs="$(CDPATH= cd -- "$(dirname "$f")" && pwd)/$base"
     echo "=== $name ===" >> "$OUTFILE"
     total=$((total + 1))
-    if output=$(echo "\"$base\" include" | "$GOY" 2>&1); then
+    if output=$(echo "\"$abs\" include" | "$GOY" 2>&1); then
       echo "$output" >> "$OUTFILE"
       passed=$((passed + 1))
     else

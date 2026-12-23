@@ -75,16 +75,17 @@ On a normal run, `putchars` inside an include is silent, so the `usrlib  is load
 
 ## Library search path
 
-`include`, and the startup search for `usrlib.joy`, try these in order and take the first file that exists:
+`include`, and the startup search for `usrlib.joy`, try each directory on the library path and take the first file that exists. An absolute name is opened as given.
 
-1. The name as given (relative to the current directory, or absolute)
-2. `lib/<name>`
-3. `test/<name>`
-4. `<dir>/<name>` for each colon-separated directory in `JOYLIB`
+When `JOYLIB` is unset or empty, the path is:
 
-`$HOME/.joy/lib` and `/usr/lib/joy` are not searched unless `JOYLIB` names them. `JOYLIB` adds directories. It does not replace the list above.
+```text
+. : ./lib : $HOME/.joy/lib : /usr/lib/joy
+```
 
-From the repository root, `usrlib.joy` and `lib/inilib.joy` are found. From another directory they are not, unless `JOYLIB` points at a library tree:
+`$HOME` is the `HOME` environment variable. A non-empty `JOYLIB` replaces that list entirely. It is a colon-separated list of directories.
+
+From the repository root, `usrlib.joy` is found in `.` and `inilib.joy` is found in `./lib`. From another directory, those files are found only if they are in `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`, or a directory named by `JOYLIB`:
 
 ```bash
 JOYLIB=/path/to/joy:/path/to/joy/lib goy script.joy
@@ -92,8 +93,6 @@ JOYLIB=/path/to/joy:/path/to/joy/lib goy script.joy
 
 The first `JOYLIB` directory finds the root `usrlib.joy`. The second finds `inilib.joy` and the other files in `lib/`.
 
+`test/` is not on the path. Include a test file by its path, such as `"test/primitive/a1.joy"`.
+
 `libload` is an `inilib` word. It appends `.joy` and calls `include`, and skips the load if `_<name>` is already defined.
-
-joy1 `include` opens the name relative to the current directory. joy1 startup includes `usrlib.joy` only when that file is in the current directory. joy1 in this tree has no `-L`, `-O`, `-d`, or `-v`.
-
-The classic Joy default path is a planned change: [roadmap.md](roadmap.md).

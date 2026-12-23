@@ -2,7 +2,8 @@
 
 ## Architecture
 
-- `joy1/` is the C reference. `make` in that directory produces `joy1/bin/joy`.
+- The repository root is goy: `usrlib.joy`, `lib/`, `goy/`, `docs/`, `bin/`, and `test/`.
+- `joy1/` is the C reference, kept in that directory. `make` there produces `joy1/bin/joy`. joy1 opens library names in the current directory, so run it from `joy1/lib`.
 - `goy/` is the Go port. Source is `goy/src/`:
   - `state.go` — `Node`, `Entry`, `EC`, constructors, I/O, debug-frame helpers
   - `parse.go` — scanner, parser, symbol table, definitions, includes
@@ -33,16 +34,16 @@ Write the docs for goy. Describe what goy does. Leave out `(goy)` labels and joy
 
 ## Running
 
-From the repo root, `./bin/goy script.joy` or `./bin/joy script.joy`. Flags, exit status, and the library path: `docs/running.md`.
+From the repo root, `./bin/goy script.joy`. joy1: `cd joy1/lib && ../bin/joy`. Flags, exit status, and the library path: `docs/running.md`.
 
-Libraries: goy `include` looks for the name, then `lib/`, then `test/`, then each `JOYLIB` directory. `libload` is an `inilib` word that appends `.joy` and calls `include`. `usrlib.joy` is included at startup when that search finds it. joy1 `include` opens the name relative to the current directory. Startup libraries: `docs/libraries.md`.
+Libraries: goy `include` searches `.`, `lib`, `$HOME/.joy/lib`, and `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. `libload` is an `inilib` word that appends `.joy` and calls `include`. `usrlib.joy` is included at startup when that search finds it. Startup libraries: `docs/libraries.md`.
 
 ## Testing
 
 - Canonical goldens: `./bin/run-canonical.sh` (goy). `JOY_BIN=bin/joy` runs them on joy1.
 - One file: `./bin/run-test.sh test/canonical/combinators.joy`
 - Primitive and library scripts: `goy/test/`. From `goy/`, `../bin/runtests.sh`.
-- Go tests: `cd goy/src && go test` (depth breaks and shell scripts).
+- Go tests: `cd goy/src && go test` (depth breaks, shell scripts, and the library path).
 - Smoke: `echo '1 2 + .' | ./bin/goy` prints `3`.
 
 Details and the rules for editing tests are in `docs/testing.md`.

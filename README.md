@@ -1,11 +1,11 @@
 # Joy
 
-C and Go implementations of Manfred von Thun's Joy language.
+goy is the Go implementation of Manfred von Thun's Joy language. The repository root is the goy tree: `usrlib.joy`, `lib/`, `docs/`, and the test runners. The C reference lives in `joy1/`.
 
-- `joy1/` is the C reference. `cd joy1 && make` produces `joy1/bin/joy`.
-- `goy/` is the Go port. `cd goy/src && go build -o ../bin/goy .` produces `goy/bin/goy`.
+- Build goy: `cd goy/src && go build -o ../bin/goy .` produces `goy/bin/goy`, linked as `bin/goy`.
+- Build joy1: `cd joy1 && make` produces `joy1/bin/joy`. Run it from `joy1/lib`.
 
-Both are linked from `bin/`. Libraries live in `lib/` and load through `include` or `libload`. `usrlib.joy` is included at startup when it is on the library path.
+Libraries live in `lib/` and load through `include` or `libload`. `usrlib.joy` is included at startup when it is on the library path.
 
 ```bash
 echo '1 2 + .' | ./bin/goy

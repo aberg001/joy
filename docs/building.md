@@ -6,7 +6,11 @@
 cd joy1 && make
 ```
 
-Produces `joy1/bin/joy`, also linked as `bin/joy`.
+Produces `joy1/bin/joy`, also linked as `bin/joy`. joy1 opens `usrlib.joy` and the other libraries in the current directory, so run it from `joy1/lib`:
+
+```bash
+cd joy1/lib && ../bin/joy
+```
 
 ## goy
 
@@ -21,7 +25,6 @@ Produces `goy/bin/goy`, also linked as `bin/goy`. Needs the `golang.org/x/term` 
 From the repository root:
 
 ```bash
-./bin/joy test/canonical/combinators.joy
 ./bin/goy test/canonical/combinators.joy
 echo '1 2 + .' | ./bin/goy
 ```

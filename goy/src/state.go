@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"golang.org/x/term"
@@ -536,14 +537,34 @@ func parseMode(mode string) int {
 	}
 }
 
-func includeSearchPaths(filnam string) []string {
-	paths := []string{filnam, "lib/" + filnam, "test/" + filnam}
+// includeSearchDirs is the library path. A non-empty JOYLIB replaces the
+// default list entirely. An empty or unset JOYLIB uses ., lib,
+// $HOME/.joy/lib, and /usr/lib/joy.
+func includeSearchDirs() []string {
 	if joylib := os.Getenv("JOYLIB"); joylib != "" {
+		var dirs []string
 		for _, dir := range strings.Split(joylib, ":") {
 			if dir != "" {
-				paths = append(paths, dir+"/"+filnam)
+				dirs = append(dirs, dir)
 			}
 		}
+		return dirs
+	}
+	dirs := []string{".", "lib"}
+	if home := os.Getenv("HOME"); home != "" {
+		dirs = append(dirs, filepath.Join(home, ".joy", "lib"))
+	}
+	return append(dirs, "/usr/lib/joy")
+}
+
+func includeSearchPaths(filnam string) []string {
+	if filepath.IsAbs(filnam) {
+		return []string{filnam}
+	}
+	dirs := includeSearchDirs()
+	paths := make([]string, 0, len(dirs))
+	for _, dir := range dirs {
+		paths = append(paths, filepath.Join(dir, filnam))
 	}
 	return paths
 }

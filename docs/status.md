@@ -15,13 +15,13 @@ The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the othe
 - Symbol-list order (`help`, and therefore `loading`) does not match joy1.
 - `setopt` / `getopt` are the real option primitives. Classic names (`setautoput`, `setdebug`, `autoput`, …) are `DEFINE`s in `usrlib.joy`, so they exist only after that library loads.
 - When the main input is a file, a runtime error or `abort` still lets later terms run, then goy exits 1. joy1 exits 0 at end of file. On stdin both keep reading, and goy still exits 0.
-- `include` in goy looks for the name, then `lib/`, then `test/`, then each `JOYLIB` directory. joy1 opens the name relative to the current directory. The classic default path (`.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`) is a roadmap item. See [running.md](running.md).
+- `include` searches `.`, `./lib`, `$HOME/.joy/lib`, and `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. See [running.md](running.md).
 
 `condlinrec` and `condnestrec` are implemented and covered by `test/canonical/control.joy`. `system` runs the string with `sh -c`.
 
 ## Next language work
 
-The plan is [roadmap.md](roadmap.md). Debugger depth breaks and shell scripts are in: a `#!` line is skipped with `#`, a file that hits a runtime error or `abort` exits 1 after the rest of the file runs, and `argv` keeps the strings the shell passed. Next: the classic library search path, then a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries. SQLite is planned as a loadable module. A page for each shipping library is later documentation work.
+The plan is [roadmap.md](roadmap.md). Debugger depth breaks and shell scripts are in: a `#!` line is skipped with `#`, a file that hits a runtime error or `abort` exits 1 after the rest of the file runs, and `argv` keeps the strings the shell passed. The library search path is in. Next: a slim default namespace that still loads `usrlib.joy`, with the joy1 prelude available as `-L joy1` or from that file, docstrings, `DECLARETYPE` with runtime guards, a builtin `task` module (`task.do`, `task.isfinished`, `task.result`), and later a REPL that can answer doc and source-location queries. SQLite is planned as a loadable module. A page for each shipping library is later documentation work.
 
 The only piece started in the source is the empty user-type registry:
 

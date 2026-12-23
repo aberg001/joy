@@ -8,11 +8,11 @@ How goy finds those files, and the command-line flags, are in [running.md](runni
 
 goy includes `usrlib.joy` when the library path finds it, then any `-L` libraries, then the script or stdin. Details of that sequence are in [running.md](running.md).
 
-The stock startup libraries are `usrlib`, `inilib`, and `agglib`. Today's root `usrlib.joy` loads the other two. A bare interpreter with no `usrlib` has only the primitives.
+The stock startup libraries are `usrlib`, `inilib`, and `agglib`. Today's root `usrlib.joy` loads the other two from `lib/`. A bare interpreter with no `usrlib` has only the primitives.
 
 ## usrlib
 
-`usrlib.joy` is the personal library. Startup loads it when found. The copy at the repository root is the one a run from that directory sees, because the search tries the name as given first.
+`usrlib.joy` is the personal library. Startup loads the first `usrlib.joy` found on the library path. The repository copy is at the root. A run from the repository root finds it in `.`.
 
 That file currently:
 
@@ -25,7 +25,7 @@ That file currently:
 - Loads `agglib` with `libload`.
 - Sets inilib's `verbose` to true, which is the example of overriding a library word.
 
-`usrlib.joy`, `lib/usrlib.joy`, `goy/usrlib.joy`, and `goy/lib/usrlib.joy` are the same file. `joy1/lib/usrlib.joy` is the older copy: it still calls `setautoput` as a primitive and does not define the `setopt` names.
+The stock file is the repository root `usrlib.joy`. `inilib.joy` and `agglib.joy` live in `lib/`. joy1's libraries, including its own `usrlib.joy`, stay in `joy1/lib/`.
 
 The planned slim startup still loads `usrlib.joy`. The stock file would then leave `inilib`, `agglib`, and the classic `set*` names unloaded. See [roadmap.md](roadmap.md).
 
@@ -83,6 +83,6 @@ After startup, from a directory where `inilib` is already loaded:
 | `debug.joy` | goy interactive stepper. Not part of joy1. See [debug.md](debug.md). |
 | `term.joy` | goy terminal words (`term-raw`, `getkey`, …). See [term.md](term.md). |
 
-The shared tree is `lib/`. `lib/term.joy` is a link to `goy/lib/term.joy`. `lib/debug.joy` is the goy stepper. `goy/lib/` holds the goy copies. `joy1/lib/` is the C tree's copy and does not include `debug.joy` or `term.joy`.
+The goy libraries are in `lib/`. `lib/term.joy` is a link to `goy/lib/term.joy`. `lib/debug.joy` is the goy stepper. `goy/lib/` holds another copy of those files. `joy1/lib/` is the C tree's copy and does not include `debug.joy` or `term.joy`.
 
 Each shipping library is meant to get its own page. That work is on [roadmap.md](roadmap.md). `debug.joy` and `term.joy` already have notes. `inilib` has a manual extract, not a current goy page.

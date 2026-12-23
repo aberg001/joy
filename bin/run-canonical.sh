@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
-# run-canonical.sh — execute all test/canonical/*.joy tests via the
-# joy1 binary and diff against expected ${name}.out files.
+# run-canonical.sh — execute all test/canonical/*.joy tests and diff
+# against expected ${name}.out files.
 #
 # Requires:
 #   - test/canonical/{*.joy,*.out}
-#   - bin/joy executable
+#   - goy/bin/goy executable
 #
 # Banner lines emitted by auto-included usrlib / inilib / agglib
 # are stripped before comparison.
+# JOY_BIN=bin/joy runs the same goldens on joy1, from joy1/lib.
 
 set -u
 
@@ -17,6 +18,7 @@ ROOT="${ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}"
 TEST_DIR="${TEST_DIR:-$ROOT/test/canonical}"
 JOY_LIB_DIR="${JOY_LIB_DIR:-$ROOT/lib}"
 JOY_BIN="${JOY_BIN:-$ROOT/goy/bin/goy}"
+export JOYLIB="${JOYLIB:-$ROOT:$ROOT/lib}"
 
 pass=0
 fail=0
@@ -28,8 +30,30 @@ if [ ! -d "$TEST_DIR" ]; then
 fi
 
 if [ ! -x "$JOY_BIN" ]; then
-  echo "no joy1 binary at $JOY_BIN" >&2
+  echo "no interpreter at $JOY_BIN" >&2
   exit 2
+fi
+
+resolve_bin() {
+  local bin="$1" dir target
+  dir="$(CDPATH= cd -- "$(dirname "$bin")" && pwd)"
+  bin="$dir/$(basename "$bin")"
+  if [ -L "$bin" ]; then
+    target="$(readlink "$bin")"
+    case "$target" in
+      /*) bin="$target" ;;
+      *) bin="$dir/$target" ;;
+    esac
+    dir="$(CDPATH= cd -- "$(dirname "$bin")" && pwd)"
+    bin="$dir/$(basename "$bin")"
+  fi
+  printf '%s\n' "$bin"
+}
+
+JOY_BIN_ABS="$(resolve_bin "$JOY_BIN")"
+RUN_DIR="$ROOT"
+if [ "$JOY_BIN_ABS" = "$ROOT/joy1/bin/joy" ]; then
+  RUN_DIR="$ROOT/joy1/lib"
 fi
 
 strip_banner() {
@@ -48,8 +72,8 @@ for tf in "$TEST_DIR"/*.joy; do
     miss=$((miss+1))
     continue
   fi
-  # Run from ROOT directory so paths in argv are consistent
-  actual=$( ( cd "$ROOT" && "$JOY_BIN" "$tf" 2>&1 ) | strip_banner )
+  # goy runs from ROOT. joy1 runs from joy1/lib, where its libraries live.
+  actual=$( ( cd "$RUN_DIR" && "$JOY_BIN_ABS" "$tf" 2>&1 ) | strip_banner )
 
   printf "  %-40s" "$name"
   if [ "$actual" = "$(cat "$expected")" ]; then
