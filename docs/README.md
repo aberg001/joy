@@ -3,7 +3,7 @@
 Two implementations live in this repository:
 
 - **joy1** is the C reference (`joy1/`).
-- **goy** is the Go port (`goy/`), aimed at joy1 compatibility, plus a few extensions (debugger, terminal library, `setopt` / `getopt`).
+- **goy** is the Go implementation (`goy/`), with a debugger, a terminal library, and `setopt` / `getopt`.
 
 An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed. It is not part of this tree.
 
@@ -21,7 +21,7 @@ An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed
 | [testing.md](testing.md) | How to run the suites, including Go tests |
 | [testing/coverage.md](testing/coverage.md) | Operator-level canonical coverage notes |
 | [debug.md](debug.md) | goy debug hook and interactive stepper |
-| [term.md](term.md) | Terminal library and file-handle stack effects |
+| [term.md](term.md) | Terminal library, file-handle stack effects, and `feof` |
 | [primitives.md](primitives.md) | Primitive catalog (optable wins if they disagree) |
 | [errata/plain-manual.md](errata/plain-manual.md) | Where the published manual and joy1 disagree |
 | [errata/combinators.md](errata/combinators.md) | `app11` / `app12` |

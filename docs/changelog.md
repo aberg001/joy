@@ -4,6 +4,20 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+## 2026-12-23
+
+### `fread` help
+
+- `helpdetail` for `fread` now says `S I -> L`: read I bytes and replace the stream with a list of integers. The old string was `S I -> S S`. The primitive catalog matches that effect.
+
+### `feof`
+
+- `feof` reports a sticky flag. `fgetch`, `fgets`, and `fread` set it only when a read returns no data. Reading the last bytes leaves `feof` false. A successful `fseek` clears it. Documented in `docs/term.md`, the primitive catalog, and the `feof` help string.
+
+### Shell scripts and documentation
+
+Commit `d9fce75`.
+
 ### Shell scripts
 
 - A file whose first line is `#!/usr/bin/env goy` can be run by the shell. That line is a `#` comment, as is a `#!` line later in the file or in an include.

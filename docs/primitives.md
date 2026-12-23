@@ -197,7 +197,7 @@ C is produced.
 
 ---
 
-## I/O and System Operations (32)
+## I/O and System Operations (36)
 
 | Operator       | Stack Effect                     | Description                        |
 |----------------|----------------------------------|------------------------------------|
@@ -209,8 +209,12 @@ C is produced.
 | `writeschars`  | `[...] ->`                       | Write char list to stdout          |
 | `fopen`        | `"..." "..." -> File`            | Open file (mode: "r", "w", etc.)   |
 | `fclose`       | `File ->`                        | Close file                         |
-| `fread`        | `File -> [...]`                  | Read all chars from file           |
+| `fread`        | `File Int -> [...]`              | Read Int bytes. Replaces the file with a list of integers. A short read does not set `feof` |
 | `fwrite`       | `File [...] ->`                  | Write char list to file            |
+| `fgetch`       | `File -> File Char`              | Read one byte. The file stays on the stack |
+| `fgets`        | `File -> File "..."`             | Read one line. The file stays on the stack |
+| `feof`         | `File -> File Boolean`           | True after a read on this file returned no data. See below |
+| `fseek`        | `File Int Int -> File Boolean`   | Seek. A successful seek clears `feof` |
 | `fflush`       | `File ->`                        | Flush file buffer                  |
 | `remove`       | `"..." ->`                       | Delete file                        |
 | `rename`       | `"..." "..." ->`                 | Rename file                        |
@@ -231,6 +235,8 @@ C is produced.
 | `quit`         | `->`                             | Exit. After a file abort, status is 1; otherwise 0 |
 | `clock`        | `-> Int`                         | Get milliseconds since epoch       |
 | `time`         | `-> Int`                         | Get seconds since epoch            |
+
+`feof` reports a flag on the open file. `fgetch`, `fgets`, and `fread` set that flag only when a read returns no data. Reading the last bytes leaves `feof` false. A successful `fseek` clears it. Details: [term.md](term.md).
 
 ---
 

@@ -23,6 +23,8 @@ When a change alters behavior, options, startup, tests, or the plan:
 
 `docs/changelog.md` is the user-facing history.
 
+Write the docs for goy. Describe what goy does. Leave out `(goy)` labels and joy1 comparisons unless the page is specifically about joy1.
+
 ## Building
 
 - `goy`: `cd goy/src && go build -o ../bin/goy .`

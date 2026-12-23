@@ -1,4 +1,4 @@
-# Terminal library notes (goy)
+# Terminal library notes
 
 See `goy/lib/term.joy` (linked from `lib/term.joy`).
 
@@ -11,12 +11,35 @@ stack** (like C `FILE *` kept in a variable):
 |----|----------------|-------|
 | `fgetch` | `S -> S C` | **Does not consume S** |
 | `fgets` | `S -> S L` | leaves S under the line |
-| `feof` / `ferror` | `S -> S B` | leave S |
+| `feof` / `ferror` | `S -> S B` | leave S. `feof` reports a sticky flag, not the current file position |
 | `fflush` | `S -> S` | leave S |
 | `fput` / `fputch` / `fputchars` | `S X -> S` | leave S |
-| `fseek` | `S pos whence -> S B` | leave S under bool |
+| `fseek` | `S pos whence -> S B` | leave S under bool. A successful seek clears the end-of-file flag |
 | `fclose` | `S ->` | **consumes** S |
-| `fread` (goy) | `S I -> L` | **replaces** S with byte list (unlike some docs that say `S L`) |
+| `fread` | `S I -> L` | **replaces** S with a list of bytes |
+
+## `feof`
+
+`feof` reports a flag kept on the open file. It does not ask whether the current position is at the end of the file.
+
+The flag starts false. `fgetch`, `fgets`, and `fread` set it only when a read returns no data because the stream has ended. A read that returns the last bytes leaves the flag false, even though the position is then at the end. The flag stays true until a successful `fseek`.
+
+On a 4-byte file, each line starts from a freshly opened file:
+
+```joy
+dup 4 fread pop feof.                    (* false: those 4 bytes were returned *)
+dup 10 fread pop feof.                   (* false: the short read returned those 4 bytes *)
+dup 4 [fgetch pop] times feof.           (* false: the last byte was returned *)
+```
+
+`feof` becomes true only after a further read that returns no data:
+
+```joy
+dup 10 fread pop fgetch pop feof.        (* true *)
+dup 4 [fgetch pop] times fgetch pop feof. (* true *)
+```
+
+So `feof` means "a read on this file already came back empty." It does not mean "the next read will come back empty," and it does not mean "the position is at the end."
 
 ### Pitfall: `stdin fgetch`
 
