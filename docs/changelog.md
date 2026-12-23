@@ -4,6 +4,10 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+## 2026-12-23
+
+Commit `3ad843a`.
+
 ### Library search path
 
 - Default `include` path is `.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. `test/` is no longer searched.
@@ -11,8 +15,6 @@ User-visible changes to goy and to this repository's documentation. Newest first
 - Test runners include files by path and set `JOYLIB` to the repository root and library directories.
 - `goy/src/libpath_test.go` checks the default path, `JOYLIB` replacement, absolute includes, and finding `lib/inilib.joy`.
 - The repository root is the goy tree. Root `inilib.joy` and `agglib.joy` are gone; those libraries load from `lib/`. joy1 stays in `joy1/`, and is run from `joy1/lib`.
-
-## 2026-12-23
 
 Commit `c0b4cd9`.
 
