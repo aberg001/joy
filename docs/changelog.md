@@ -6,6 +6,8 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## 2026-12-23
 
+Commit `c5a6618`.
+
 ### `fread` help
 
 - `helpdetail` for `fread` now says `S I -> L`: read I bytes and replace the stream with a list of integers. The old string was `S I -> S S`. The primitive catalog matches that effect.
