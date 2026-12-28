@@ -4,6 +4,10 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+## 2026-12-28
+
+Commit `f3b50c3`.
+
 ### Primitive catalog
 
 - `docs/primitives.md` lists the names in goy's optable. Words that are not primitives, such as `strtolist` and `mapget`, are gone. Stack effects match the implementations.
