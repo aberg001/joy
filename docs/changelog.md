@@ -4,6 +4,18 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+### Primitive catalog
+
+- `docs/primitives.md` lists the names in goy's optable. Words that are not primitives, such as `strtolist` and `mapget`, are gone. Stack effects match the implementations.
+
+### Roadmap
+
+- The names from the generated `lib.joy` list are a work item. Most of that list is already a primitive or a shipping-library word. The missing names are planned as a loadable library.
+
+### Combinator cookbook
+
+- `docs/combinators.md` explains each combinator, when to use it, and gives examples.
+
 ## 2026-12-23
 
 Commit `3ad843a`.

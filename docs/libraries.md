@@ -86,3 +86,5 @@ After startup, from a directory where `inilib` is already loaded:
 The goy libraries are in `lib/`. `lib/term.joy` is a link to `goy/lib/term.joy`. `lib/debug.joy` is the goy stepper. `goy/lib/` holds another copy of those files. `joy1/lib/` is the C tree's copy and does not include `debug.joy` or `term.joy`.
 
 Each shipping library is meant to get its own page. That work is on [roadmap.md](roadmap.md). `debug.joy` and `term.joy` already have notes. `inilib` has a manual extract, not a current goy page.
+
+A generated catalog once listed `lib.joy`. The missing names from that list are a roadmap work item.

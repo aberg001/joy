@@ -114,6 +114,28 @@ The words live in a one-level module, loaded on purpose with `include` or `-L`, 
 
 The driver should be pure Go, so `go build` stays enough to produce a binary that already contains SQLite. A page for the module belongs with the other library pages.
 
+## `lib.joy` words
+
+A generated catalog once listed `lib/lib.joy` as a core library, with a long list of convenience names. That file is absent from this repository. The work is to make those names available.
+
+Many names on that list are already primitives: the arithmetic, comparison, and boolean words, `first`, `rest`, `cons`, `concat`, `map`, `fold`, `ifte`, `dip`, `put`, `help`, and the rest of the catalog in [primitives.md](primitives.md). A few are already library words: `gcd`, `odd`, and `even` in `numlib`, `reverse` in `seqlib`, `sip` in `jp-church`, and `undeferror` in `usrlib`.
+
+The names still missing are:
+
+- `lcm`, `append`, `null?`, `unit`
+- `compcase`, `notequal`
+- `binaryrec`, `when`, `unless`, `spread`
+- `sethas`, `setput`, `setremove`, `setand`, `setor`, `setxor`, `setdiff`, `power`
+- `strlen`, `strconcat`, `strtoint`, `inttostr`, `strtolist`, `listtostr`
+- `puts`
+- `manual`, `manualfile`
+
+Where an existing word already has the effect, the missing name can be a definition over that word. `null` covers `null?`. `binrec` covers `binaryrec`. `!=` covers `notequal`. `size` covers `strlen`. `concat` covers `strconcat`, and it already concatenates two lists. `putchars` covers `puts`. `strtol` parses an integer, and it takes a base. `in` and `has` cover `sethas`. `cons` adds a member to a set. `and`, `or`, and `xor` are already set intersection, union, and symmetric difference. `agglib` already has `unitlist`, `unitset`, and `unitstring`.
+
+The rest need a real definition: `lcm`, `append` unless it is defined as `concat`, `unit` as a bare name, `compcase`, `when`, `unless`, `spread`, `setremove`, `setdiff`, `power`, `inttostr`, `strtolist`, `listtostr`, and `manualfile`. `manual` is in the published manual. `plain_manual_` exists in `goy/src/prims.go`. The optable registers `manual_list`.
+
+These words belong in a library that can be loaded on purpose, in the same one-level module plan as the other library words. The generated list did not record stack effects, so each new name needs its effect written down before it is defined. A page for the library belongs with the other library pages.
+
 ## REPL
 
 The stdin loop is already a REPL. An editor needs answers the process can give: the docstring, and the definition location, which is already stored on the symbol entry. First add words for those. A structured channel for an editor (evaluate, complete, doc, jump to source) comes after those words exist. That channel is the SLIME-shaped piece. An editor plugin is not part of goy.
@@ -129,6 +151,7 @@ The stdin loop is already a REPL. An editor needs answers the process can give: 
 7. **Promises** (`task.do`, `task.isfinished`, `task.result`).
 8. **REPL queries, then the editor channel.**
 9. **SQLite.** A loadable module for open, close, execute, query, and bound parameters.
-10. **A page for each shipping library.**
+10. **`lib.joy` words.** Define the names from that generated list that are still missing. Aliases are enough where a primitive or a shipping library already has the effect.
+11. **A page for each shipping library.**
 
 The canonical suite keeps using `-L joy1` and stays the compatibility check. `loading` remains a known golden mismatch until that prelude's `help` listing is frozen on purpose.
