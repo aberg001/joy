@@ -1,0 +1,14 @@
+0 setautoput.
+
+# strtolist: S -> L of characters
+"abc" strtolist ['a 'b 'c] equal [] ["strtolist abc" putchars abort] branch.
+"" strtolist [] equal [] ["strtolist empty" putchars abort] branch.
+
+# listtostr: L -> S
+['h 'i] listtostr "hi" equal [] ["listtostr hi" putchars abort] branch.
+[] listtostr "" equal [] ["listtostr empty" putchars abort] branch.
+"abc" strtolist listtostr "abc" equal [] ["round trip" putchars abort] branch.
+
+# string map writes numeric results back into a string
+"abc" [ord] map "abc" equal [] ["map ord" putchars abort] branch.
+"abc" strtolist [ord] map [97 98 99] equal [] ["strtolist then ord map" putchars abort] branch.

@@ -4,6 +4,13 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+### Map on strings and sets, and character lists
+
+- `map` on a string consumes the string and the quotation, and leaves a string of the same length. Each quotation result is stored as the next character, including an integer such as the code from `ord`.
+- `test/canonical/higher.joy` dumps the stack after string `map`, so a leftover quotation or original string fails the golden.
+- `strtolist` (`S -> L`) and `listtostr` (`L -> S`) convert between a string and a list of characters.
+- `map` on a set consumes the set and the quotation, keeps the stack below, and builds the result from each quotation's numeric value. An empty set still consumes both inputs.
+
 ## 2026-12-28
 
 Commit `f3b50c3`.

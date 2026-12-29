@@ -1090,32 +1090,43 @@ func map_(ec *EC) {
 		execError(ec, "list needed", "map")
 	}
 	if lis.Op == STRING_ {
+		// joy1: consume the string and quotation, run P on each
+		// character with the stack below visible, and store the
+		// numeric top of each run as the next byte of a new string.
 		s := lis.Val.(string)
-		var res []rune
-		for _, c := range s {
-			ec.Stk = charNewNode(int64(c), ec.Stk)
+		below := lis.Next
+		out := make([]byte, len(s))
+		for i := 0; i < len(s); i++ {
+			ec.Stk = charNewNode(int64(s[i]), below)
 			exeterm(ec, prog)
-			if ec.Stk.Op == CHAR_ {
-				res = append(res, rune(ec.Stk.Val.(int64)))
+			if ec.Stk == nil {
+				execError(ec, "value needed", "map")
 			}
-			ec.Stk = ec.Stk.Next
+			out[i] = byte(getNumeric(ec.Stk))
 		}
-		ec.Stk = strNewNode(string(res), ec.Stk)
+		ec.Stk = strNewNode(string(out), below)
 		return
 	}
 	if lis.Op == SET_ {
+		// joy1: consume the set and quotation, run P on each
+		// member with the stack below visible, and set the bit
+		// given by the numeric top of each run. joy1 shifts a
+		// 32-bit 1, so the member index wraps modulo SETSIZE.
+		s := lis.Val.(int64)
+		below := lis.Next
 		var result int64
-		for i := 0; i < SETSIZE; i++ {
-			if lis.Val.(int64)&(1<<i) != 0 {
-				ec.Stk = intNewNode(int64(i), nil)
+		for i := int64(0); i < SETSIZE; i++ {
+			if s&(1<<uint(i)) != 0 {
+				ec.Stk = intNewNode(i, below)
 				exeterm(ec, prog)
-				if ec.Stk.Op == INTEGER_ {
-					result |= 1 << ec.Stk.Val.(int64)
+				if ec.Stk == nil {
+					execError(ec, "value needed", "map")
 				}
-				ec.Stk = nil
+				bit := getNumeric(ec.Stk) & (SETSIZE - 1)
+				result |= 1 << uint(bit)
 			}
 		}
-		ec.Stk = setNewNode(result, ec.Stk)
+		ec.Stk = setNewNode(result, below)
 		return
 	}
 	rest := lis.Next
@@ -3166,6 +3177,39 @@ func strtod_(ec *EC) {
 	ec.Stk = floatNewNode(f, ec.Stk.Next)
 }
 
+func strtolist_(ec *EC) {
+	// S -> L  list of the string's characters, first character first
+	oneParam(ec, "strtolist")
+	checkString(ec, "strtolist")
+	s := ec.Stk.Val.(string)
+	var head, tail *Node
+	for i := 0; i < len(s); i++ {
+		n := charNewNode(int64(s[i]), nil)
+		if head == nil {
+			head = n
+			tail = n
+		} else {
+			tail.Next = n
+			tail = n
+		}
+	}
+	ec.Stk = listNewNode(head, ec.Stk.Next)
+}
+
+func listtostr_(ec *EC) {
+	// L -> S  string of the list's characters
+	oneParam(ec, "listtostr")
+	checkList(ec, "listtostr")
+	var b []byte
+	for p := ec.Stk.Val.(*Node); p != nil; p = p.Next {
+		if p.Op != CHAR_ {
+			execError(ec, "character", "listtostr")
+		}
+		b = append(b, byte(p.Val.(int64)))
+	}
+	ec.Stk = strNewNode(string(b), ec.Stk.Next)
+}
+
 // unmktimeList builds joy time-struct list from a time.Time:
 // [year mon mday hour min sec isdst yday wday]  (wday: Sun=7, Mon=1..Sat=6; yday 0-based)
 func unmktimeList(t time.Time, isdst bool) *Node {
@@ -3869,6 +3913,8 @@ func initOptableFull() {
 	register("strftime", strftime_, "T S -> S", "")
 	register("strtol", strtol_, "S I -> I", "")
 	register("strtod", strtod_, "S -> F", "")
+	register("strtolist", strtolist_, "S -> L", "List of the characters in S, first character first.")
+	register("listtostr", listtostr_, "L -> S", "String of the characters in L.")
 	register("format", format_, "N C I -> S", "")
 	register("formatf", formatf_, "F C I -> S", "")
 	register("srand", srand_, "I -> ", "")
@@ -4018,6 +4064,8 @@ func initOptableFull() {
 	register("strftime", strftime_, "", "")
 	register("string", string_, "->  S", "")
 	register("strtod", strtod_, "", "")
+	register("strtolist", strtolist_, "S -> L", "")
+	register("listtostr", listtostr_, "L -> S", "")
 	register("strtol", strtol_, "", "")
 	register("succ", succ_, "", "")
 	register("swap", swap_, "", "")

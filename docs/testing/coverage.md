@@ -60,7 +60,7 @@ Status legend used below:
 | `control.joy` | 7 | ✅ | branch, ifte, while, x, cond, **condlinrec, condnestrec** |
 | `dispatch.joy` | 5 | ✅ | opcase, case (+ defaults / comparison) |
 | `fileio.joy` | 8 | ✅ | Real file ops via `/tmp` fixtures; put* smoke; `get` skipped (interactive) |
-| `higher.joy` | 21 | ✅ | times/step/fold/map/filter/split/some/all + aggregate ops |
+| `higher.joy` | 21 | ✅ | times/step/fold/map/filter/split/some/all + aggregate ops. String and set `map` dump the stack |
 | `ifx.joy` | 8 | ✅ | ifinteger…iffile |
 | `introspect.joy` | 4 | ✅ | body, name, intern |
 | `io.joy` | 2 | ✅ | putch/putln/put/putchars; fopen/fclose (+ feof smoke) |

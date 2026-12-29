@@ -126,13 +126,13 @@ The names still missing are:
 - `compcase`, `notequal`
 - `binaryrec`, `when`, `unless`, `spread`
 - `sethas`, `setput`, `setremove`, `setand`, `setor`, `setxor`, `setdiff`, `power`
-- `strlen`, `strconcat`, `strtoint`, `inttostr`, `strtolist`, `listtostr`
+- `strlen`, `strconcat`, `strtoint`, `inttostr`
 - `puts`
 - `manual`, `manualfile`
 
 Where an existing word already has the effect, the missing name can be a definition over that word. `null` covers `null?`. `binrec` covers `binaryrec`. `!=` covers `notequal`. `size` covers `strlen`. `concat` covers `strconcat`, and it already concatenates two lists. `putchars` covers `puts`. `strtol` parses an integer, and it takes a base. `in` and `has` cover `sethas`. `cons` adds a member to a set. `and`, `or`, and `xor` are already set intersection, union, and symmetric difference. `agglib` already has `unitlist`, `unitset`, and `unitstring`.
 
-The rest need a real definition: `lcm`, `append` unless it is defined as `concat`, `unit` as a bare name, `compcase`, `when`, `unless`, `spread`, `setremove`, `setdiff`, `power`, `inttostr`, `strtolist`, `listtostr`, and `manualfile`. `manual` is in the published manual. `plain_manual_` exists in `goy/src/prims.go`. The optable registers `manual_list`.
+The rest need a real definition: `lcm`, `append` unless it is defined as `concat`, `unit` as a bare name, `compcase`, `when`, `unless`, `spread`, `setremove`, `setdiff`, `power`, `inttostr`, and `manualfile`. `strtolist` and `listtostr` are primitives. `manual` is in the published manual. `plain_manual_` exists in `goy/src/prims.go`. The optable registers `manual_list`.
 
 These words belong in a library that can be loaded on purpose, in the same one-level module plan as the other library words. The generated list did not record stack effects, so each new name needs its effect written down before it is defined. A page for the library belongs with the other library pages.
 

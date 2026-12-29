@@ -4,7 +4,7 @@ joy1 is the oracle. goy follows it except where a file under [errata/](errata/) 
 
 ## Compatibility
 
-`./bin/run-canonical.sh` runs `test/canonical/*.joy` on goy and diffs against the `.out` files (startup banners stripped). Checked again on 23 Dec 2026: **28 pass / 1 fail** out of 29. The failure is `loading`: `help` dumps the symbol table, and goy's order does not match the golden file. The golden also predates debugger and terminal names (`debugframe`, `getopt`, `term-raw`, and the rest). The runner compares output. It does not check the process exit status.
+`./bin/run-canonical.sh` runs `test/canonical/*.joy` on goy and diffs against the `.out` files (startup banners stripped). Checked again on 28 Dec 2026: **28 pass / 1 fail** out of 29. The failure is `loading`: `help` dumps the symbol table, and goy's order does not match the golden file. The golden also predates debugger and terminal names (`debugframe`, `getopt`, `term-raw`, and the rest). The runner compares output. It does not check the process exit status.
 
 The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the others under `goy/test/` and `joy1/test/`) were the other half of the compatibility push. `goy/test/` is mostly one primitive per file. Treat a green canonical run plus those library tests as the bar, not the old pass/fail tables that used to live next to the source.
 
@@ -16,6 +16,7 @@ The historic library tests (`modtst`, `symtst`, `laztst`, `grmtst`, and the othe
 - `setopt` / `getopt` are the real option primitives. Classic names (`setautoput`, `setdebug`, `autoput`, …) are `DEFINE`s in `usrlib.joy`, so they exist only after that library loads.
 - When the main input is a file, a runtime error or `abort` still lets later terms run, then goy exits 1. joy1 exits 0 at end of file. On stdin both keep reading, and goy still exits 0.
 - `include` searches `.`, `./lib`, `$HOME/.joy/lib`, and `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. See [running.md](running.md).
+- `strtolist` and `listtostr` convert between a string and a list of characters. joy1 does not have those names.
 
 `condlinrec` and `condnestrec` are implemented and covered by `test/canonical/control.joy`. `system` runs the string with `sh -c`.
 

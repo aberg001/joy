@@ -2,6 +2,8 @@
 
 0 setautoput.
 
+DEFINE dumpstack == stack [stack size [pop] times] dip putln.
+
 "=== times" putln.
 (* times: N [P] -> ... execute P N times *)
 3 ['A putln] times.       (*  prints 'A 3 times *)
@@ -18,7 +20,26 @@
 "=== map" putln.
 (* map: A [P] -> B  (executes P on each member) *)
 [1 2 3] [succ] map putln.        (*  [2 3 4] *)
-"abc" [chr ] map putln.        (*  input: "abc", output is string?? — actually char-by-char mapping resulted in same string *)
+"abc" [chr ] map putln.        (*  "abc" *)
+(* String map consumes the string and the quotation, and always
+   leaves a string.  putln only prints the top, so dump the stack. *)
+"abc" [succ] map dumpstack.      (*  ["bcd"] *)
+7 "abc" [succ] map dumpstack.    (*  ["bcd" 7] *)
+"abc" [ord] map dumpstack.       (*  ["abc"] : ord's code is stored back as a character *)
+"abc" [ord] map string putln.    (*  true *)
+"abc" [ord] map list putln.      (*  false *)
+"abc" [pop 1] map size putln.    (*  3 : a non-character result is still stored as a byte *)
+"" [succ] map dumpstack.         (*  [""] *)
+['a 'b 'c] [ord] map dumpstack.  (*  [[97 98 99]] *)
+(* Set map consumes the set and the quotation, and keeps the
+   stack below.  An empty set still consumes both inputs. *)
+{1 3} [succ] map dumpstack.      (*  [{2 4}] *)
+7 {1 3} [succ] map dumpstack.    (*  [{2 4} 7] *)
+{} [succ] map dumpstack.         (*  [{}] *)
+7 {} [succ] map dumpstack.       (*  [{} 7] *)
+{1 3} [pop 'A] map dumpstack.    (*  [{1}] : the character code is used as the member *)
+{1} [pop -1] map dumpstack.      (*  [{31}] *)
+{1} [pop 32] map dumpstack.      (*  [{0}] *)
 
 "=== filter" putln.
 (* filter: A [B] -> A1 *)

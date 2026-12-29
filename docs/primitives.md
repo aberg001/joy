@@ -4,7 +4,7 @@ Catalog of goy primitives. `goy/src/prims.go` (`initOptableFull`) is the source 
 
 `DEFINE`, `LIBRA`, `HIDE`, `IN`, `MODULE`, `PRIVATE`, `PUBLIC`, and `END` are syntax, not primitives. `libload` is an `inilib` word. Classic option names such as `setautoput` and `autoput` are `DEFINE`s in `usrlib.joy`. See [libraries.md](libraries.md).
 
-Names such as `strtolist`, `mapget`, `gcd`, `f+`, `null?`, `sip`, `when`, and `unless` are not primitives.
+Names such as `mapget`, `gcd`, `f+`, `null?`, `sip`, `when`, and `unless` are not primitives.
 
 ---
 
@@ -146,6 +146,8 @@ Lists, strings, and sets share several of these words. `cons`, `swons`, `first`,
 | `chr` | `I -> C` | Character from a code |
 | `strtol` | `S I -> I` | Parse S in base I |
 | `strtod` | `S -> F` | Parse a float |
+| `strtolist` | `S -> L` | List of the characters in S, first character first |
+| `listtostr` | `L -> S` | String of the characters in L |
 | `format` | `N C I I -> S` | Integer format. C is `'d`, `'i`, `'o`, `'x`, or `'X`. Then width and precision |
 | `formatf` | `F C I I -> S` | Float format. C is `'e`, `'E`, `'f`, `'g`, or `'G`. Then width and precision |
 | `strftime` | `T S -> S` | Format a time list |
@@ -255,7 +257,7 @@ How to choose among these, with examples, is in [combinators.md](combinators.md)
 | `cleave` | `X [P] [Q] -> R S` | Apply P and Q to X |
 | `construct` | `[P] [[P1] ..] -> R1 ..` | Run P, then collect the top result of each Pi |
 | `infra` | `L [P] -> L` | Run P on the elements of L as a stack, collect the result list |
-| `map` | `A [P] -> A` | Apply P to each element |
+| `map` | `A [P] -> A` | Apply P to each element. On a string, each numeric result is stored as the next character. On a set, each numeric result is taken modulo 32 as the next member |
 | `step` | `A [P] -> ...` | Apply P to each element in turn |
 | `fold` | `[...] V [P] -> V` | Fold. P sees the accumulator under the element |
 | `filter` | `[...] [P] -> [...]` | Keep elements for which P leaves true |

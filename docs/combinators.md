@@ -255,7 +255,7 @@ Use these to apply one quotation to two, three, or four values and keep every an
 
 `map` and `step` accept a list, a string, or a set. `fold`, `filter`, `split`, `some`, and `all` accept a list. On a string, `step` and `map` see characters. On a set, they see the integer members.
 
-While a member quotation runs, the stack under the aggregate is visible. `map` on a list consumes the list and the quotation. `map` on a string leaves both under the result. `map` on a set leaves only the result set.
+While a member quotation runs, the stack under the aggregate is visible. `map` consumes the aggregate and the quotation, and leaves the result on the stack that was under them.
 
 ### `map`
 
@@ -269,12 +269,16 @@ While a member quotation runs, the stack under the aggregate is visible. `map` o
 
 ```joy
 "abc" [succ] map stack.
-(* ["bcd" [succ] "abc"]. The result is on top. The quotation and the original string stay. *)
+(* ["bcd"] *)
 ```
 
-On a string, a run that leaves a character contributes that character. A run that leaves anything else contributes nothing, so `"abc" [pop 1] map` leaves `""` on top, with the quotation and `"abc"` still underneath. Pop those two leftovers when the result is the only value wanted.
+On a string, `map` always leaves a string of the same length. Each run of `P` contributes one character: the numeric value on top of the stack is stored as that character. `"abc" [ord] map` is still `"abc"`, because `ord` leaves the same code the character already had. To collect those codes as a list, convert the string to a list of characters first:
 
-On a set, a run that leaves an integer contributes that member. `{1 3} [succ] map` leaves `{2 4}`. Mapping a set currently leaves only that result set: values that were under the set are gone.
+```joy
+"abc" strtolist [ord] map.    (* [97 98 99] *)
+```
+
+On a set, each run of `P` contributes one member: the numeric value on top of the stack, taken modulo 32. `{1 3} [succ] map` leaves `{2 4}`. `{1 3} [pop 'A] map` leaves `{1}`, because `'A` has code 65.
 
 ### `step`
 
