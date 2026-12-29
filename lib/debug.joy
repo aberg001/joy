@@ -1,6 +1,10 @@
 (* FILE: debug.joy — interactive stepper for goy
    goy extension (debug / debughook / debugframe).
 
+   This file must not include other libraries. The debugger runs in the
+   same environment as the program, and an extra include would add names
+   and change library load order.
+
    Load:   "debug.joy" include
    Start:  debug.start
        or  -L debug -Odebughook=debug.interactive -Odebug=1
@@ -24,6 +28,8 @@ PRIVATE
 
   default-state == [ "s" [] ];
 
+  putln == io.put '\n io.putch;
+
   ensure ==
     [ null ]
     [ pop default-state ]
@@ -34,65 +40,65 @@ PRIVATE
 
   (* [mode bps] mode' -> [mode' bps] *)
   set-mode ==
-    swap uncons first
+    swap agg.uncons first
     (* mode' old-mode bps *)
     swap pop
     [] cons cons;
 
   (* bps bp -> bps' *)
   toggle-bp ==
-    dupd dup [has] dip
+    dupd dup [agg.has] dip
     swap
-    [ [ equal not ] cons filter ]
+    [ [ equal not ] comb.filter ]
     [ swap cons ]
     branch;
 
   (* [mode bps] bp -> [mode bps'] *)
   apply-toggle ==
-    swap uncons first
+    swap agg.uncons first
     rolldown toggle-bp
     [] cons cons;
 
   (* Print program data (everything under debugger state). *)
   cmd-p ==
-    "  stack: " putchars
+    "  stack: " io.putchars
     stack rest putln;
 
   show-frame ==
-    debugerror
+    dbg.debugerror
     dup null not
-    [ "  ! " putchars putln ]
+    [ "  ! " io.putchars putln ]
     [ pop ]
     branch
-    debugframe
-    "  @ " putchars
-    dup first putchars
-    ":" putchars
-    dup second put
-    "  " putchars
+    dbg.debugframe
+    "  @ " io.putchars
+    dup first io.putchars
+    ":" io.putchars
+    dup second io.put
+    "  " io.putchars
     dup rest rest rest first putln
     pop;
 
   frame-loc ==
-    debugframe
+    dbg.debugframe
     dup first
     swap second
     [] cons cons;
 
   (* state -> state B  — always stop on runtime-error break *)
   should-stop ==
-    debugforce
+    dbg.debugforce
     [ true ]
     [ dup first "s" equal
       [ true ]
-      [ dup second frame-loc has ]
+      [ dup second frame-loc agg.has ]
       branch ]
     branch;
 
   chop-nl ==
     [ dup null not ]
-    [ dup dup size pred at '\n =
-      [ dup size pred take ]
+    [ dup dup agg.size pred agg.at '\n =
+      [ dup agg.size pred agg.take ]
       [ ]
       branch ]
     [ ]
@@ -110,7 +116,7 @@ PRIVATE
       [ dup first dup '  = not swap '\n = not and ]
       [ false ]
       branch ]
-    [ uncons [ "" cons concat ] dip ]
+    [ agg.uncons [ "" cons agg.concat ] dip ]
     while
     swap;
 
@@ -122,7 +128,7 @@ PRIVATE
     (* file rest2 line-str *)
     [ pop ] dip
     (* file line-str *)
-    10 strtol;
+    10 str.strtol;
 
 
   help-msg ==
@@ -137,8 +143,8 @@ PRIVATE
   (* EOF / empty line: continue — but abort if this was an error break,
      otherwise a failing factor + EOF would retry forever. *)
   do-empty ==
-    debugforce
-    [ pop "  EOF during error break - aborting\n" putchars abort ]
+    dbg.debugforce
+    [ pop "  EOF during error break - aborting\n" io.putchars sys.abort ]
     [ pop "c" set-mode false ]
     branch;
 
@@ -152,7 +158,7 @@ PRIVATE
 
   (* state "file line b" -> state true *)
   do-b-suffix ==
-    dup size 2 - take
+    dup agg.size 2 - agg.take
     parse-file-line
     [] cons cons
     apply-toggle
@@ -161,15 +167,15 @@ PRIVATE
 
   (* line starts with "b " *)
   is-b-prefix ==
-    dup size 2 >
-    [ dup 0 at 'b = [ dup 1 at '  = ] [ false ] branch ]
+    dup agg.size 2 >
+    [ dup 0 agg.at 'b = [ dup 1 agg.at '  = ] [ false ] branch ]
     [ false ]
     branch;
 
   (* line ends with " b" *)
   is-b-suffix ==
-    dup size 2 >
-    [ dup dup size 2 - drop " b" equal ]
+    dup agg.size 2 >
+    [ dup dup agg.size 2 - agg.drop " b" equal ]
     [ false ]
     branch;
 
@@ -177,7 +183,7 @@ PRIVATE
      e.g.  [ 2 3 + ] i   or   stack rest putln   or   10 *            *)
   do-eval ==
     swap
-    [ evals ] dip
+    [ io.evals ] dip
     true;
 
   handle-line ==
@@ -191,11 +197,11 @@ PRIVATE
       [ [ is-b-prefix ] do-b-prefix ]
       [ [ is-b-suffix ] do-b-suffix ]
       [ do-eval ] ]
-    cond;
+    comb.cond;
 
   read-line ==
-    "dbg> " putchars
-    stdin fgets
+    "dbg> " io.putchars
+    io.stdin io.fgets
     swap pop;
 
   (* … data  state -> … data  state
@@ -222,12 +228,12 @@ PUBLIC
   (* Enable last so the start message is not itself stepped. *)
   start ==
     "debug: armed (p/s/c, file line b). stepping." putln
-    [ interactive ] "debughook" setopt
-    1 "debug" setopt;
+    [ interactive ] "debughook" sys.setopt
+    1 "debug" sys.setopt;
 
   stop ==
-    0 "debug" setopt
-    [] "debughook" setopt
+    0 "debug" sys.setopt
+    [] "debughook" sys.setopt
     "debug: stopped." putln;
 
 END.

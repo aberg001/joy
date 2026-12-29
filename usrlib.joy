@@ -11,17 +11,17 @@ LIBRA
 						etc *)
 
 HIDE
-    returned == "\007\nReturned to Joy\n" putchars
+    returned == "\007\nReturned to Joy\n" io.putchars
 IN
 						(* unix:
     unix == true;
     control-eof == 'D;
     terminal == "/dev/tty";
-    ls == "ls -la" system;
+    ls == "ls -la" sys.system;
     editor == "vi ";
     escape ==
-	"\nTo return to Joy, type:   exit\n" putchars
-	"csh" system
+	"\nTo return to Joy, type:   exit\n" io.putchars
+	"csh" sys.system
 	returned;
     						etc *)
 
@@ -29,31 +29,31 @@ IN
     vms == true;
     control-eof == 'Z;
     terminal == "tt:";
-    dir == "DIR/DATE" system returned;
+    dir == "DIR/DATE" sys.system returned;
     editor == "TECO ";
     escape ==
-	"\nTo return to Joy, hit  Control-" putchars
-	control-eof putch  '\n putch
-	"@tt:" system
+	"\nTo return to Joy, hit  Control-" io.putchars
+	control-eof io.putch  '\n io.putch
+	"@tt:" sys.system
 	returned;
 						(* etc *)
 
     edit ==
-	dup editor swap concat system
-	dup "Including  " putchars putchars '\n putch
+	dup editor swap agg.concat sys.system
+	dup "Including  " io.putchars io.putchars '\n io.putch
 	include
 	returned;
 
     find-in ==
-	[ [ [ [unix] first body null not ]
-	    " " swap concat concat "grep " swap concat system ]
-	  [ [ [vms] first body null not ]
-	    swap " " swap concat concat "SEARCH " swap concat system ]
-	  [ "unknown operating system for  find-in\n" putchars ] ]
- 	cond
+	[ [ [ [unix] first sys.body null not ]
+	    " " swap agg.concat agg.concat "grep " swap agg.concat sys.system ]
+	  [ [ [vms] first sys.body null not ]
+	    swap " " swap agg.concat agg.concat "SEARCH " swap agg.concat sys.system ]
+	  [ "unknown operating system for  find-in\n" io.putchars ] ]
+ 	comb.cond
 	returned;
-    (* setopt is a primitive; setautoput is only DEFINE'd after inilib. *)
-    standard-setting == 1 "autoput" setopt 1 "undeferror" setopt;
+    (* sys.setopt is the option primitive; the classic set* names live in joy1.joy. *)
+    standard-setting == 1 "autoput" sys.setopt 1 "undeferror" sys.setopt;
     USRLIB == "usrlib.joy - (personal) user library\n"
 
 END.						(* end HIDE and LIBRA *)
@@ -62,31 +62,8 @@ END.						(* end HIDE and LIBRA *)
 "library"   "*.joy"  find-in.
 						etc *)
 
-"usrlib  is loaded\n"  putchars.
+"usrlib  is loaded\n"  io.putchars.
 
 standard-setting.
-
-"inilib.joy" include.
-				(* assuming inilib.joy was included:  *)
-
-(* Option sugar for goy: classic joy1 names → setopt/getopt primitives.
-   Defined here (after inilib) so they reliably bind; only setopt/getopt
-   are builtins. *)
-DEFINE
-    setautoput    == "autoput" setopt;
-    setecho       == "echo" setopt;
-    setundeferror == "undeferror" setopt;
-    settracegc    == "tracegc" setopt;
-    __settracegc  == "tracegc" setopt;
-    setdebug      == "debug" setopt;
-    setdebughook  == "debughook" setopt;
-    autoput       == "autoput" getopt;
-    echo          == "echo" getopt;
-    undeferror    == "undeferror" getopt;
-END.
-
-"agglib" libload.
-
-DEFINE verbose == true. (* Example of over-riding  inilib.joy *)
 
 (* END  usrlib.joy *)

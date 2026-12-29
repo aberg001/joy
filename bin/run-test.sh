@@ -34,4 +34,4 @@ target_pid=$$
 ) &
 
 # shellcheck disable=SC2086
-exec "$GOY" $GOY_FLAGS "$TEST"
+exec "$GOY" -L joy1 $GOY_FLAGS "$TEST"

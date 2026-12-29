@@ -37,8 +37,8 @@ A file whose first line is `#!/usr/bin/env goy` can be executed by the shell. Th
 
 ```joy
 #!/usr/bin/env goy
-0 "autoput" setopt.
-"hello\n" putchars.
+0 "autoput" sys.setopt.
+"hello\n" io.putchars.
 ```
 
 Startup still loads `usrlib.joy` when the library path finds it. See [libraries.md](libraries.md).

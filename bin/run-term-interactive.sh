@@ -22,7 +22,7 @@ tmux has-session -t "$SESSION" 2>/dev/null && tmux kill-session -t "$SESSION"
 tmux new-session -d -s "$SESSION" -x 100 -y 30 -c "$ROOT"
 
 # Run goy with the test as argv so stdin remains the pane TTY
-tmux send-keys -t "$SESSION" "export JOYLIB='$JOYLIB'; clear; '$GOY' '$TEST'; echo EXIT:\$?" Enter
+tmux send-keys -t "$SESSION" "export JOYLIB='$JOYLIB'; clear; '$GOY' -L joy1 '$TEST'; echo EXIT:\$?" Enter
 
 # Wait for getkey prompt or EXIT; send a key if still waiting
 i=0

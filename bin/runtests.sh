@@ -41,7 +41,7 @@ run_tests() {
     abs="$(CDPATH= cd -- "$(dirname "$f")" && pwd)/$base"
     echo "=== $name ===" >> "$OUTFILE"
     total=$((total + 1))
-    if output=$(echo "\"$abs\" include" | "$GOY" 2>&1); then
+    if output=$(echo "\"$abs\" include" | "$GOY" -L joy1 2>&1); then
       echo "$output" >> "$OUTFILE"
       passed=$((passed + 1))
     else

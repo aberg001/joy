@@ -6,41 +6,41 @@ func TestDebugRecProcsSwapWithHook(t *testing.T) {
 	ec := newEC()
 	initSymbolTable(ec)
 
-	if got := ec.Globals["linrec"].Proc; !sameProc(got, linrec_) {
+	if got := primitiveEntry(ec, "linrec").Proc; !sameProc(got, linrec_) {
 		t.Fatal("linrec should start on the fast proc")
 	}
-	prim := ec.Globals["primrec"].Proc
+	prim := primitiveEntry(ec, "primrec").Proc
 
 	ec.Debug = 1
 	ec.DebugHook = anonNewNode(func(*EC) {}, nil)
 	updateExecPath(ec)
-	if !sameProc(ec.Globals["linrec"].Proc, linrecChecked) {
+	if !sameProc(primitiveEntry(ec, "linrec").Proc, linrecChecked) {
 		t.Fatal("armed hook should install linrecChecked")
 	}
-	if !sameProc(ec.Globals["while"].Proc, whileChecked) ||
-		!sameProc(ec.Globals["tailrec"].Proc, tailrecChecked) ||
-		!sameProc(ec.Globals["binrec"].Proc, binrecChecked) ||
-		!sameProc(ec.Globals["genrec"].Proc, genrecChecked) ||
-		!sameProc(ec.Globals["condlinrec"].Proc, condlinrecChecked) ||
-		!sameProc(ec.Globals["condnestrec"].Proc, condnestrecChecked) {
+	if !sameProc(primitiveEntry(ec, "while").Proc, whileChecked) ||
+		!sameProc(primitiveEntry(ec, "tailrec").Proc, tailrecChecked) ||
+		!sameProc(primitiveEntry(ec, "binrec").Proc, binrecChecked) ||
+		!sameProc(primitiveEntry(ec, "genrec").Proc, genrecChecked) ||
+		!sameProc(primitiveEntry(ec, "condlinrec").Proc, condlinrecChecked) ||
+		!sameProc(primitiveEntry(ec, "condnestrec").Proc, condnestrecChecked) {
 		t.Fatal("armed hook should install every checked recursive proc")
 	}
-	if !sameProc(ec.Globals["primrec"].Proc, prim) {
+	if !sameProc(primitiveEntry(ec, "primrec").Proc, prim) {
 		t.Fatal("primrec stays on the fast proc")
 	}
 
 	// A definition that replaced the primitive proc is not swapped.
 	custom := func(*EC) {}
-	ec.Globals["linrec"].Proc = custom
+	primitiveEntry(ec, "linrec").Proc = custom
 	updateExecPath(ec)
-	if !sameProc(ec.Globals["linrec"].Proc, custom) {
+	if !sameProc(primitiveEntry(ec, "linrec").Proc, custom) {
 		t.Fatal("hook toggle overwrote a replaced linrec proc")
 	}
 
-	ec.Globals["linrec"].Proc = linrecChecked
+	primitiveEntry(ec, "linrec").Proc = linrecChecked
 	ec.Debug = 0
 	updateExecPath(ec)
-	if !sameProc(ec.Globals["linrec"].Proc, linrec_) {
+	if !sameProc(primitiveEntry(ec, "linrec").Proc, linrec_) {
 		t.Fatal("clearing debug should restore linrec_")
 	}
 	if ec.ExecTerm == nil {
@@ -158,7 +158,10 @@ func armDepthHook(ec *EC, limit int, onBreak func(*EC)) {
 }
 
 func atom(ec *EC, name string) *Node {
-	e := ec.Globals[name]
+	e := primitiveEntry(ec, name)
+	if e == nil {
+		e = ec.Globals[name]
+	}
 	if e == nil {
 		panic("missing " + name)
 	}

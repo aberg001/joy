@@ -1,6 +1,6 @@
 # Joy
 
-This repository is the goy tree. goy is the Go implementation, with a debugger, a terminal library, and `setopt` / `getopt`. The C reference lives in `joy1/`.
+This repository is the goy tree. goy is the Go implementation, with a debugger, a terminal library, and `sys.setopt` / `sys.getopt`. The C reference lives in `joy1/`.
 
 An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed. It is not part of this tree.
 
@@ -11,7 +11,7 @@ An earlier C++ attempt (`jx`, sometimes called joy2 in old comments) was removed
 | [building.md](building.md) | How to build joy1 and goy |
 | [running.md](running.md) | Command line, flags, exit status, library search path |
 | [status.md](status.md) | Where compatibility stands |
-| [roadmap.md](roadmap.md) | Planned work: library path, namespaces, types, tasks, SQLite, `lib.joy` words, REPL, library pages |
+| [roadmap.md](roadmap.md) | Planned work: namespaces, types, tasks, SQLite, `lib.joy` words, REPL, library pages |
 | [changelog.md](changelog.md) | What changed, newest first |
 | [architecture.md](architecture.md) | How goy is put together |
 | [libraries.md](libraries.md) | `usrlib`, the startup libraries, and the libraries that ship |

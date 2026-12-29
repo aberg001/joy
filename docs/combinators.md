@@ -6,6 +6,8 @@ Stack diagrams put the top on the right. `X [P] unary` means X is under the quot
 
 The catalog of names and stack effects is in [primitives.md](primitives.md). This page is about when to reach for each one.
 
+At slim startup, `i`, `dip`, `ifte`, `branch`, and `while` are global. The other combinators on this page are in `comb`: `comb.map`, `comb.unary`, `comb.linrec`. `-L joy1` restores the bare names used in the examples below.
+
 ## Choosing a combinator
 
 Start from the shape of the work.

@@ -1893,7 +1893,7 @@ func recDepthBreak(ec *EC, op string, depth int, limit *int) {
 }
 
 func recBreakFactor(ec *EC, op string) *Node {
-	if e := ec.Globals[op]; e != nil {
+	if e := primitiveEntry(ec, op); e != nil {
 		return usrNewNode(e, nil)
 	}
 	return usrNewNode(&Entry{Name: op}, nil)
@@ -1934,7 +1934,7 @@ func installDebugRecProcs(ec *EC, checked bool) {
 		return
 	}
 	for _, s := range debugRecSwaps {
-		e := ec.Globals[s.name]
+		e := primitiveEntry(ec, s.name)
 		if e == nil {
 			continue
 		}
@@ -3510,10 +3510,11 @@ func intern_(ec *EC) {
 	checkString(ec, "intern")
 	ec.ID = ec.Stk.Val.(string)
 	lookup(ec)
-	if ec.Location.Proc != nil {
-		ec.Stk = anonNewNode(ec.Location.Proc, ec.Stk.Next)
+	loc := resolveEntry(ec.Location)
+	if loc.Proc != nil {
+		ec.Stk = anonNewNode(loc.Proc, ec.Stk.Next)
 	} else {
-		ec.Stk = usrNewNode(ec.Location, ec.Stk.Next)
+		ec.Stk = usrNewNode(loc, ec.Stk.Next)
 	}
 }
 
@@ -3531,7 +3532,7 @@ func undefs_(ec *EC) {
 	var n *Node
 	for i := 1; i < len(ec.SymTab); i++ { // skip sentinel
 		e := ec.SymTab[i]
-		if e.Body == nil && e.Proc == nil && !e.IsModule {
+		if e.Body == nil && e.Proc == nil && e.Alias == nil && !e.IsModule {
 			n = strNewNode(e.Name, n)
 		}
 	}

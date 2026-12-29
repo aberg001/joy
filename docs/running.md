@@ -25,7 +25,7 @@ echo '1 2 + .' | ./bin/goy
 |------|---------|
 | `-v` | Verbose. Prints the stdin banner, and lets `putchars` print while a file is being included. |
 | `-d` | Interactive debugger. Same as `-L debug -Odebughook=debug.interactive -Odebug=1`. See [debug.md](debug.md). |
-| `-L name` | Include `name.joy` at startup, after `usrlib.joy`. `.joy` is added if the name does not already end in it. Repeatable. |
+| `-L name` | Include `name.joy` at startup, after `usrlib.joy`. `.joy` is added if the name does not already end in it. Repeatable. `-L joy1` restores the flat primitive names, `inilib`, `agglib`, and the classic `set*` names. |
 | `-O name=value` | Set an interpreter option. |
 | `-Oname=value` | Same, with no space. |
 
@@ -50,7 +50,7 @@ There is no `-h`. An unknown flag, a missing `-L` or `-O` argument, or a bad opt
 ./bin/goy -Odebugdepth=3 -d script.joy
 ```
 
-The same names work at runtime with `setopt` and `getopt`. After `usrlib` loads, the classic names (`setautoput`, `autoput`, …) are `DEFINE`s over those primitives.
+The same names work at runtime with `sys.setopt` and `sys.getopt`. After `-L joy1`, the classic names (`setautoput`, `autoput`, …) are `DEFINE`s over those primitives, and `setopt` / `getopt` are re-exported.
 
 ## Files, errors, and exit status
 
@@ -69,9 +69,13 @@ A failed open of the script exits 1. A missing `-L` library exits 1.
 5. Apply `-O`.
 6. Run the script or the REPL.
 
-If `usrlib.joy` is not found, startup continues with the primitives only. Words such as `setautoput` and `libload` are then undefined. With the default `undeferror` of `0`, those names are ignored. A script that begins `0 setautoput.` leaves `0` on the stack and keeps going.
+A bare run keeps a small global table: stack and control words, integer arithmetic, comparisons, boolean words, type predicates, and `include`. Other primitives live in one-level modules, such as `math.sqrt`, `io.putchars`, `comb.map`, `sys.setopt`, and `sys.getopt`. The stock `usrlib.joy` uses those module names. It does not load `inilib` or `agglib`, and it does not define the classic `set*` names.
 
-On a normal run, `putchars` inside an include is silent, so the `usrlib  is loaded` banners do not appear. `-v` prints them.
+`-L joy1` loads `lib/joy1.joy`, which re-exports the old bare names, defines the classic `set*` names, and then loads `inilib` and `agglib`. Existing scripts that use `sqrt`, `putchars`, or `setautoput` run with that flag.
+
+If `usrlib.joy` is not found, startup continues with the slim primitives and modules only. Words such as `setautoput` and `libload` are then undefined. With the default `undeferror` of `0`, those names are ignored. A script that begins `0 setautoput.` leaves `0` on the stack and keeps going.
+
+On a normal run, `putchars` inside an include is silent, so the `usrlib  is loaded` banner does not appear. `-v` prints it. `-L joy1` also prints the `inilib` and `agglib` banners under `-v`.
 
 ## Library search path
 
@@ -85,7 +89,7 @@ When `JOYLIB` is unset or empty, the path is:
 
 `$HOME` is the `HOME` environment variable. A non-empty `JOYLIB` replaces that list entirely. It is a colon-separated list of directories.
 
-From the repository root, `usrlib.joy` is found in `.` and `inilib.joy` is found in `./lib`. From another directory, those files are found only if they are in `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`, or a directory named by `JOYLIB`:
+From the repository root, `usrlib.joy` is found in `.` and `joy1.joy` is found in `./lib`. From another directory, those files are found only if they are in `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`, or a directory named by `JOYLIB`:
 
 ```bash
 JOYLIB=/path/to/joy:/path/to/joy/lib goy script.joy

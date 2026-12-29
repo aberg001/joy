@@ -4,6 +4,14 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+### Slim startup
+
+- A bare run still loads `usrlib.joy`. The stock file uses the module names, sets `autoput` and `undeferror`, and leaves `inilib`, `agglib`, and the classic `set*` names unloaded.
+- Other primitives live in one-level modules: `math`, `chrono`, `io`, `sys`, `term`, `dbg`, `agg`, `comb`, and `str`.
+- Interpreter, option, and symbol words live in `sys`: `sys.setopt`, `sys.getopt`, `sys.help`, `sys.argv`, and the rest. `-L joy1` re-exports the bare names.
+- `-L joy1` re-exports the old bare names, defines the classic `set*` names, and loads `inilib` and `agglib`. A re-export keeps the primitive, so `helpdetail` and runtime errors still see the builtin.
+- `debug.joy` uses the slim module names and includes no other library. `-d` loads `debug` and does not load `joy1`, so the debugger does not change the program's names or library load order. The canonical runner and the primitive test runners pass `-L joy1`.
+
 ## 2026-12-28
 
 Commit `8a376b7`.

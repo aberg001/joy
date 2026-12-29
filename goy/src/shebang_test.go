@@ -69,10 +69,10 @@ func TestShebangLineIsSkipped(t *testing.T) {
 	bin := goyTestBin(t)
 	dir := t.TempDir()
 	script := writeScript(t, dir, "hello.joy", "#!"+bin+"\n"+
-		"0 \"autoput\" setopt.\n"+
-		"\"A\" putchars.\n"+
+		"0 \"autoput\" sys.setopt.\n"+
+		"\"A\" io.putchars.\n"+
 		"#! not a shell escape\n"+
-		"\"B\\n\" putchars.\n")
+		"\"B\\n\" io.putchars.\n")
 	// putchars is suppressed while an include is on the input stack, so the
 	// included file leaves a value for the main file to print.
 	writeScript(t, dir, "inc.joy", "#!/usr/bin/env goy\n1 2 + .\n")
@@ -84,7 +84,7 @@ func TestShebangLineIsSkipped(t *testing.T) {
 
 	main := writeScript(t, dir, "main.joy", "#!"+bin+"\n"+
 		"\"inc.joy\" include.\n"+
-		"\"Z\\n\" putchars.\n")
+		"\"Z\\n\" io.putchars.\n")
 	out, code = runGoy(t, bin, dir, "", main)
 	if code != 0 || out != "3\nZ\n" {
 		t.Fatalf("include shebang code=%d out=%q", code, out)
@@ -98,12 +98,12 @@ func TestFileAbortExitsNonZeroButContinues(t *testing.T) {
 	bin := goyTestBin(t)
 	dir := t.TempDir()
 	script := writeScript(t, dir, "bad.joy",
-		"0 \"autoput\" setopt.\n"+
+		"0 \"autoput\" sys.setopt.\n"+
 			"1 + .\n"+
-			"\"after-error\\n\" putchars.\n"+
-			"abort.\n"+
-			"\"after-abort\\n\" putchars.\n"+
-			"quit.\n")
+			"\"after-error\\n\" io.putchars.\n"+
+			"sys.abort.\n"+
+			"\"after-abort\\n\" io.putchars.\n"+
+			"sys.quit.\n")
 	out, code := runGoy(t, bin, dir, "", script)
 	if code != 1 {
 		t.Fatalf("exit %d, want 1; out=%q", code, out)
@@ -112,7 +112,7 @@ func TestFileAbortExitsNonZeroButContinues(t *testing.T) {
 		t.Fatalf("file should report the error and keep going: %q", out)
 	}
 
-	clean := writeScript(t, dir, "ok.joy", "0 \"autoput\" setopt.\n\"ok\\n\" putchars.\n")
+	clean := writeScript(t, dir, "ok.joy", "0 \"autoput\" sys.setopt.\n\"ok\\n\" io.putchars.\n")
 	out, code = runGoy(t, bin, dir, "", clean)
 	if code != 0 || out != "ok\n" {
 		t.Fatalf("clean file code=%d out=%q", code, out)
@@ -122,7 +122,7 @@ func TestFileAbortExitsNonZeroButContinues(t *testing.T) {
 func TestStdinErrorStillExitsZero(t *testing.T) {
 	bin := goyTestBin(t)
 	dir := t.TempDir()
-	out, code := runGoy(t, bin, dir, "1 + .\n\"after\\n\" putchars.\n")
+	out, code := runGoy(t, bin, dir, "1 + .\n\"after\\n\" io.putchars.\n")
 	if code != 0 {
 		t.Fatalf("repl exit %d, want 0; out=%q", code, out)
 	}
@@ -135,9 +135,9 @@ func TestArgvKeepsShellStrings(t *testing.T) {
 	bin := goyTestBin(t)
 	dir := t.TempDir()
 	script := writeScript(t, dir, "args.joy",
-		"0 \"autoput\" setopt.\n"+
-			"argv rest [putchars \" \" putchars] step.\n"+
-			"\"\\n\" putchars.\n")
+		"0 \"autoput\" sys.setopt.\n"+
+			"sys.argv rest [io.putchars \" \" io.putchars] comb.step.\n"+
+			"\"\\n\" io.putchars.\n")
 	out, code := runGoy(t, bin, dir, "", script, "one", "two")
 	if code != 0 {
 		t.Fatalf("exit %d out=%q", code, out)

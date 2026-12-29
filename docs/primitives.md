@@ -2,7 +2,9 @@
 
 Catalog of goy primitives. `goy/src/prims.go` (`initOptableFull`) is the source of truth if this list drifts. Stack notation: `A B -> C` means A and B are consumed and C is produced. The top of the stack is on the right.
 
-`DEFINE`, `LIBRA`, `HIDE`, `IN`, `MODULE`, `PRIVATE`, `PUBLIC`, and `END` are syntax, not primitives. `libload` is an `inilib` word. Classic option names such as `setautoput` and `autoput` are `DEFINE`s in `usrlib.joy`. See [libraries.md](libraries.md).
+`DEFINE`, `LIBRA`, `HIDE`, `IN`, `MODULE`, `PRIVATE`, `PUBLIC`, and `END` are syntax, not primitives. `libload` is an `inilib` word. Classic option names such as `setautoput` and `autoput` are `DEFINE`s in `joy1.joy`. See [libraries.md](libraries.md).
+
+At slim startup, stack and control words, integer arithmetic, comparisons, boolean words, type predicates, and `include` are global. The other primitives live in one-level modules: `math.sqrt`, `chrono.time`, `io.fopen`, `sys.argv`, `sys.setopt`, `sys.help`, `term.term-size`, `dbg.debugframe`, `agg.size`, `comb.map`, `str.ord`. The tables below use the bare names. `-L joy1` re-exports those names.
 
 Names such as `mapget`, `gcd`, `f+`, `null?`, `sip`, `when`, and `unless` are not primitives.
 

@@ -72,8 +72,12 @@ for tf in "$TEST_DIR"/*.joy; do
     miss=$((miss+1))
     continue
   fi
-  # goy runs from ROOT. joy1 runs from joy1/lib, where its libraries live.
-  actual=$( ( cd "$RUN_DIR" && "$JOY_BIN_ABS" "$tf" 2>&1 ) | strip_banner )
+  # goy runs from ROOT with the joy1 prelude. joy1 runs from joy1/lib.
+  if [ "$JOY_BIN_ABS" = "$ROOT/joy1/bin/joy" ]; then
+    actual=$( ( cd "$RUN_DIR" && "$JOY_BIN_ABS" "$tf" 2>&1 ) | strip_banner )
+  else
+    actual=$( ( cd "$RUN_DIR" && "$JOY_BIN_ABS" -L joy1 "$tf" 2>&1 ) | strip_banner )
+  fi
 
   printf "  %-40s" "$name"
   if [ "$actual" = "$(cat "$expected")" ]; then

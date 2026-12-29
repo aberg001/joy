@@ -2,7 +2,7 @@
 
 Joy stays concatenative and dynamically checked. Type guards and promises are runtime behavior, in the same family as `ifte` and `infra`. They are not a static type system. The editor work is a channel a SLIME-like client could use, not an editor plugin inside goy.
 
-Debugger depth breaks, shell scripts, and the library search path are implemented. The rest of this file is not. The order at the bottom is the sequence to build it in.
+Debugger depth breaks, shell scripts, the library search path, and slim startup are implemented. The rest of this file is not. The order at the bottom is the sequence to build it in.
 
 The current use is dogfooding: run goy, and turn each pain point into a work item here.
 
@@ -20,11 +20,11 @@ The words a short script should not have to qualify or shadow:
 
 - Stack and control that library Joy is written in: `dup`, `swap`, `pop`, the `roll*` family, `choice`, `i`, `dip`, `ifte`, `branch`, `while`, `cons`, `first`, `rest`, `swons`.
 - Integer arithmetic, comparisons, and the boolean words.
-- `include` and `setopt` / `getopt`.
+- `include`.
 
 `task` is a builtin module, so those three names are `task.do`, `task.isfinished`, and `task.result`. They are not copied into the global table.
 
-`DEFINE`, `MODULE`, `HIDE`, `PRIVATE`, and `PUBLIC` stay syntax, not values. Everything else (trig, time, files, `system`, `help`, the terminal and debugger libraries) moves into a one-level module or is loaded on purpose. The joy1 library re-exports the old global names, so existing scripts do not change when they pass `-L joy1`.
+`DEFINE`, `MODULE`, `HIDE`, `PRIVATE`, and `PUBLIC` stay syntax, not values. Everything else (trig, time, files, `system`, `help`, `setopt` / `getopt`, the terminal and debugger libraries) moves into a one-level module or is loaded on purpose. Option words are `sys.setopt` and `sys.getopt`. The joy1 library re-exports the old global names, so existing scripts do not change when they pass `-L joy1`.
 
 ## Docstrings
 
@@ -68,7 +68,7 @@ A bad `linrec`, `tailrec`, `binrec`, `genrec`, `condlinrec`, `condnestrec`, or `
 
 When `updateExecPath` selects the debug interpreter, it also installs checked procs for those names. When the hook is cleared, it puts the fast procs back. The fast procs are what a normal run calls. The checked procs are the same operators with a per-activation depth.
 
-Each entry into the operator starts at depth 0. Each recursive step (another `R1`, another `binrecaux`, another `while` body) increments it. The default ceiling is 1000, readable and settable with `setopt` / `getopt` as `"debugdepth"`. At the ceiling the checked proc stops once: it runs the hook with the force-stop flag set and a message naming the operator and the depth, leaving the data stack as it is at that step. `s` or `c` continues that activation and raises its ceiling, so continue does not break again on the next iteration. A later activation still counts from zero. Disabling the debugger mid-loop leaves the checked proc on the call already running. The next top-level call uses the fast proc.
+Each entry into the operator starts at depth 0. Each recursive step (another `R1`, another `binrecaux`, another `while` body) increments it. The default ceiling is 1000, readable and settable with `sys.setopt` / `sys.getopt` as `"debugdepth"`. At the ceiling the checked proc stops once: it runs the hook with the force-stop flag set and a message naming the operator and the depth, leaving the data stack as it is at that step. `s` or `c` continues that activation and raises its ceiling, so continue does not break again on the next iteration. A later activation still counts from zero. Disabling the debugger mid-loop leaves the checked proc on the call already running. The next top-level call uses the fast proc.
 
 `primrec`, `treerec`, `treegenrec`, and `treestep` are bounded by a value or a tree, so they are not in this swap. A bad `binrec` split is, because the split is what feeds the next call.
 
@@ -78,8 +78,8 @@ A Joy file should run as a shell script:
 
 ```joy
 #!/usr/bin/env goy
-0 "autoput" setopt.
-"hello\n" putchars.
+0 "autoput" sys.setopt.
+"hello\n" io.putchars.
 ```
 
 The kernel invokes goy with the script path as its first argument, and goy already opens that path. `#` skips the rest of the line, in goy and in joy1, so a first line `#!/usr/bin/env goy` is not read as Joy. A `#!` later in the file, or in an include, stays an ordinary `#` comment. It is not the `$` shell escape.
@@ -88,7 +88,7 @@ When that main input is a file, a runtime error or `abort` makes the process exi
 
 `argv` is the argument list after the interpreter name, as the shell passed it. `script one` pushes `one`, not a path under the current directory.
 
-Startup still loads `usrlib.joy` when the library path finds it, so a script run where today's `usrlib` is visible still prints the prelude banners. Quieting that belongs to slim startup, below, not to this item.
+Startup still loads `usrlib.joy` when the library path finds it. The stock file no longer loads `inilib` or `agglib`, so a script run from the repository root does not print those prelude banners.
 
 ## Library search path
 
@@ -98,7 +98,7 @@ When `JOYLIB` is unset or empty, `include` and the startup search for `usrlib.jo
 . : ./lib : $HOME/.joy/lib : /usr/lib/joy
 ```
 
-A non-empty `JOYLIB` replaces that list. `test/` is not on the path. The stock `usrlib.joy` is the repository root file. Today's startup still loads `inilib` and `agglib` from `lib/`. [running.md](running.md) describes the path.
+A non-empty `JOYLIB` replaces that list. `test/` is not on the path. The stock `usrlib.joy` is the repository root file. `-L joy1` loads `inilib` and `agglib` from `lib/`. [running.md](running.md) describes the path.
 
 ## Documentation
 
@@ -145,7 +145,7 @@ The stdin loop is already a REPL. An editor needs answers the process can give: 
 1. **Debugger depth breaks.** Done. They only change the procs installed while the hook is armed.
 2. **Shell scripts.** Done. A `#!` line is a `#` comment. A file that hits a runtime error or `abort` exits 1 after the rest of the file runs. `argv` keeps the shell's strings.
 3. **Library search path.** Done. Default `.`, `./lib`, `$HOME/.joy/lib`, `/usr/lib/joy`. A non-empty `JOYLIB` replaces that list. `test/` is not searched.
-4. **Slim default and the joy1 library.** Type predicates and constructors are then born in the small core, and `task` is born as a module, instead of being moved later. This is also what stops a script from printing the prelude banners.
+4. **Slim default and the joy1 library.** Done. A bare run still loads `usrlib.joy`. The stock file leaves `inilib`, `agglib`, and the classic `set*` names unloaded. `-L joy1` restores the flat prelude. The canonical runner passes that flag.
 5. **Docstrings.** Independent of the prelude, and in place before the new words so those words can carry docs.
 6. **`DECLARETYPE` and guards.**
 7. **Promises** (`task.do`, `task.isfinished`, `task.result`).

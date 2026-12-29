@@ -69,6 +69,7 @@ type Entry struct {
 	Body         *Node     // for user def
 	ModuleFields *Entry    // for modules
 	Proc         func(*EC) // for primitives
+	Alias        *Entry    // joy1 re-export of a module primitive
 	Next         *Entry
 	DefLoc       *SrcPos // where the name was defined (DEFINE / DECLARE later)
 }
@@ -118,6 +119,9 @@ type EC struct {
 	DisplayLookup int
 	Display       [DISPLAYMAX]*Entry
 	Location      *Entry
+	// DefModuleField is the module field read as the latest definition factor.
+	// A DEFINE whose body is that one primitive becomes an alias of the field.
+	DefModuleField *Entry
 
 	// stacks — Prog/Stk/Conts are real VM state.
 	// Scratch that joy1 kept on dump* for GC is now Go locals in combinators.
@@ -790,6 +794,7 @@ func invokeUser(ec *EC, ent *Entry, callSite *Node) {
 	if callSite != nil && callSite.Loc != nil {
 		ec.CallSite = callSite.Loc
 	}
+	ent = resolveEntry(ent)
 	if ent.Proc == nil {
 		ec.CurrentDef = ent
 	}

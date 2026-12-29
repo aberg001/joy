@@ -78,6 +78,7 @@ func setoptFromString(ec *EC, name, value string) error {
 		if err != nil {
 			return err
 		}
+		ent = resolveEntry(ent)
 		if ent.IsModule {
 			return fmt.Errorf("%q is a module, not a program", value)
 		}
@@ -139,6 +140,8 @@ func main() {
 			args = args[1:]
 		case a == "-d":
 			// Shortcut: -L debug -Odebughook=debug.interactive -Odebug=1
+			// Load only debug.joy. joy1, inilib, and agglib would change
+			// the program's names and library load order.
 			libFlags = append(libFlags, "debug")
 			optFlags = append(optFlags, "debughook=debug.interactive", "debug=1")
 			args = args[1:]

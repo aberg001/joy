@@ -100,8 +100,11 @@ func readFactor(ec *EC) {
 		ec.Stk = attachLoc(ec, boolNewNode(ec.Num, ec.Stk))
 		return
 	case ATOM:
+		ec.DefModuleField = nil
 		lookup(ec)
-		for ec.Location.IsModule {
+		walkedModule := false
+		for ec.Location != nil && ec.Location.IsModule {
+			walkedModule = true
 			modFields := ec.Location.ModuleFields
 			getsym(ec)
 			if ec.Sym != PERIOD {
@@ -120,10 +123,14 @@ func readFactor(ec *EC) {
 			}
 			ec.Location = p
 		}
-		if ec.Location.Proc != nil {
-			ec.Stk = attachLoc(ec, anonNewNode(ec.Location.Proc, ec.Stk))
+		if walkedModule {
+			ec.DefModuleField = ec.Location
+		}
+		ent := resolveEntry(ec.Location)
+		if ent.Proc != nil {
+			ec.Stk = attachLoc(ec, anonNewNode(ent.Proc, ec.Stk))
 		} else {
-			ec.Stk = attachLoc(ec, usrNewNode(ec.Location, ec.Stk))
+			ec.Stk = attachLoc(ec, usrNewNode(ent, ec.Stk))
 		}
 		return
 	default:
@@ -515,19 +522,7 @@ func initSymbolTable(ec *EC) {
 	// Globals already made in newEC; clear any prior for safety on re-init
 	ec.Globals = make(map[string]*Entry)
 	ec.Display[0] = nil
-	for _, op := range optable {
-		if op.name == "" {
-			break
-		}
-		e := &Entry{
-			Name: op.name,
-			Proc: op.proc,
-		}
-		ec.SymTab = append(ec.SymTab, e)
-		ec.Globals[op.name] = e
-	}
-	ec.FirstLibra = len(ec.SymTab)
-	ec.SymTabIndex = len(ec.SymTab)
+	registerOptable(ec)
 }
 
 func definition(ec *EC) {
@@ -553,11 +548,22 @@ func definition(ec *EC) {
 	} else {
 		error_(ec, "== expected")
 	}
+	ec.DefModuleField = nil
 	readTerm(ec)
 	if here != nil {
-		here.Body = ec.Stk.Val.(*Node)
+		body, _ := ec.Stk.Val.(*Node)
 		here.IsModule = false
 		here.DefLoc = defPos
+		here.Alias = nil
+		here.Body = body
+		// DEFINE name == module.prim keeps the primitive: errors, intern,
+		// and helpdetail still see the builtin, and the debug swap still
+		// reaches the module field.
+		if body != nil && body.Next == nil && body.Op == ANON_FUNCT_ &&
+			ec.DefModuleField != nil && ec.DefModuleField.Proc != nil {
+			here.Alias = ec.DefModuleField
+			here.Body = nil
+		}
 	}
 	_ = name
 	ec.Stk = ec.Stk.Next

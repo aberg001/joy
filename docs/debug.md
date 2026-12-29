@@ -6,14 +6,14 @@ Two executors exist. `exetermFast` is the default. Arming a hook selects `exeter
 
 ## Options
 
-The builtins are `setopt` and `getopt`. After `usrlib.joy` loads, these `DEFINE`s also work:
+The builtins are `sys.setopt` and `sys.getopt`. After `-L joy1`, these `DEFINE`s also work:
 
 ```joy
 1 setdebug.
 [ debugframe putln ] setdebughook.
 ```
 
-They are sugar for `"debug" setopt` and `[P] "debughook" setopt`. Before `usrlib` loads, use `setopt` / `getopt` or `-O`.
+They are sugar for `"debug" sys.setopt` and `[P] "debughook" sys.setopt`. At slim startup, use `sys.setopt` / `sys.getopt` or `-O`. `debugframe` is `dbg.debugframe` until `joy1` re-exports it.
 
 | Spec | Meaning |
 |------|---------|
@@ -29,6 +29,10 @@ They are sugar for `"debug" setopt` and `[P] "debughook" setopt`. Before `usrlib
 goy -d script.joy
 # same as: -L debug -Odebughook=debug.interactive -Odebug=1
 ```
+
+`debug.joy` uses the slim module names and includes no other library. `-d` loads only `debug.joy`. The debugger runs in the same environment as the program. Loading `joy1`, `inilib`, or `agglib` would add names and change library load order, which can hide bugs that appear only when the program is not being debugged.
+
+Private helpers stay inside `MODULE debug`. A program can still define `putln` or `start` after the library loads.
 
 `debugframe` pushes `[ file line col name ]` for the factor about to run. It is only meaningful inside the hook.
 
@@ -50,29 +54,31 @@ A reentrancy counter means factors inside the hook are not themselves hooked, so
 
 Locations come from the parser. Values built at runtime often have an empty file and line.
 
+The examples below use the slim names.
+
 ### Print each factor
 
 ```joy
-0 setautoput.
-[ debugframe putln ] setdebughook.
-1 setdebug.
+0 "autoput" sys.setopt.
+[ dbg.debugframe io.put '\n io.putch ] "debughook" sys.setopt.
+1 "debug" sys.setopt.
 1 2 + .
-0 setdebug.
+0 "debug" sys.setopt.
 ```
 
-`debugframe` pushes the frame above the state list. `putln` consumes the frame and leaves the state, which the engine stores again.
+`dbg.debugframe` pushes the frame above the state list. `io.put` and `io.putch` consume the frame and leave the state, which the engine stores again.
 
 ### Count factors
 
 State is `[ n ]`.
 
 ```joy
-0 setautoput.
-[ [null] [pop 1] [first succ] ifte [] cons ] setdebughook.
-1 setdebug.
+0 "autoput" sys.setopt.
+[ [null] [pop 1] [first succ] ifte [] cons ] "debughook" sys.setopt.
+1 "debug" sys.setopt.
 1 2 +
-0 setdebug.
-putln.
+0 "debug" sys.setopt.
+io.put '\n io.putch.
 ```
 
 The count lives only in debugger state. The data stack holds `3`.
@@ -139,8 +145,8 @@ Without a hook, errors still abort. Retry runs the whole factor again. A primiti
 Each call starts at depth 0. Another `while` body, `linrec` or `tailrec` `R1`, or nested `binrec` / `genrec` / `condlinrec` / `condnestrec` step increments it. The ceiling is `debugdepth` (default 1000):
 
 ```joy
-3 "debugdepth" setopt.
-"debugdepth" getopt.
+3 "debugdepth" sys.setopt.
+"debugdepth" sys.getopt.
 ```
 
 At the ceiling the checked proc stops once. It runs the hook with `debugforce` true and `debugerror` set to a message like `linrec depth 3`, and leaves the data stack as it is at that step. `s` or `c` continues that call and raises its ceiling, so the next step does not break immediately. The next call of the operator counts from zero again. Turning the debugger off during a call leaves the checked proc on that call; the next top-level call uses the fast proc.
