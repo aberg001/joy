@@ -2,7 +2,9 @@
 
 User-visible changes to goy and to this repository's documentation. Newest first. Work that is not committed stays under Unreleased.
 
-## Unreleased
+## 2026-12-29
+
+Commit `8d7454a`.
 
 ### Slim startup
 
