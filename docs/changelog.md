@@ -4,6 +4,10 @@ User-visible changes to goy and to this repository's documentation. Newest first
 
 ## Unreleased
 
+## 2026-12-28
+
+Commit `8a376b7`.
+
 ### Map on strings and sets, and character lists
 
 - `map` on a string consumes the string and the quotation, and leaves a string of the same length. Each quotation result is stored as the next character, including an integer such as the code from `ord`.
